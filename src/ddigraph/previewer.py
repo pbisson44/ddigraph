@@ -28,12 +28,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from ddigraph.graph.view import iter_graph
+from ddigraph import ir, urn
 from ddigraph.logging import get_logger
+from ddigraph.paths import default_dataset_id, validate_readable_xml_path
 
 if TYPE_CHECKING:
-    from ddigraph.graph.view import GraphChunk
-    from ddigraph.schema.ddi_graph import Node
+    from ddigraph.ir.model import GraphChunk, Node
 
 logger = get_logger(__name__)
 
@@ -65,21 +65,25 @@ class GraphSummary:
 
 
 def summarise(chunks: Iterable[GraphChunk], *, limit: int = 0) -> GraphSummary:
-    """Aggregate a stream of graph chunks.
+    """Aggregate an IR stream.
+
+    A relationship names its ends by key, so the label of every node seen
+    is kept until the stream ends: each end comes before its relationship.
 
     Args:
-        chunks: Chunks from :func:`ddigraph.graph.view.iter_graph` or
+        chunks: Chunks from :func:`ddigraph.ir.parse` or
             :func:`ddigraph.rdf.reader.read_graph`.
-        limit: Example nodes to keep per label. ``0`` keeps none, which is
-            what keeps memory flat on a large file.
+        limit: Example nodes to keep per label. ``0`` keeps none.
 
     Returns:
         GraphSummary: The aggregate.
     """
     summary = GraphSummary()
+    labels: dict[str, str] = {}
 
     for chunk in chunks:
         for node in chunk.nodes:
+            labels[node.key] = node.label
             summary.nodes += 1
             summary.nodes_by_label[node.label] += 1
             if limit:
@@ -88,7 +92,7 @@ def summarise(chunks: Iterable[GraphChunk], *, limit: int = 0) -> GraphSummary:
                     kept.append(node)
         for edge in chunk.relationships:
             summary.relationships += 1
-            summary.edges_by_shape[(edge.start.label, edge.type, edge.end.label)] += 1
+            summary.edges_by_shape[(labels[edge.start], edge.type, labels[edge.end])] += 1
 
     logger.info(
         "Summarised graph",
@@ -110,6 +114,9 @@ def preview(
     flavor: str | None = None,
     dataset_id: str | None = None,
     chunk_size: int = 200,
+    huge_tree: bool = False,
+    memory_limit: int = 256 * 2**20,
+    engine: ir.Engine = "auto",
 ) -> str:
     """Render a preview of a DDI file's graph shape.
 
@@ -118,24 +125,42 @@ def preview(
         format: One of :data:`FORMATS`.
         limit: Example nodes to show per label.
         flavor: Force a DDI flavor instead of sniffing the file.
-        dataset_id: Dataset identifier for codebook input.
-        chunk_size: Records per streamed chunk.
+        dataset_id: The dataset the nodes belong to; defaults to the file
+            name.
+        chunk_size: Nodes per streamed chunk.
+        huge_tree: Lift libxml2's size limits, for files you trust
+            (``Settings.xml_huge_tree``).
+        memory_limit: The bytes the parse may use for sorting
+            (``Settings.memory_limit_mb``, in MB).
+        engine: Which code reads the file (``Settings.engine``; see
+            :func:`ddigraph.ir.parse`).
 
     Returns:
         The rendered preview.
 
     Raises:
-        ValueError: If ``format`` is not one of :data:`FORMATS`.
+        ValueError: If ``format`` is not one of :data:`FORMATS`, the source
+            is not a readable file, or it cannot be read as a graph (see
+            :func:`ddigraph.ir.parse`).
+        ImportError: If ``engine`` is ``rust`` and ``ddigraph-core`` is not
+            installed.
     """
     if format not in FORMATS:
         raise ValueError(
             f"Unknown preview format {format!r}. Expected one of: {', '.join(FORMATS)}"
         )
 
-    summary = summarise(
-        iter_graph(source, flavor=flavor, dataset_id=dataset_id, chunk_size=chunk_size),
-        limit=limit,
+    validate_readable_xml_path(source)
+    chunks = ir.parse(
+        source,
+        flavor=flavor,
+        dataset_id=default_dataset_id(source) if dataset_id is None else dataset_id,
+        chunk_size=chunk_size,
+        huge_tree=huge_tree,
+        memory_limit=memory_limit,
+        engine=engine,
     )
+    summary = summarise(chunks, limit=limit)
 
     if format == "mermaid":
         return to_mermaid(summary)
@@ -180,8 +205,7 @@ def to_text(summary: GraphSummary, *, source: str = "") -> str:
         lines.append("")
         lines.append(f"Sample {label}")
         for node in nodes:
-            identity = ", ".join(f"{k}={v}" for k, v in sorted(node.identity.items()))
-            lines.append(f"  {identity}")
+            lines.append(f"  {urn.text(node.identity)}")
 
     return "\n".join(lines) + "\n"
 

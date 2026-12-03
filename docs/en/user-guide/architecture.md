@@ -7,90 +7,131 @@
 
 ---
 
-ddigraph converts DDI XML files into a graph database. It is built around three goals:
+ddigraph converts DDI XML files into a graph. It is built around three goals:
 
+- **One graph** — every DDI flavor, and every backend, gives the same graph
 - **Scalability** — works on files of any size without running out of memory
-- **Observability** — you can see what is happening during a load
-- **Fault isolation** — if one record fails, the rest still succeed
+- **Observability** — you can see what a load did, and what it could not do
+
+---
+
+## How a Load Works
+
+Every load, export, preview and backend takes the same path. A **frontend**
+reads the file as a stream of **chunks**: the graph IR (intermediate
+representation). A **lens** writes the stream to one backend, and can read
+it back.
+
+```mermaid
+flowchart LR
+    XML[DDI XML file] --> D{detect}
+    D -->|codeBook| CB[Codebook frontend]
+    D -->|FragmentInstance| LC[DDI-L frontend]
+    D -->|DDI-CDI namespace| CDI[DDI-CDI frontend]
+    CB --> IR[GraphChunk stream]
+    LC --> IR
+    CDI --> IR
+    IR --> N[Neo4jLens] --> Neo[(Neo4j)]
+    IR --> R[RDFLens] --> TTL[(RDF)]
+    IR --> O[OxigraphLens] --> Oxi[(Oxigraph)]
+    IR --> S[SQLLens] --> SQL[(PostgreSQL or DuckDB)]
+    IR --> X[NetworkX, pandas and memory lenses] --> Mem[(In memory)]
+    IR --> G[Gremlin writer] --> Grem[(Gremlin server)]
+```
+
+1. `ddigraph.ir.parse()` detects the flavor and picks its frontend:
+   `ddigraph.ir.codebook`, `ddigraph.ir.lifecycle` or `ddigraph.ir.cdi`.
+2. The frontend reads the whole file, then yields `GraphChunk` values. The
+   first chunk starts with the one Dataset node. Then come the nodes in
+   document order, then the stubs, then the relationships. Each node comes
+   once, named by its [identity](identity.md) and keyed by `key`. Each
+   relationship comes after both of its ends.
+3. Each reference becomes an edge. One the file cannot resolve ends at a
+   stub node, which records why.
+4. A lens writes the chunks. `ddigraph.load()` uses
+   `ddigraph.lens.neo4j.Neo4jLens`, which writes each chunk in one
+   transaction.
+
+The [mapping spec](#how-the-schema-works) decides which labels, properties
+and relationship types exist. Every frontend and every lens reads the same
+tables, so they agree.
+
+Read a stream yourself, with no database:
+
+<!-- runnable -->
+
+```python
+from ddigraph import ir, urn
+
+for chunk in ir.parse("survey.xml"):
+    for node in chunk.nodes[:3]:
+        print(node.label, urn.text(node.identity))
+    for rel in chunk.relationships[:3]:
+        print(rel.type, rel.ordinal, rel.resolution)
+```
+
+```text
+Dataset urn:ddigraph:scoped:survey:%3Adataset
+Instrument urn:ddi:test.org:inst1:1.0
+Sequence urn:ddi:test.org:seq1:1.0
+HAS_CONSTRUCT 0 exact
+HAS_CONSTRUCT 0 exact
+REFERENCES_QUESTION None exact
+```
 
 ---
 
 ## Supported DDI Formats
 
-ddigraph supports three DDI format families, each with its own loader:
+ddigraph reads three DDI format families. Each has its own frontend, and
+all three yield the same kind of stream.
 
-### DDI Codebook (`DDILoader`)
+### DDI Codebook
 
-The older, simpler format. All metadata connects to a central `Dataset` node.
+The older, simpler format. Every node joins a central `Dataset` node.
+`ddigraph.ir.codebook` reads it.
 
-```mermaid
-flowchart LR
-    subgraph Input
-        XML[DDI Codebook XML]
-    end
-    subgraph Parser
-        P[lxml.iterparse]<-->Q[asyncio.Queue]
-    end
-    subgraph Writer
-        B[DDIBatch]
-        C[Async Cypher UNWIND]
-    end
-    DB[(Neo4j)]
-    XML --> P --> Q --> B --> C --> DB
-```
+- An element with an `ID` is scoped to the dataset, so the same ID in two
+  datasets gives two nodes.
+- An element without an `ID` gets an identity derived from its parent, its
+  role and its content.
+- The Dataset node is written once, in the first chunk, and edges that
+  cross chunks are kept.
 
-*The file is read piece-by-piece (Parser), buffered in a queue, then written to Neo4j in
-batches (Writer).*
+### DDI-L FragmentInstance
 
-### DDI-L FragmentInstance (`DDIFragmentLoader`)
+The newer DDI Lifecycle 3.x format. Each `<Fragment>` is a reusable piece of
+metadata that can reference other fragments, so the file is already a
+graph. `ddigraph.ir.lifecycle` reads it.
 
-The newer DDI Lifecycle 3.x format. Each `<Fragment>` is a reusable piece of metadata that
-can reference other fragments, naturally forming a graph structure.
+- Each fragment is a DDI URN: its agency, ID and version.
+- An element nested in a fragment, such as a `Code` in a `CodeList`, is a
+  node of its own when it has an identity. Its parent `CONTAINS` it.
+- References are resolved once every fragment is read, by the `--resolve`
+  rule.
+- The Dataset node points at the file's top level with `HAS_ENTRY_POINT`,
+  and at every `Instrument` and `StudyUnit`.
 
-```mermaid
-flowchart LR
-    subgraph Input
-        XML[FragmentInstance XML]
-    end
-    subgraph Parser
-        P[iterparse streaming]
-        FB[FragmentBatch by type]
-    end
-    subgraph Writer
-        C[Batched UNWIND Cypher]
-    end
-    DB[(Neo4j)]
-    XML --> P --> FB --> C --> DB
-```
-
-### DDI-CDI 1.0 (`parse_cdi_batches`)
+### DDI-CDI 1.0
 
 DDI Cross-Domain Integration — the newest DDI standard. It describes a wider range of data
 types: concepts, variables, classifications, data structures, and processes.
+`ddigraph.ir.cdi` reads it.
 
-```mermaid
-flowchart LR
-    subgraph Input
-        XML[DDI-CDI XML]
-    end
-    subgraph Parser
-        P[iterparse streaming]
-        EB[EntityBatch by type]
-    end
-    subgraph Writer
-        C[Batched UNWIND Cypher]
-    end
-    DB[(Neo4j)]
-    XML --> P --> EB --> C --> DB
-```
+- An object with a `ddiIdentifier` is a DDI URN. One with another
+  identifier is scoped to the dataset. One with no identifier has no node.
+- Each association, such as `Code_denotes_Category`, is a reference.
 
 ### Format Auto-Detection
 
-ddigraph can detect which format your file uses automatically. It reads the root XML element:
+ddigraph detects which format your file uses. It reads the root XML element:
 
-- `FragmentInstance` → uses the lifecycle loader
-- `codeBook`, `codebook`, `DDIInstance` → uses the codebook loader
-- DDI-CDI namespace or root elements → uses the CDI loader
+- `FragmentInstance` → the DDI-L frontend
+- `codeBook`, `codebook` → the Codebook frontend
+- a `Wrapper` root, or the DDI-CDI namespace → the DDI-CDI frontend
+- `DDIInstance` → detected as DDI-L (`lifecycle`), and `ddigraph validate` checks it
+  against the DDI-L schema. It does not load: only a `FragmentInstance` does.
+- Any other root → an error that names the root
 
 You can also call `detect_ddi_format("your_file.xml")` in Python, or let the CLI choose
 automatically with `ddigraph load`.
@@ -101,7 +142,7 @@ automatically with `ddigraph load`.
 
 ### DDI Codebook
 
-The Codebook loader extracts these categories of metadata into graph nodes:
+The Codebook frontend extracts these categories of metadata into graph nodes:
 
 - **Datasets & studies** — the overall study and its data collection events
 - **Files & structures** — data files, logical records, and physical data structures
@@ -114,9 +155,17 @@ The Codebook loader extracts these categories of metadata into graph nodes:
 - **Extended coverage** — citations, geographic/temporal coverage, funding, collection
   instruments, and access policies
 
+ddigraph lists some Codebook elements that have no node type of their
+own, such as `<stdyInfo>`, `<location>` and `<dataDscr>`. Each of them
+becomes a `DDIGenericIdentifiable` node, whether it has an ID or not. So
+does any other element that has an ID but no type of its own. The node
+keeps the element's tag in `element_tag`. The root `<codeBook>` is the one
+exception: the Dataset node stands for it.
+
 ### DDI-L FragmentInstance
 
-The FragmentInstance loader preserves the graph structure of DDI-L 3.x files:
+The DDI-L frontend keeps the graph structure of DDI-L 3.x files. Some of
+its node types:
 
 | Node Type | What it represents |
 | ----------- | ----------------- |
@@ -141,17 +190,21 @@ See [DDI-L FragmentInstance](fragments.md) for detailed coverage.
 
 ### DDI-CDI 1.0
 
-The CDI loader covers all 210 concrete top-level entity elements declared in `ddi-cdi.xsd`.
-The ~35 most commonly referenced types use hand-tuned record classes; the remaining entities
-round-trip through `CDIGenericRecord`. A representative sample of the bespoke types by domain:
+The DDI-CDI frontend covers all 210 concrete top-level entity elements declared in `ddi-cdi.xsd`.
+52 of them map to 32 curated labels. Every CDI label starts with `CDI`, and some tags share
+one: `WideDataSet`, `LongDataSet` and `DimensionalDataSet` are all `CDIDataSet`, with the
+kind in `dataset_type`. A sample of the curated labels by domain:
 
-| Node Type | Domain |
-| ----------- | -------- |
-| `Concept`, `ConceptualDomain`, `ConceptSystem`, `UnitType`, `Universe`, `Population` | Concepts |
-| `InstanceVariable`, `RepresentedVariable`, `ConceptualVariable` | Variables |
-| `Category`, `Code`, `ClassificationIndex`, `ClassificationItem`, `CodeList`, `StatisticalClassification` | Classifications |
-| `WideDataSet`, `WideDataStructure`, `DataStore`, `LogicalRecord` | Data structures |
-| `Agent`, `Activity`, `CorrespondenceTable` | Agents & process |
+| Label | Domain |
+| ------- | -------- |
+| `CDIConcept`, `CDIConceptSystem`, `CDIUnitType`, `CDIUniverse`, `CDIPopulation` | Concepts |
+| `CDIInstanceVariable`, `CDIRepresentedVariable`, `CDIConceptualVariable`, `CDIValueDomain` | Variables |
+| `CDICategory`, `CDICode`, `CDICodeList`, `CDIClassificationItem`, `CDIStatisticalClassification` | Classifications |
+| `CDIDataSet` (incl. `WideDataSet`), `CDIDataStructure`, `CDIDataStore`, `CDILogicalRecord` | Data structures |
+| `CDIAgent` (`Individual`, `Organization`, `Machine`), `CDIActivity`, `CDICorrespondenceTable` | Agents and process |
+
+Entities without a curated label are stored as `CDIGenericEntity`, with the XSD tag in
+`entity_type`.
 
 ---
 
@@ -160,9 +213,10 @@ round-trip through `CDIGenericRecord`. A representative sample of the bespoke ty
 ddigraph reads its settings from environment variables (or a `.env` file). The main settings are:
 
 - **Neo4j connection** — URI, username, password, database name
-- **Batching** — `chunk_size` (records per batch), `queue_maxsize`, `writer_concurrency`
-- **Retry** — `write_retry_attempts`, `write_retry_base_delay`, `write_retry_jitter`
-- **Parsing** — `strict_parsing` (fail on invalid XML), `dry_run`, `replace`
+- **Chunks** — `chunk_size`, the nodes per chunk; each chunk is one write transaction
+- **Parsing** — `strict_parsing` (refuse XML errors and key conflicts), `xml_huge_tree`,
+  `dry_run`, `replace`
+- **Bootstrap** — `transaction_timeout`, the time limit of each schema statement
 
 See [Configuration](../reference/configuration.md) for all available settings.
 
@@ -170,35 +224,50 @@ See [Configuration](../reference/configuration.md) for all available settings.
 
 ## How the Schema Works
 
-All node types, relationships, and database constraints are defined in one place:
-`ddigraph.schema.definitions`. This single source of truth is used by the loaders,
-the schema bootstrap, and the adapters.
+All node types, properties and relationships are defined in one place: the
+mapping spec, `ddigraph.mm`, whose files are in `src/ddigraph/mm/overlay/`.
+The frontends, the lenses, the schema bootstrap and the SHACL shapes all
+read the tables generated from it.
+
+<!-- runnable -->
 
 ```python
-from ddigraph.schema import DDISchema
+from ddigraph.ir.lifecycle import REFERENCE_TYPES
+from ddigraph.mm import load_spec
 
-# Generate all index/constraint queries
-queries = DDISchema.generate_all_schema_queries(include_fragments=True, include_cdi=True)
+spec = load_spec()  # every label and relationship type the graph has
+print(len(spec.labels), "labels,", len(spec.relationships), "relationship types")
 
-# Look up the relationship type for a DDI-L reference field
-rel_type = DDISchema.get_fragment_relationship_type("ControlConstructReference")
-# Returns: "HAS_CONSTRUCT"
+# The relationship type for a DDI-L reference element
+print(REFERENCE_TYPES["ControlConstructReference"])  # HAS_CONSTRUCT
 ```
 
 ### Schema Bootstrap
 
-Run `ddigraph bootstrap` once before your first load. It creates:
+Run `ddigraph bootstrap` once before your first load. It creates, all named
+`ddigraph_*`:
 
-- **Unique constraints** on identity fields (`id` for Codebook nodes, `fragment_id` for
-  FragmentInstance nodes) — prevents duplicate nodes
-- **Secondary indexes** on `name`, `label`, and `description` — makes lookups fast
+- **One uniqueness constraint** on the `key` of every `DDINode`. A load
+  merges each node on its key, so the constraint stops duplicate nodes and
+  makes the merge fast.
+- **Range indexes** on `urn`, `ddi_id` and `dataset_id` for every node, and
+  on properties such as `name` for some types. Free text, such as `label`,
+  `description` or `question_text`, has no index: a range index refuses a
+  value over about 8 KB. A Category or QuestionItem `name` has no index
+  either, since a Codebook file fills it from a label or a question. Any
+  other `name` over about 8 KB makes the Neo4j write fail.
 
-It is safe to run more than once. If the index or constraint already exists, nothing changes.
+The same schema serves every flavor, and it needs Community Edition only.
+It is safe to run more than once: each statement is `IF NOT EXISTS`.
 
 ```bash
-ddigraph bootstrap                          # Codebook + DDI-L (default)
-ddigraph bootstrap --no-include-fragments   # Codebook only
+ddigraph bootstrap                          # create the schema
+ddigraph bootstrap --dry-run                # print the statements, run none
+ddigraph bootstrap --drop-legacy --dry-run  # also list the 0.5 schema it would drop
 ```
+
+A database that ddigraph 0.5 loaded needs `--drop-legacy` once. See
+[Upgrading to 0.6](../project/upgrading.md).
 
 ---
 
@@ -208,7 +277,7 @@ ddigraph bootstrap --no-include-fragments   # Codebook only
 
 ddigraph uses `iterparse` — a streaming XML parser that reads one element at a time.
 After each element is processed, it is deleted from memory. This keeps memory usage
-constant no matter how large the file is.
+low no matter how large the file is.
 
 ```python
 # Each element is processed then immediately cleared from memory
@@ -219,36 +288,30 @@ for _, elem in etree.iterparse(xml_file, events=("end",)):
         del elem.getparent()[0]
 ```
 
-Without streaming, a 5 GB file would require 5 GB of RAM. With streaming, the same file
-uses only a small, fixed amount of memory.
-
-### Back-Pressure (Codebook Loader)
-
-A queue sits between the parser and the database writer. If the database is writing slowly,
-the queue fills up. Once full, it pauses the parser until the writer catches up. This prevents
-memory from growing without limit when writing is slower than reading.
-
-Think of it like a buffer at a car wash: if the wash bay is full, no more cars are admitted
-until one exits.
+Without streaming, a 5 GB file would require 5 GB of RAM. The frontends
+still need a small record per node, such as its key, and every reference,
+to settle conflicts and resolve references once the whole file is read.
+They sort these records. Each sort keeps 16 MB or half of the memory limit
+(`--memory-limit`) in memory, whichever is less, and writes the rest to
+temporary files. So the sorts keep only a buffer in memory, whatever the
+size of the file. One table is the
+exception: a Codebook file keeps about 200 bytes for each top-level element
+with no ID. See [Large files](../advanced/bulk-import.md#large-files).
 
 ### Batched Writes
 
-Instead of writing one record to Neo4j at a time, ddigraph groups records into batches and
-sends them all in a single query using Cypher's `UNWIND` clause:
+Instead of writing one node to Neo4j at a time, the Neo4j lens sends each
+chunk in a few queries, with Cypher's `UNWIND` clause. Each query merges
+one label's nodes on their key:
 
 ```cypher
-UNWIND $batch AS props
-MERGE (n:Sequence {fragment_id: props.fragment_id})
-SET n += props
+UNWIND $rows AS row
+MERGE (n:DDINode {key: row.key})
+SET n:Sequence, n.identity = row.identity, n.name = row.name
 ```
 
-This reduces database round trips by 10–100x. Instead of 1,000 queries (one per record),
-there might be 10 queries (100 records each).
-
-### Async I/O
-
-- **Codebook loader** — reads and writes at the same time using multiple concurrent writer tasks
-- **FragmentInstance loader** — writes asynchronously while parsing proceeds in batches
+This cuts database round trips. Instead of 1,000 queries (one per node),
+there might be a few dozen. `chunk_size` sets the nodes per chunk.
 
 ---
 
@@ -257,26 +320,33 @@ there might be 10 queries (100 records each).
 | Feature | What it means |
 |---|---|
 | Schema bootstrap is safe to repeat | Uses `IF NOT EXISTS` — running it twice won't break anything |
-| Batch-level isolation | Each batch is its own transaction — a failure in one batch doesn't affect others |
-| `MERGE` semantics | Retrying a failed batch won't create duplicate nodes |
-| Retry with backoff | Temporary Neo4j errors are retried automatically with increasing wait times |
+| One transaction per chunk | A chunk is written whole, or not at all |
+| Checked before writing | A chunk that breaks the mapping spec is refused before its transaction starts; the chunks before it stay written |
+| `MERGE` on the key | Loading a file again updates its nodes; it never makes duplicates |
+| Driver retries | The Neo4j driver retries a chunk's transaction on transient errors |
+| Refusals before the first write | `--replace`, `--strict-parsing` and `--resolve fail` read the whole file first, so a file that ddigraph refuses while reading it leaves the database as it was. A write that Neo4j refuses comes after a `--replace` purge, so the dataset is then purged and only partly written |
 | Input validation | Bad configuration values are caught at startup, not mid-load |
 
 ---
 
 ## Adding a Custom Backend
 
-The loader sends data through a `GraphWriteAdapter` interface (a standard set of methods).
-You can plug in any database by writing a class that implements this interface.
-See [Custom Adapters](adapter.md) for examples.
+Every backend reads the same stream of chunks. Neo4j, SQL (PostgreSQL and
+DuckDB), RDF, Oxigraph, NetworkX, pandas and memory are lenses; Gremlin has a
+writer, with no reader. To plug in another database,
+write a class with the four lens methods. See
+[Custom Adapters](adapter.md) for examples.
 
 ### Adding Custom Node Types
 
 To add your own node types or relationships:
 
-1. Extend `DDISchema` in `src/ddigraph/schema/definitions/`
-2. Update the appropriate loader to extract the new XML elements
-3. Regenerate bootstrap queries from the schema
+1. Add the label, its properties or the relationship type to the mapping
+   spec in `src/ddigraph/mm/overlay/` (one TOML file per flavor).
+2. Run `make schemas` to regenerate `src/ddigraph/schema/_generated/`.
+3. Teach the frontend to read the new XML elements, if it does not already.
+
+See [Contributing](../project/contributing.md#adding-new-ddi-entity-types).
 
 ---
 

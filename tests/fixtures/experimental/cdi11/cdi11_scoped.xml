@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A DDI-CDI 1.1 (beta) document, valid against the bundled
+  schemas/ddi-cdi-1.1/xml-schema/ddi-cdi.xsd, and read with flavor="cdi11".
+  tests/test_ir_cdi11.py reads it.
+
+  * The root is DDICDIModels, which holds objects and a Wrapper of more.
+  * The Concept's nonDdiIdentifier and the Category's uri are scoped to the
+    dataset; the second Concept has no identifier, so it has no node.
+  * The CategorySet's categories are ordered (HAS_CATEGORY): the first is in
+    the document, the second is not and ends at a stub.
+  * DataSet_has_InstanceVariable is new in 1.1; its variable is not in the
+    document either.
+  * TabularTextDataSet is new in 1.1, with no label of its own.
+-->
+<DDICDIModels xmlns="http://ddialliance.org/Specification/DDI-CDI/1.0/XMLSchema/">
+  <Concept>
+    <identifier>
+      <nonDdiIdentifier>
+        <type>local</type>
+        <value>concept-income</value>
+      </nonDdiIdentifier>
+    </identifier>
+    <name><name>Income</name></name>
+  </Concept>
+
+  <Concept>
+    <name><name>A concept with no identifier</name></name>
+  </Concept>
+
+  <Category>
+    <identifier>
+      <uri>https://example.org/categories/high</uri>
+    </identifier>
+    <name><name>High income</name></name>
+  </Category>
+
+  <CategorySet>
+    <identifier>
+      <ddiIdentifier>
+        <dataIdentifier>income-levels</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>2</versionIdentifier>
+      </ddiIdentifier>
+    </identifier>
+    <name><name>Income levels</name></name>
+    <CategorySet_has_Category>
+      <ddiReference>
+        <dataIdentifier>cat-middle</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>2</versionIdentifier>
+      </ddiReference>
+      <validType>Category</validType>
+    </CategorySet_has_Category>
+    <CategorySet_has_Category>
+      <ddiReference>
+        <dataIdentifier>cat-top</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>2</versionIdentifier>
+      </ddiReference>
+      <validType>Category</validType>
+    </CategorySet_has_Category>
+  </CategorySet>
+
+  <Wrapper>
+    <Category>
+      <identifier>
+        <ddiIdentifier>
+          <dataIdentifier>cat-middle</dataIdentifier>
+          <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+          <versionIdentifier>2</versionIdentifier>
+        </ddiIdentifier>
+      </identifier>
+      <name><name>Middle income</name></name>
+    </Category>
+
+    <DataSet>
+      <identifier>
+        <ddiIdentifier>
+          <dataIdentifier>ds-income</dataIdentifier>
+          <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+          <versionIdentifier>2</versionIdentifier>
+        </ddiIdentifier>
+      </identifier>
+      <DataSet_has_InstanceVariable>
+        <ddiReference>
+          <dataIdentifier>var-income</dataIdentifier>
+          <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+          <versionIdentifier>1</versionIdentifier>
+        </ddiReference>
+        <validType>InstanceVariable</validType>
+      </DataSet_has_InstanceVariable>
+    </DataSet>
+
+    <TabularTextDataSet>
+      <identifier>
+        <ddiIdentifier>
+          <dataIdentifier>file-income</dataIdentifier>
+          <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+          <versionIdentifier>2</versionIdentifier>
+        </ddiIdentifier>
+      </identifier>
+      <name><name>income.csv</name></name>
+      <isDelimited>true</isDelimited>
+      <isFixedWidth>false</isFixedWidth>
+    </TabularTextDataSet>
+  </Wrapper>
+</DDICDIModels>

@@ -9,11 +9,16 @@ because nothing ran the examples.
 
 This runs them. A fenced block opts in by carrying a ``<!-- runnable -->``
 comment on the line before it, which keeps illustrative fragments out while
-making the executable ones genuinely executable. Blocks run in a temporary
-directory with ``FIXTURE`` pointing at a real DDI file, so an example can do
-useful work without depending on the Git LFS demo corpus -- which is not
-materialised in CI and is why several demo scripts cannot be run here at
-all.
+making the executable ones genuinely executable. A block inside a tab or an
+admonition, such as an exercise's ``??? success`` solution, takes the
+marker at its own indent; the indent is removed before it runs.
+
+Blocks run in a temporary directory that holds the files a reader would
+have: ``survey.xml``, ``codebook.xml`` and ``cdi.xml`` for the
+getting-started and reference pages, and ``tests/fixtures/`` for the Learn
+course, which tells the reader to work from a clone. An example therefore
+names a real path, never a test-harness variable such as ``$FIXTURE`` that
+a reader cannot resolve.
 
 French pages are covered too: the prose differs but the code must not.
 
@@ -21,39 +26,139 @@ An example may need an optional extra. ``rdflib``, ``pyshacl`` and
 ``networkx`` are in ``[dev]`` so their examples genuinely run in CI; a block
 needing anything heavier is skipped with a reason rather than failing, which
 is what stops the docs from dictating the dev install.
+
+An example may need a server: ``<!-- runnable: neo4j -->``, ``postgres`` or
+``gremlin`` runs the block only when ``DOCS_NEO4J_URI``, ``DOCS_POSTGRES_URI``
+or ``GREMLIN_URL`` names one, as in CI's Docs Cypher job (``-m live``);
+``<!-- runnable: duckpgq -->`` runs it only when DuckDB can load duckpgq.
+
+An example's output can be checked too. ``<!-- output -->`` before a ``text``
+or ``mermaid`` block makes it the expected stdout of the runnable block above
+it, at the same indent. Trailing spaces and blank lines at the end are
+ignored, and ``...`` matches any text: a line of its own matches any number
+of lines, as for a value that changes on each run.
 """
 
 from __future__ import annotations
 
+import functools
+import importlib
+import importlib.metadata
+import os
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
+from typing import Any
 
 import pytest
+from test_extras_lazy_imports import _OPTIONAL_DEPS as _OPTIONAL
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS = REPO_ROOT / "docs"
 FIXTURES = REPO_ROOT / "tests" / "fixtures"
 
-# A block opts in with a preceding ``<!-- runnable -->`` marker.
+#: What a ``<!-- runnable: ... -->`` marker can ask for, and the variable that
+#: names the server for it. duckpgq is probed instead (see ``_duckpgq_loads``).
+_SERVERS = {"neo4j": "DOCS_NEO4J_URI", "postgres": "DOCS_POSTGRES_URI", "gremlin": "GREMLIN_URL"}
+_NEEDS = (*_SERVERS, "duckpgq")
+
+# A block opts in with a preceding ``<!-- runnable -->`` marker, or
+# ``<!-- runnable: neo4j -->`` and so on for one that needs a server. The
+# marker and both fences share one indent, so a block nested in an admonition
+# matches and a match cannot run on past its own closing fence.
 _RUNNABLE = re.compile(
-    r"<!--\s*runnable\s*-->\s*\n```(python|bash)\n(.*?)\n```",
-    re.DOTALL,
+    r"^(?P<indent>[ \t]*)<!--\s*runnable(?:\s*:\s*(?P<needs>[\w-]+))?\s*-->[ \t]*\n(?:[ \t]*\n)*"
+    r"(?P=indent)```(?P<language>python|bash)\n(?P<source>.*?)\n(?P=indent)```",
+    re.DOTALL | re.MULTILINE,
 )
+# A marker on a line of its own, whether or not a block follows it.
+_MARKER = re.compile(r"^[ \t]*<!--\s*runnable(?:\s*:\s*[\w-]+)?\s*-->[ \t]*$", re.MULTILINE)
+
+# The expected output of the runnable block above it, at the same indent.
+_OUTPUT = re.compile(
+    r"^(?P<indent>[ \t]*)<!--\s*output\s*-->[ \t]*\n(?:[ \t]*\n)*"
+    r"(?P=indent)```(?:text|mermaid)\n(?P<expected>.*?)\n?(?P=indent)```",
+    re.DOTALL | re.MULTILINE,
+)
+_OUTPUT_MARKER = re.compile(r"^[ \t]*<!--\s*output\s*-->[ \t]*$", re.MULTILINE)
 
 
-def _blocks() -> list[tuple[str, str, str]]:
-    """Return ``(page, language, source)`` for every opted-in block."""
-    found: list[tuple[str, str, str]] = []
+def _unindent(source: str, indent: str) -> str:
+    """Remove the fence's indent from each line of a nested block."""
+    return "\n".join(line.removeprefix(indent) for line in source.split("\n"))
+
+
+def _page_blocks(text: str) -> list[tuple[str, str, str, str | None]]:
+    """Return ``(language, source, needs, expected output)`` for a page's runnable blocks.
+
+    An output block belongs to the nearest runnable block above it at the
+    same indent.
+
+    Raises:
+        ValueError: If an output block has no runnable block above it at its
+            indent, or a block has two.
+    """
+    runnable = [(match.start(), match.group("indent"), match) for match in _RUNNABLE.finditer(text)]
+    expected: dict[int, str] = {}
+    for output in _OUTPUT.finditer(text):
+        above = [
+            start
+            for start, indent, _match in runnable
+            if start < output.start() and indent == output.group("indent")
+        ]
+        if not above:
+            raise ValueError(f"an output block at offset {output.start()} has no runnable block")
+        if above[-1] in expected:
+            raise ValueError(f"a runnable block at offset {above[-1]} has two output blocks")
+        expected[above[-1]] = _unindent(output.group("expected"), output.group("indent"))
+    return [
+        (
+            match.group("language"),
+            _unindent(match.group("source"), indent),
+            match.group("needs") or "",
+            expected.get(start),
+        )
+        for start, indent, match in runnable
+    ]
+
+
+def _blocks() -> list[tuple[str, str, str, str, str | None]]:
+    """Return ``(page, language, source, needs, expected)`` for every opted-in block."""
+    found: list[tuple[str, str, str, str, str | None]] = []
     for page in sorted(DOCS.rglob("*.md")):
-        text = page.read_text(encoding="utf-8")
-        for language, source in _RUNNABLE.findall(text):
-            found.append((str(page.relative_to(REPO_ROOT)), language, source))
+        name = str(page.relative_to(REPO_ROOT))
+        for block in _page_blocks(page.read_text(encoding="utf-8")):
+            found.append((name, *block))
     return found
 
 
 BLOCKS = _blocks()
+
+
+def _matches(expected: str, actual: str) -> bool:
+    """Return whether output matches its documented form, with ``...`` for anything.
+
+    A line that is only ``...`` stands for any number of lines, none
+    included; ``...`` inside a line stands for any text on that line.
+    Trailing spaces, and blank lines at the end, are ignored.
+    """
+
+    def lines(text: str) -> list[str]:
+        rows = [line.rstrip() for line in text.split("\n")]
+        while rows and not rows[-1]:
+            rows.pop()
+        return rows
+
+    pattern = []
+    for line in lines(expected):
+        if line.strip() == "...":
+            pattern.append(r"(?:[^\n]*\n)*?")
+        else:
+            pattern.append(".*".join(re.escape(part) for part in line.split("...")) + r"\n")
+    text = "".join(f"{line}\n" for line in lines(actual))
+    return re.fullmatch("".join(pattern), text) is not None
 
 
 def test_documentation_contains_runnable_examples() -> None:
@@ -62,6 +167,113 @@ def test_documentation_contains_runnable_examples() -> None:
         "no runnable examples found -- check the <!-- runnable --> markers "
         "still match the pattern in _RUNNABLE"
     )
+
+
+def test_every_runnable_marker_opens_a_block() -> None:
+    """A marker before a ```` ```py ```` fence, or at the wrong indent, runs nothing."""
+    missed = []
+    for page in sorted(DOCS.rglob("*.md")):
+        text = page.read_text(encoding="utf-8")
+        markers, read = len(_MARKER.findall(text)), len(_RUNNABLE.findall(text))
+        if markers != read:
+            missed.append(f"{page.relative_to(REPO_ROOT)}: {markers} markers, {read} blocks")
+
+    assert not missed, (
+        "put each <!-- runnable --> marker right above a ```python or ```bash fence, "
+        f"at the fence's indent: {missed}"
+    )
+
+
+def test_every_runnable_marker_names_a_known_need() -> None:
+    unknown = sorted({needs for _page, _lang, _src, needs, _out in BLOCKS} - {"", *_NEEDS})
+
+    assert not unknown, f"<!-- runnable: ... --> takes one of {_NEEDS}, not {unknown}"
+
+
+def test_every_output_marker_belongs_to_a_block() -> None:
+    """An output block checks the runnable block above it, at the same indent."""
+    problems = []
+    for page in sorted(DOCS.rglob("*.md")):
+        text = page.read_text(encoding="utf-8")
+        markers, read = len(_OUTPUT_MARKER.findall(text)), len(_OUTPUT.findall(text))
+        if markers != read:
+            problems.append(f"{page.relative_to(REPO_ROOT)}: {markers} markers, {read} blocks")
+        try:
+            _page_blocks(text)
+        except ValueError as exc:
+            problems.append(f"{page.relative_to(REPO_ROOT)}: {exc}")
+
+    assert not problems, (
+        "put each <!-- output --> marker right above a ```text or ```mermaid fence, after "
+        f"the runnable block it checks and at its indent: {problems}"
+    )
+
+
+def test_an_output_block_checks_the_block_above_it_at_its_indent() -> None:
+    text = (
+        "<!-- runnable -->\n"
+        "```python\nprint(1)\n```\n\n"
+        "Expected output:\n\n"
+        "<!-- output -->\n"
+        "```text\n1\n```\n\n"
+        '??? success "Answer"\n'
+        "    <!-- runnable: neo4j -->\n"
+        "    ```bash\n    echo 2\n    ```\n\n"
+        "    <!-- output -->\n"
+        "    ```text\n    2\n    ```\n"
+    )
+
+    assert _page_blocks(text) == [
+        ("python", "print(1)", "", "1"),
+        ("bash", "echo 2", "neo4j", "2"),
+    ]
+    with pytest.raises(ValueError, match="has no runnable block"):
+        _page_blocks("<!-- output -->\n```text\n1\n```\n")
+    with pytest.raises(ValueError, match="two output blocks"):
+        _page_blocks(text.replace('??? success "Answer"\n', "<!-- output -->\n```text\n1\n```\n"))
+
+
+@pytest.mark.parametrize(
+    ("expected", "actual", "matches"),
+    [
+        ("Nodes: 7\nEdges: 6", "Nodes: 7\nEdges: 6\n", True),
+        ("Nodes: 7  \n\n", "Nodes: 7", True),
+        ("Nodes: 7", "Nodes: 8", False),
+        ("Nodes: 7", "Nodes: 7\nEdges: 6", False),
+        ("first\n...\nlast", "first\nlast", True),
+        ("first\n...\nlast", "first\na\nb\nlast", True),
+        ("first\n...\nlast", "first\na\nb", False),
+        ("Loaded in ... s", "Loaded in 0.42 s", True),
+        ("4f0c9a5e-...", "4f0c9a5e-1234", True),
+        ("a (b) [c]", "a (b) [c]", True),
+    ],
+)
+def test_output_matching(expected: str, actual: str, matches: bool) -> None:
+    assert _matches(expected, actual) is matches
+
+
+def test_runnable_reads_a_block_nested_in_an_admonition() -> None:
+    """An exercise solution sits inside ``??? success``; it runs unindented."""
+    text = (
+        '??? success "Solution"\n'
+        "    <!-- runnable -->\n"
+        "    ```python\n"
+        "    for n in range(2):\n"
+        "        print(n)\n"
+        "\n"
+        "    print('done')\n"
+        "    ```\n"
+        "\n"
+        "```python\n"
+        "print('not marked')\n"
+        "```\n"
+    )
+    matches = list(_RUNNABLE.finditer(text))
+    assert len(matches) == 1
+    assert _unindent(matches[0].group("source"), matches[0].group("indent")) == (
+        "for n in range(2):\n    print(n)\n\nprint('done')"
+    )
+    assert len(_MARKER.findall(text)) == 1
 
 
 def _required_third_party(source: str) -> set[str]:
@@ -86,19 +298,57 @@ def _required_third_party(source: str) -> set[str]:
             roots.update(alias.name.split(".")[0] for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
             roots.add(node.module.split(".")[0])
+            # A lens module imports its extra lazily, inside its methods.
+            if node.module == "ddigraph.lens.oxigraph":
+                roots.add("pyoxigraph")
 
     return {root for root in roots if root != "ddigraph" and root not in sys.stdlib_module_names}
 
 
-@pytest.mark.parametrize(
-    ("page", "language", "source"),
-    BLOCKS,
-    ids=[f"{page}#{index}" for index, (page, _lang, _src) in enumerate(BLOCKS)],
-)
-def test_documented_example_runs(page: str, language: str, source: str, tmp_path: Path) -> None:
-    """Every opted-in example must execute without error."""
+def _block_params() -> list[Any]:
+    """The examples as test parameters.
+
+    One that needs a server is a ``live`` test, and one in the training
+    curriculum a ``curriculum`` test: the curriculum's examples, about 700, run once,
+    in CI's docs-cypher job, not on every Python version.
+    """
+    params = []
+    for index, (page, language, source, needs, expected) in enumerate(BLOCKS):
+        marks = [pytest.mark.live] if needs in _SERVERS else []
+        if "/curriculum/" in page:
+            marks.append(pytest.mark.curriculum)
+        prefix = f"{needs}:" if needs else ""
+        params.append(
+            pytest.param(
+                page, language, source, needs, expected, marks=marks, id=f"{prefix}{page}#{index}"
+            )
+        )
+    return params
+
+
+@functools.cache
+def _duckpgq_loads() -> bool:
+    """Return whether DuckDB here can install and load the duckpgq extension."""
+    try:
+        import duckdb
+
+        duckdb.connect().execute("INSTALL duckpgq FROM community; LOAD duckpgq")
+    except Exception:  # any failure means the extension is not available
+        return False
+    return True
+
+
+@pytest.mark.parametrize(("page", "language", "source", "needs", "expected"), _block_params())
+def test_documented_example_runs(
+    page: str, language: str, source: str, needs: str, expected: str | None, tmp_path: Path
+) -> None:
+    """Every opted-in example must execute without error, and print what the page says."""
+    if needs in _SERVERS and not os.environ.get(_SERVERS[needs]):
+        pytest.skip(f"{page} example needs {needs}: set {_SERVERS[needs]}")
     for package in sorted(_required_third_party(source)):
         pytest.importorskip(package, reason=f"{page} example needs the {package} extra")
+    if needs == "duckpgq" and not _duckpgq_loads():
+        pytest.skip(f"{page} example needs DuckDB's duckpgq extension, which does not load here")
 
     if language == "python":
         script = tmp_path / "example.py"
@@ -111,6 +361,7 @@ def test_documented_example_runs(page: str, language: str, source: str, tmp_path
         # Relative to ``cwd``: a Windows path loses its backslashes in bash.
         command = [bash, "-euo", "pipefail", script.name]
     script.write_text(source, encoding="utf-8")
+    _stage_inputs(tmp_path)
 
     result = subprocess.run(
         command,
@@ -118,15 +369,58 @@ def test_documented_example_runs(page: str, language: str, source: str, tmp_path
         capture_output=True,
         text=True,
         timeout=180,
-        env=_env(),
+        env=_env(needs),
     )
 
+    if result.returncode != 0 and (missing := _missing_extra(result.stderr)):
+        pytest.skip(f"{page} example needs {missing}, which is not installed")
     assert result.returncode == 0, (
         f"{page} example failed\n"
         f"--- source ---\n{source}\n"
         f"--- stdout ---\n{result.stdout}\n"
         f"--- stderr ---\n{result.stderr}"
     )
+    if expected is not None:
+        assert _matches(expected, result.stdout), (
+            f"{page} example printed something else than its output block\n"
+            f"--- source ---\n{source}\n"
+            f"--- expected ---\n{expected}\n"
+            f"--- stdout ---\n{result.stdout}"
+        )
+
+
+#: What ddigraph says when an extra is missing, as ``pip install "ddigraph[match]"``; the
+#: CLI quotes it with ``'``.
+_EXTRA_HINT = re.compile(r"""pip install ["']ddigraph\[(\w+)\]["']""")
+
+#: What Python says when a module is missing.
+_NO_MODULE = re.compile(r"No module named '([\w.]+)'")
+
+
+def _missing_extra(stderr: str) -> str | None:
+    """Return the extra or optional package an example failed for, if it is missing here.
+
+    An example that imports a ddigraph module, or runs a command, may need an
+    extra that ``_required_third_party`` cannot see: ``ddigraph.match`` imports
+    Splink only when called. Such an example skips, but only when the extra is
+    really missing, so a bug that merely prints the hint still fails.
+    """
+    if hint := _EXTRA_HINT.search(stderr):
+        extras = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        for requirement in extras["project"]["optional-dependencies"].get(hint.group(1), []):
+            name = re.split(r"[\[<>=!~; ]", requirement, maxsplit=1)[0]
+            try:
+                importlib.metadata.distribution(name)
+            except importlib.metadata.PackageNotFoundError:
+                return f"the {hint.group(1)} extra"
+    for name in _NO_MODULE.findall(stderr):
+        root = str(name).split(".")[0]
+        if root in _OPTIONAL:
+            try:
+                importlib.import_module(root)
+            except ImportError:
+                return root
+    return None
 
 
 _IMPORT = re.compile(r"^\s*from (ddigraph[\w.]*) import ([^\n(]+)$", re.M)
@@ -204,7 +498,8 @@ def _non_runnable_python_blocks() -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
     for page in sorted(DOCS.rglob("*.md")):
         text = page.read_text(encoding="utf-8")
-        runnable = {source for _language, source in _RUNNABLE.findall(text)}
+        # Raw, still-indented sources: the same text ``_PY_BLOCK`` captures.
+        runnable = {match.group("source") for match in _RUNNABLE.finditer(text)}
         for match in _PY_BLOCK.finditer(text):
             source = match.group("source")
             if source not in runnable:
@@ -276,8 +571,6 @@ _INTENTIONALLY_ABSENT: frozenset[tuple[str, str]] = frozenset(
         ("advanced/rdf-case-study.md", "demo/load_rdf.py"),
         # A file the reader is being told to create, not one that ships.
         ("project/contributing.md", "demo/load_mybackend.py"),
-        # A design document describing a module it explicitly defers.
-        ("project/dsl-design.md", "src/ddigraph/ingest/_coerce.py"),
     }
 )
 
@@ -330,20 +623,51 @@ def _bash() -> str | None:
     return bash
 
 
-def _env() -> dict[str, str]:
-    """Environment for an example: the repo on the path, fixtures located."""
-    import os
+# The sample files the docs name, keyed by the name they use.
+_READER_FILES = {
+    "survey.xml": "fragment_instance.xml",
+    "codebook.xml": "codebook_sample.xml",
+    "cdi.xml": "cdi_sample.xml",
+}
 
+
+def _repo_fixtures() -> list[Path]:
+    """The fixtures the docs read by their path in the repository.
+
+    The curriculum tells the reader to work from a clone, so its examples
+    name ``tests/fixtures/...``: every sample file at the top of the folder.
+    """
+    return sorted(path for path in FIXTURES.iterdir() if path.suffix in {".xml", ".ttl"})
+
+
+def _stage_inputs(workdir: Path) -> None:
+    """Put the files the docs refer to where a reader would have them."""
+    import shutil
+
+    for name, fixture in _READER_FILES.items():
+        shutil.copyfile(FIXTURES / fixture, workdir / name)
+    clone = workdir / "tests" / "fixtures"
+    clone.mkdir(parents=True)
+    for path in _repo_fixtures():
+        shutil.copyfile(path, clone / path.name)
+
+
+def _env(needs: str = "") -> dict[str, str]:
+    """Environment for an example: the repo on the path, and a database only if it needs one."""
     env = dict(os.environ)
     env["PYTHONPATH"] = str(REPO_ROOT / "src")
     # Bash examples type ``ddigraph`` and ``python`` the way a reader would,
     # so the interpreter running the tests has to be the one they find --
     # otherwise a shell example silently tests the system Python instead.
     env["PATH"] = os.pathsep.join([str(Path(sys.executable).parent), env.get("PATH", "")])
-    env["FIXTURE"] = str(FIXTURES / "fragment_instance.xml")
-    env["CODEBOOK_FIXTURE"] = str(FIXTURES / "codebook_sample.xml")
-    env["CDI_FIXTURE"] = str(FIXTURES / "cdi_sample.xml")
-    # Examples must not reach a database; anything that tries should fail
-    # loudly here rather than hang against a default localhost URI.
-    env["DDIGRAPH_NEO4J_URI"] = "bolt://127.0.0.1:1"
+    if needs == "neo4j":
+        # The variables a reader sets in Module 2 of the curriculum.
+        user, _, password = env.get("DOCS_NEO4J_AUTH", "neo4j/password").partition("/")
+        env["DDIGRAPH_NEO4J_URI"] = env["DOCS_NEO4J_URI"]
+        env["DDIGRAPH_NEO4J_USER"] = user
+        env["DDIGRAPH_NEO4J_PASSWORD"] = password
+    else:
+        # Examples must not reach a database; anything that tries should fail
+        # loudly here rather than hang against a default localhost URI.
+        env["DDIGRAPH_NEO4J_URI"] = "bolt://127.0.0.1:1"
     return env

@@ -11,6 +11,7 @@ committed copy to the generator.
 
 from __future__ import annotations
 
+import functools
 import subprocess
 import sys
 from pathlib import Path
@@ -60,7 +61,7 @@ def test_the_namespace_iri_resolves_to_a_real_page() -> None:
 
     The namespace is ``.../ddigraph/ns/<version>/`` and the docs site is
     published at ``.../ddigraph/``, so the page has to be
-    ``docs/<lang>/ns/<version>.md`` -- mkdocs serves that at the directory
+    ``docs/<lang>/ns/<version>.md`` -- the site serves that at the directory
     URL the IRI names. Bumping ``VOCABULARY_VERSION`` without moving the
     page would leave every exported triple pointing at a 404.
     """
@@ -84,52 +85,85 @@ def test_document_parses_as_turtle() -> None:
     assert len(graph) > 1000
 
 
-def test_every_emitted_class_is_defined() -> None:
-    """Any label the exporter can emit must be findable in the document.
+@functools.cache
+def _defined() -> set[str]:
+    rdflib = pytest.importorskip("rdflib")
+    graph = rdflib.Graph().parse(str(COPIES[0]), format="turtle")
+    return {str(subject) for subject in graph.subjects()}
+
+
+def test_every_spec_label_and_relationship_type_is_defined() -> None:
+    """Any label or relationship the RDF lens can write must be findable in the document.
 
     This is the property that makes the namespace worth publishing: a
     consumer who meets ``ddigraph:SomeLabel`` in exported data can look it
-    up and find out what it is.
+    up and find out what it is. ``IN_DATASET`` is a membership resource,
+    not a predicate.
     """
+    from ddigraph.rdf.vocabulary import project_class_iri, project_predicate_iri
+    from ddigraph.schema._generated.model import LABELS, RELATIONSHIPS
+
+    defined = _defined()
+    classes = {project_class_iri(label) for labels in LABELS.values() for label in labels}
+    predicates = {project_predicate_iri(spec.type) for spec in RELATIONSHIPS}
+    predicates.discard(project_predicate_iri("IN_DATASET"))
+
+    assert not sorted(classes - defined)
+    assert not sorted(predicates - defined)
+    assert project_predicate_iri("IN_DATASET") not in defined
+
+
+@pytest.mark.parametrize(
+    "fixture", sorted((REPO_ROOT / "tests" / "fixtures").glob("*.xml")), ids=lambda p: p.stem
+)
+def test_every_project_term_an_export_holds_is_defined(fixture: Path) -> None:
+    """Each class and predicate under the namespace in a real export, the lens terms included."""
     rdflib = pytest.importorskip("rdflib")
 
-    from ddigraph.rdf.vocabulary import project_class_iri
-    from ddigraph.schema.definitions import DDISchema
+    from ddigraph.graph.view import iter_graph
+    from ddigraph.rdf.vocabulary import DDIGRAPH
+    from ddigraph.rdf.writer import build_graph
 
-    graph = rdflib.Graph().parse(str(COPIES[0]), format="turtle")
-    defined = {str(subject) for subject in graph.subjects()}
+    graph = build_graph(iter_graph(fixture))
+    used = {str(p) for _s, p, _o in graph} | {str(o) for o in graph.objects(None, rdflib.RDF.type)}
 
-    missing = sorted(
-        project_class_iri(node.label)
-        for node in DDISchema.get_all_nodes()
-        if project_class_iri(node.label) not in defined
-    )
-
-    assert not missing, f"labels the exporter emits but the document omits: {missing[:10]}"
+    assert not sorted(iri for iri in used if iri.startswith(DDIGRAPH) and iri not in _defined())
 
 
-def test_every_emitted_predicate_is_defined() -> None:
-    """Same guarantee for relationship predicates minted in our namespace."""
+def test_the_lens_terms_are_defined_with_their_kind() -> None:
     rdflib = pytest.importorskip("rdflib")
 
-    from ddigraph.rdf.vocabulary import (
-        DDIGRAPH,
-        _all_relationship_types,
-        predicate_iri,
-        project_predicate_iri,
-    )
+    from ddigraph.lens.rdf import MEMBER, MEMBERSHIP, TERMS, USER_ID, USER_ID_CLASS
 
     graph = rdflib.Graph().parse(str(COPIES[0]), format="turtle")
-    defined = {str(subject) for subject in graph.subjects()}
-
-    emitted = {
-        iri
-        for rel_type in _all_relationship_types()
-        for iri in (predicate_iri(rel_type), project_predicate_iri(rel_type))
-        if iri.startswith(DDIGRAPH)
+    owl = rdflib.Namespace("http://www.w3.org/2002/07/owl#")
+    kinds = {
+        str(term): {str(kind) for kind in graph.objects(rdflib.URIRef(term), rdflib.RDF.type)}
+        for term in TERMS
     }
 
-    assert not sorted(emitted - defined)
+    assert kinds.pop(MEMBERSHIP) == kinds.pop(USER_ID_CLASS) == {str(owl.Class)}
+    assert kinds.pop(MEMBER) == kinds.pop(USER_ID) == {str(owl.ObjectProperty)}
+    assert set(map(frozenset, kinds.values())) == {frozenset({str(owl.DatatypeProperty)})}
+    for term in TERMS:
+        assert graph.value(rdflib.URIRef(term), rdflib.RDFS.comment), term
+
+
+def test_a_lens_term_without_a_description_stops_the_script(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import importlib.util
+
+    from ddigraph.rdf.vocabulary import DDIGRAPH
+
+    spec = importlib.util.spec_from_file_location("generate_vocabulary", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    monkeypatch.setattr(script, "TERMS", (*script.TERMS, DDIGRAPH + "novel"))
+
+    with pytest.raises(SystemExit, match=r"\['novel'\]"):
+        script.render("", {})
 
 
 def test_document_asserts_nothing_about_other_vocabularies() -> None:
@@ -163,17 +197,13 @@ def test_inverted_predicates_are_declared_inverse_not_subproperty() -> None:
     """
     rdflib = pytest.importorskip("rdflib")
 
-    from ddigraph.rdf.vocabulary import (
-        DDIGRAPH,
-        _all_relationship_types,
-        is_inverted_predicate,
-        project_predicate_iri,
-    )
+    from ddigraph.rdf.vocabulary import DDIGRAPH, is_inverted_predicate, project_predicate_iri
+    from ddigraph.schema._generated.model import RELATIONSHIPS
 
     graph = rdflib.Graph().parse(str(COPIES[0]), format="turtle")
     owl = rdflib.Namespace("http://www.w3.org/2002/07/owl#")
 
-    inverted = [rel for rel in _all_relationship_types() if is_inverted_predicate(rel)]
+    inverted = sorted({rel.type for rel in RELATIONSHIPS if is_inverted_predicate(rel.type)})
     assert inverted, "guard the guard: the inverted set must not be empty"
 
     for rel_type in inverted:
@@ -184,3 +214,58 @@ def test_inverted_predicates_are_declared_inverse_not_subproperty() -> None:
         )
 
     assert DDIGRAPH  # the namespace the assertions above are scoped to
+
+
+def test_a_cdi_label_is_declared_a_subclass_of_its_cdi_class() -> None:
+    rdflib = pytest.importorskip("rdflib")
+
+    from ddigraph.rdf.vocabulary import CDI, class_iris, project_class_iri
+    from ddigraph.schema._generated.model import LABELS
+
+    graph = rdflib.Graph().parse(str(COPIES[0]), format="turtle")
+    declared = 0
+    for label in LABELS["cdi"]:
+        subject = rdflib.URIRef(project_class_iri(label))
+        parents = {str(iri) for iri in graph.objects(subject, rdflib.RDFS.subClassOf)}
+        official = {iri for iri in class_iris(label) if iri.startswith(CDI)}
+        assert {iri for iri in parents if iri.startswith(CDI)} == official, label
+        declared += len(official)
+
+    assert declared == len(LABELS["cdi"]) - 1  # all but CDIGenericEntity
+
+
+def test_a_stale_cdi_table_fails_the_check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("generate_vocabulary", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    committed = script.CDI_MODULE.read_text(encoding="utf-8")
+    monkeypatch.setattr(script, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(script, "OUTPUTS", (tmp_path / "vocabulary.ttl",))
+    monkeypatch.setattr(script, "CDI_MODULE", tmp_path / "_cdi_classes.py")
+
+    assert script.main([]) == 0
+    assert script.CDI_MODULE.read_text(encoding="utf-8") == committed
+    assert script.main(["--check"]) == 0
+    script.CDI_MODULE.write_text(committed.replace("CDI_CLASSES", "CDI_CLASS"), encoding="utf-8")
+    assert script.main(["--check"]) == 1
+
+
+def test_the_pre_commit_hook_runs_when_an_ontology_the_script_reads_changes() -> None:
+    import importlib.util
+    import re
+
+    yaml = pytest.importorskip("yaml")
+    config = yaml.safe_load((REPO_ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
+    hooks = [hook for repo in config["repos"] for hook in repo["hooks"]]
+    (files,) = [hook["files"] for hook in hooks if hook["id"] == "vocabulary-document-up-to-date"]
+    spec = importlib.util.spec_from_file_location("generate_vocabulary", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+
+    for folder in script.CDI_ONTOLOGIES:
+        for path in folder.glob("*.ttl"):
+            assert re.search(files, path.relative_to(REPO_ROOT).as_posix()), path

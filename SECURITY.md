@@ -4,11 +4,11 @@
 
 We actively maintain security updates for the following versions:
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.4.x   | :white_check_mark: |
-| 0.3.x   | :white_check_mark: |
-| < 0.3   | :x:                |
+| Version | Supported                     |
+| ------- | ----------------------------- |
+| 0.6.x   | :white_check_mark:            |
+| 0.5.x   | :white_check_mark: (security fixes only) |
+| < 0.5   | :x:                           |
 
 ## Reporting a Vulnerability
 

@@ -23,7 +23,7 @@ quelles variables sont dérivées de ces questions ?"*
 Cela nécessite de traverser :
 
 ```text
-CodeList → QuestionItem → QuestionConstruct → Variable
+CodeList → QuestionItem → Variable
 ```
 
 ## Approche base de données relationnelle
@@ -57,8 +57,13 @@ CREATE TABLE question_constructs (
 
 CREATE TABLE variables (
     id VARCHAR PRIMARY KEY,
-    label TEXT,
-    question_construct_id VARCHAR REFERENCES question_constructs(id)
+    label TEXT
+);
+
+CREATE TABLE variable_questions (
+    var_id VARCHAR REFERENCES variables(id),
+    question_item_id VARCHAR REFERENCES question_items(id),
+    PRIMARY KEY (var_id, question_item_id)
 );
 ```
 
@@ -70,8 +75,8 @@ JOINs :
 ```sql
 SELECT v.*
 FROM variables v
-JOIN question_constructs qc ON v.question_construct_id = qc.id
-JOIN question_items qi ON qc.question_item_id = qi.id
+JOIN variable_questions vq ON vq.var_id = v.id
+JOIN question_items qi ON vq.question_item_id = qi.id
 WHERE qi.code_list_id = 'cl-age-groups';
 ```
 
@@ -102,18 +107,18 @@ Trouver tous les construits atteignables depuis un instrument :
 
 ```sql
 WITH RECURSIVE reachable AS (
-    -- Base case: start from instrument
+    -- Cas de base : partir de l'instrument
     SELECT child_id, child_type, 1 as depth
     FROM control_construct_refs
     WHERE parent_id = 'instrument-1'
 
     UNION ALL
 
-    -- Recursive case: follow references
+    -- Cas récursif : suivre les références
     SELECT ccr.child_id, ccr.child_type, r.depth + 1
     FROM control_construct_refs ccr
     JOIN reachable r ON ccr.parent_id = r.child_id
-    WHERE r.depth < 20  -- Safety limit
+    WHERE r.depth < 20  -- Limite de sécurité
 )
 SELECT * FROM reachable;
 ```
@@ -131,28 +136,33 @@ Cette requête :
 
 Dans Neo4j, la même structure est exprimée sous forme de nœuds et de relations :
 
-```cypher
-// Nodes
-(:CodeList {fragment_id: "cl-1", label: "Age Groups"})
-(:QuestionItem {fragment_id: "q-1", question_text: "What is your age?"})
-(:QuestionConstruct {fragment_id: "qc-1"})
-(:Variable {fragment_id: "v-1", label: "Age"})
+<!-- cypher: skip-explain -->
 
-// Relationships
+```cypher
+// Nœuds
+(:CodeList {ddi_id: "cl-1", label: "Groupes d'âge"})
+(:QuestionItem {ddi_id: "q-1", question_text: "Quel est votre âge ?"})
+(:QuestionConstruct {ddi_id: "qc-1"})
+(:Variable {ddi_id: "v-1", label: "Âge"})
+
+// Relations
 (q:QuestionItem)-[:USES_CODELIST]->(cl:CodeList)
-(qc:QuestionConstruct)-[:ASKS_QUESTION]->(q:QuestionItem)
-(v:Variable)-[:DERIVED_FROM]->(qc:QuestionConstruct)
+(qc:QuestionConstruct)-[:REFERENCES_QUESTION]->(q:QuestionItem)
+(v:Variable)-[:REFERENCES_QUESTION]->(q:QuestionItem)
 ```
+
+Chaque nœud a aussi une `key`, une empreinte de toute son identité : pour un objet DDI-L, son
+agence, son ID et sa version. Les requêtes de cette page retrouvent les nœuds par `ddi_id`,
+l'identifiant DDI brut, commun à toutes les versions.
 
 ### La même requête, simplifiée
 
 Trouver toutes les variables utilisant une liste de codes spécifique :
 
 ```cypher
-MATCH (cl:CodeList {fragment_id: 'cl-age-groups'})
+MATCH (cl:CodeList {ddi_id: 'cl-age-groups'})
       <-[:USES_CODELIST]-(q:QuestionItem)
-      <-[:ASKS_QUESTION]-(qc:QuestionConstruct)
-      <-[:DERIVED_FROM]-(v:Variable)
+      <-[:REFERENCES_QUESTION]-(v:Variable)
 RETURN v
 ```
 
@@ -161,24 +171,25 @@ RETURN v
 Trouver tous les construits atteignables depuis un instrument :
 
 ```cypher
-MATCH (inst:Instrument {fragment_id: 'instrument-1'})
-      -[:HAS_CONSTRUCT*]->(construct)
-RETURN construct
+MATCH (inst:Instrument {ddi_id: 'instrument-1'})
+      -[:HAS_CONSTRUCT|THEN|ELSE|ELSE_IF|WHILE|UNTIL*]->(construct)
+RETURN DISTINCT construct
 ```
 
 L'opérateur `*` gère la profondeur arbitraire naturellement, sans limites de récursion ni CTE
-complexes.
+complexes. La liste de types suit chaque branche : séquences, branches d'`IfThenElse` et
+corps de boucle.
 
 ## Avantages des bases de données graphe pour le DDI
 
 ### 1. Modèle de données naturel
 
 Les métadonnées DDI *sont* un graphe. La structure XML définit explicitement des nœuds
-(fragments) et des arêtes (références) :
+(fragments) et des relations (références) :
 
 ```xml
 <QuestionConstruct>
-    <QuestionReference>           <!-- This IS an edge -->
+    <QuestionReference>           <!-- Ceci EST une relation -->
         <ID>question-1</ID>
     </QuestionReference>
 </QuestionConstruct>
@@ -208,14 +219,14 @@ Ajouter un nouveau type de relation dans une base relationnelle :
 ```sql
 ALTER TABLE question_items
 ADD COLUMN instruction_id VARCHAR REFERENCES instructions(id);
--- Plus migration scripts, ORM updates, etc.
+-- Plus les scripts de migration, les mises à jour de l'ORM, etc.
 ```
 
 Ajouter un nouveau type de relation dans Neo4j :
 
 ```cypher
-MATCH (q:QuestionItem {fragment_id: 'q-1'})
-MATCH (i:Instruction {fragment_id: 'inst-1'})
+MATCH (q:QuestionItem {ddi_id: 'q-1'})
+MATCH (i:Instruction {ddi_id: 'inst-1'})
 CREATE (q)-[:HAS_INSTRUCTION]->(i)
 ```
 
@@ -227,13 +238,13 @@ données existantes.
 Cypher exprime les motifs de graphe directement :
 
 ```cypher
-// Find questions with conditional branching that use a specific code list
-MATCH (cl:CodeList {fragment_id: 'cl-yes-no'})
+// Trouver les questions sous condition qui utilisent une liste de codes donnée
+MATCH (cl:CodeList {ddi_id: 'cl-yes-no'})
       <-[:USES_CODELIST]-(q:QuestionItem)
-      <-[:ASKS_QUESTION]-(qc:QuestionConstruct)
+      <-[:REFERENCES_QUESTION]-(qc:QuestionConstruct)
       <-[:HAS_CONSTRUCT]-(seq:Sequence)
-      <-[:THEN|ELSE]-(ite:IfThenElse)
-RETURN q.fragment_id, q.question_text, ite.condition
+      <-[:THEN|ELSE|ELSE_IF]-(ite:IfThenElse)
+RETURN q.urn, q.question_text, ite.condition
 ```
 
 ### 5. Analyse d'impact
@@ -241,12 +252,12 @@ RETURN q.fragment_id, q.question_text, ite.condition
 Comprendre ce qui est affecté par un changement :
 
 ```cypher
-// Find everything that depends on a code list
-MATCH (cl:CodeList {fragment_id: 'cl-occupation'})
+// Trouver tout ce qui dépend d'une liste de codes
+MATCH (cl:CodeList {ddi_id: 'cl-occupation'})
 MATCH path = (cl)<-[*1..5]-(dependent)
-RETURN DISTINCT labels(dependent)[0] as type,
-       dependent.fragment_id as id,
-       length(path) as distance
+RETURN DISTINCT [label IN labels(dependent) WHERE label <> 'DDINode'][0] AS type,
+       dependent.urn AS urn,
+       length(path) AS distance
 ORDER BY distance
 ```
 
@@ -259,8 +270,8 @@ ORDER BY distance
 **Atténuation** :
 
 - La syntaxe Cypher est intuitive pour la correspondance de motifs
-- ddigraph fournit des requêtes prêtes à l'emploi dans les scripts d'audit
-- La documentation inclut les motifs de requête courants
+- La documentation inclut les motifs de requête courants, comme les exemples du
+  [backend Neo4j](../backends/neo4j.md#exemples-de-requetes)
 
 ### 2. Complexité opérationnelle
 
@@ -279,7 +290,7 @@ ORDER BY distance
 **Atténuation** :
 
 - Neo4j dispose de connecteurs JDBC/ODBC pour les outils de BI
-- Le motif adaptateur de ddigraph permet l'export vers pandas, JSON, CSV
+- Les lentilles de ddigraph exportent le même graphe vers pandas, NetworkX, JSON et CSV
 - Les résultats graphe peuvent être aplatis pour le reporting traditionnel
 
 ### 4. Sémantique transactionnelle
@@ -307,7 +318,7 @@ SELECT dataset_id, COUNT(*) FROM variables GROUP BY dataset_id;
 
 ```cypher
 MATCH (d:Dataset)<-[:IN_DATASET]-(v:Variable)
-RETURN d.id, count(v)
+RETURN d.dataset_id, count(v)
 ```
 
 Les deux fonctionnent, mais le GROUP BY de SQL peut sembler plus familier.
@@ -357,8 +368,8 @@ données/variable.
 
 ### 3. Export pour l'analyse
 
-Utilisez le motif adaptateur de ddigraph pour exporter les données graphe vers des DataFrames
-pandas ou des fichiers CSV pour les équipes plus à l'aise avec ces outils :
+Exportez les données graphe vers des DataFrames pandas ou des fichiers CSV pour les équipes
+plus à l'aise avec ces outils :
 
 ```bash
 ddigraph export survey.xml --format json -o survey.json
@@ -366,11 +377,18 @@ ddigraph export survey.xml --format csv -o out-dir/   # nodes.csv + relationship
 python -c "from ddigraph.backends.pandas import to_dataframes; print(to_dataframes('survey.xml').nodes)"
 ```
 
+Chaque format est un tableau de nœuds et un tableau de relations. Un nœud est sa `key`, son
+type, son `identity` et ses propriétés. Une relation est ses clés `start` et `end`, son `type`,
+son `ordinal` et sa `resolution`. Une jointure de `start` et `end` sur `key` reconstruit donc
+les relations. Les exports JSON et CSV mettent à côté de chaque nœud son fichier et sa ligne.
+`to_dataframes` les garde dans un troisième tableau, `memberships`, avec une ligne par nœud et
+par jeu de données.
+
 ## Référence de comparaison des requêtes
 
 | Tâche | SQL | Cypher |
 | ----- | --- | ------ |
-| Recherche par ID | `SELECT * FROM questions WHERE id = 'q1'` | `MATCH (q:QuestionItem {fragment_id: 'q1'}) RETURN q` |
+| Recherche par ID | `SELECT * FROM questions WHERE id = 'q1'` | `MATCH (q:QuestionItem {ddi_id: 'q1'}) RETURN q` |
 | JOIN simple | `SELECT * FROM questions q JOIN code_lists cl ON q.code_list_id = cl.id` | `MATCH (q:QuestionItem)-[:USES_CODELIST]->(cl) RETURN q, cl` |
 | Profondeur variable | CTE récursif (complexe) | `MATCH path = (a)-[*1..5]->(b) RETURN path` |
 | Plus court chemin | Non natif | `MATCH p = shortestPath((a)-[*]-(b)) RETURN p` |
@@ -386,7 +404,7 @@ expressivité des requêtes, performance de traversée et flexibilité du schém
 1. La structure intrinsèquement graphe du DDI
 2. L'importance de la traversée des relations dans les cas d'usage des métadonnées
 3. Les outils matures et les options cloud de Neo4j
-4. Le motif adaptateur de ddigraph pour la flexibilité d'intégration
+4. Les lentilles de ddigraph, qui donnent le même graphe à pandas, NetworkX et RDF
 
 Les équipes devraient évaluer en fonction de leurs motifs de requête spécifiques, de leur
 infrastructure existante et de leur volonté d'investir dans les compétences en bases de données

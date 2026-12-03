@@ -1,7 +1,7 @@
 """``--tune KEY=VALUE`` / ``--config FILE`` collapse on ``ddigraph load``.
 
-The 25+ dedicated tuning flags still work; this adds a power-user
-surface that sets any ``Settings`` field without a bespoke flag. These
+The dedicated tuning flags still work; this adds a power-user surface
+that sets any ``Settings`` field without a bespoke flag. These
 tests pin the round-trip, the precedence order (flag > ``--tune`` >
 ``--config`` > env > default), and the fail-fast on an unknown key.
 """
@@ -41,16 +41,34 @@ def test_config_file_roundtrips(tmp_path: Path) -> None:
 
 def test_precedence_flag_beats_tune_beats_config(tmp_path: Path) -> None:
     cfg = tmp_path / "tune.toml"
-    cfg.write_text("chunk_size = 100\nwriter_concurrency = 2\n", encoding="utf-8")
+    cfg.write_text("chunk_size = 100\ntransaction_timeout = 2\n", encoding="utf-8")
     settings = cli._settings_from_args(
         _ns(
             config_file=cfg,
-            tune=["chunk_size=200", "writer_concurrency=3"],
+            tune=["chunk_size=200", "transaction_timeout=3"],
             chunk_size=300,  # an explicit per-flag option
         )
     )
     assert settings.chunk_size == 300  # flag wins
-    assert settings.writer_concurrency == 3  # --tune wins over --config
+    assert settings.transaction_timeout == 3  # --tune wins over --config
+
+
+@pytest.mark.parametrize(
+    "removed",
+    [
+        "queue_maxsize",
+        "writer_concurrency",
+        "batch_metrics",
+        "write_retry_attempts",
+        "write_retry_base_delay",
+        "write_retry_jitter",
+        "metrics_namespace",
+    ],
+)
+def test_the_removed_writer_settings_are_unknown(removed: str) -> None:
+    """0.6.0 dropped the settings only the old writers read, and the metrics namespace."""
+    with pytest.raises(SystemExit, match=f"unknown setting '{removed}'"):
+        cli._settings_from_args(_ns(tune=[f"{removed}=1"]))
 
 
 def test_unknown_tune_key_fails_fast() -> None:
@@ -82,3 +100,21 @@ def test_load_parser_accepts_tune_and_config(tmp_path: Path) -> None:
     args = parser.parse_args(["load", str(xml), "--tune", "chunk_size=42", "--config", "c.toml"])
     assert args.tune == ["chunk_size=42"]
     assert args.config_file == Path("c.toml")
+
+
+def test_tune_sets_the_memory_limit_and_the_store_dir(tmp_path: Path) -> None:
+    settings = cli._settings_from_args(
+        _ns(tune=["memory_limit_mb=64", f"store_dir={tmp_path / 'store'}"])
+    )
+    assert settings.memory_limit_mb == 64
+    assert settings.store_dir == tmp_path / "store"
+
+
+def test_the_memory_limit_flag_wins_over_tune(tmp_path: Path) -> None:
+    xml = tmp_path / "x.xml"
+    xml.write_text("<codeBook/>", encoding="utf-8")
+    args = cli.build_parser().parse_args(
+        ["load", str(xml), "--memory-limit", "512", "--tune", "memory_limit_mb=64"]
+    )
+    assert args.memory_limit_mb == 512
+    assert cli._settings_from_args(args).memory_limit_mb == 512

@@ -1,10 +1,17 @@
 """Sync DDI schemas from the official DDI Alliance repositories.
 
-The script downloads release archives for DDI-Lifecycle (DDI-L), DDI-Codebook (DDI-C),
-and DDI Cross-Domain Integration (DDI-CDI), validates them, and refreshes
-``schemas/ddi``, ``schemas/ddi-c``, and ``schemas/ddi-cdi`` respectively. Cached copies
-of the archives are reused on subsequent runs. Use ``--check`` in CI to verify the
-committed schemas match the pinned manifest without touching the network.
+The script downloads release archives for DDI-Codebook (DDI-C) and DDI Cross-Domain
+Integration (DDI-CDI), validates them, and refreshes ``schemas/ddi-c``,
+``schemas/ddi-cdi`` and ``schemas/ddi-cdi-1.1``. DDI-Lifecycle 4.0 has no release
+archive yet, so ``schemas/ddi-l4`` comes from single files at URLs, each pinned by its
+SHA-256. Cached copies are reused on later runs.
+
+DDI-Lifecycle 3.x (``schemas/ddi``) is vendored, not synced: no upstream tag has its
+3.1/3.2/3.3 layout, and its 3.3 schemas carry local patches that a sync would erase.
+``--check`` still verifies it.
+
+Use ``--check`` in CI to verify the committed schemas match the pinned manifest
+without touching the network.
 """
 
 from __future__ import annotations
@@ -58,6 +65,41 @@ class SchemaFamily:
 
 
 @dataclass(frozen=True)
+class PinnedFile:
+    """One file at a URL, pinned by its SHA-256."""
+
+    url: str
+    sha256: str
+
+
+@dataclass(frozen=True)
+class FileFamily:
+    """A DDI schema family made of single files at URLs, each pinned by its SHA-256."""
+
+    family: str
+    description: str
+    source: str
+    version: str
+    dest_dir: str
+    files: Mapping[str, PinnedFile]
+
+    def cache_path(self, cache_dir: Path, name: str) -> Path:
+        return cache_dir / f"{self.family}-{self.version}" / name
+
+
+@dataclass(frozen=True)
+class VendoredFamily:
+    """A DDI schema family kept in the repository by hand; the script only checks it."""
+
+    family: str
+    description: str
+    source: str
+    version: str
+    dest_dir: str
+    reason: str
+
+
+@dataclass(frozen=True)
 class _Validation:
     """Optional content validation for a downloaded archive."""
 
@@ -65,26 +107,31 @@ class _Validation:
     marker: str
 
 
-FAMILIES: Mapping[str, SchemaFamily] = {
-    "ddi-l": SchemaFamily(
+_L4_OUTPUT = "https://docs.ddialliance.org/DDI-Lifecycle/dev/output"
+
+Family = SchemaFamily | FileFamily | VendoredFamily
+
+FAMILIES: Mapping[str, Family] = {
+    "ddi-l": VendoredFamily(
         family="ddi-l",
-        description="DDI-Lifecycle 3.3 XML Schemas",
-        source_repo="https://github.com/ddialliance/ddi-l_3",
+        description="DDI-Lifecycle 3.1, 3.2 and 3.3 XML Schemas (vendored)",
+        source="https://github.com/ddialliance/ddi-l_3",
         version="3.3",
-        tag="v3.3",
-        branch=None,
         dest_dir="ddi",
-        source_dirs={"XMLSchema/3_1": "v3_1", "XMLSchema/3_2": "v3_2", "XMLSchema/3_3": "v3_3"},
-        archive_sha256=None,
-        validation=_Validation(readme_path="readme.txt", marker="version 3.3"),
+        reason=(
+            "the upstream tags (DDI_3.1, DDI_3.2, DDI_3.3) each hold one version, not the "
+            "v3_1/v3_2/v3_3 tree in schemas/ddi, and schemas/ddi/v3_3 carries local patches "
+            "(instance_3_3.xsd, conceptualcomponent.xsd, logicalproduct.xsd) that a sync "
+            "would erase. Edit schemas/ddi by hand, then update its manifest entry."
+        ),
     ),
     "ddi-c": SchemaFamily(
         family="ddi-c",
         description="DDI-Codebook 2.6 XML Schemas",
         source_repo="https://github.com/ddialliance/ddi-c_2",
         version="2.6",
-        tag=None,
-        branch="master",
+        tag="2.6",
+        branch=None,
         dest_dir="ddi-c",
         source_dirs={"schemas": "."},
         archive_sha256=None,
@@ -105,9 +152,42 @@ FAMILIES: Mapping[str, SchemaFamily] = {
         archive_sha256=None,
         validation=None,
     ),
+    "ddi-cdi-1.1": SchemaFamily(
+        family="ddi-cdi-1.1",
+        description="DDI-CDI 1.1 beta XML Schema and Ontology (experimental)",
+        source_repo="https://github.com/ddi-cdi/ddi-cdi",
+        version="1.1beta",
+        tag="v1.1beta",
+        branch=None,
+        dest_dir="ddi-cdi-1.1",
+        source_dirs={
+            "build/encoding/xml-schema": "xml-schema",
+            "build/encoding/ontology": "ontology",
+        },
+        archive_sha256=None,
+        validation=None,
+    ),
+    "ddi-l4": FileFamily(
+        family="ddi-l4",
+        description="DDI-Lifecycle 4.0 public review XML Schema (experimental)",
+        source=_L4_OUTPUT,
+        version="4.0-pr",
+        dest_dir="ddi-l4",
+        files={
+            "lifecycle40.xsd": PinnedFile(
+                f"{_L4_OUTPUT}/lifecycle40.xsd",
+                "7faf53ea6a3c003eeba721db22fadb568e821945a8f1a4bd83b372cf880292c4",
+            ),
+            "xml.xsd": PinnedFile(
+                f"{_L4_OUTPUT}/xml.xsd",
+                "398d525b15f717a5c238fcfe8d62f23c43afed79a4d9640b10cc03bbaf5f087a",
+            ),
+        },
+    ),
 }
 
 ALL_FAMILY_KEYS = sorted(FAMILIES.keys())
+SYNCED_FAMILY_KEYS = [k for k in ALL_FAMILY_KEYS if not isinstance(FAMILIES[k], VendoredFamily)]
 
 
 # ---------------------------------------------------------------------------
@@ -121,7 +201,7 @@ def parse_args() -> argparse.Namespace:
         "--family",
         choices=[*ALL_FAMILY_KEYS, "all"],
         default="all",
-        help="Schema family to sync: ddi-l, ddi-c, ddi-cdi, or all (default: all).",
+        help="Schema family to sync, or all (default: all).",
     )
     parser.add_argument(
         "--cache-dir",
@@ -226,11 +306,23 @@ def validate_contents(extracted_root: Path, family: SchemaFamily) -> None:
         )
 
 
+def _copy_lf(source: str, destination: str) -> None:
+    """Copy one file, with LF line ends if git treats it as text (no NUL byte).
+
+    git stores every file here with LF (``.gitattributes``), so a checkout's bytes,
+    and so the manifest's checksums, are LF whatever the upstream archive holds.
+    """
+    data = Path(source).read_bytes()
+    if b"\0" not in data:
+        data = data.replace(b"\r\n", b"\n")
+    Path(destination).write_bytes(data)
+
+
 def copy_tree(source: Path, destination: Path) -> None:
     if destination.exists():
         shutil.rmtree(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(source, destination)
+    shutil.copytree(source, destination, copy_function=_copy_lf)
 
 
 def sync_family(extracted_root: Path, dest_root: Path, family: SchemaFamily) -> None:
@@ -247,9 +339,52 @@ def sync_family(extracted_root: Path, dest_root: Path, family: SchemaFamily) -> 
         copy_tree(src, dest)
 
 
+def sync_files(family: FileFamily, cache_dir: Path, force: bool) -> None:
+    """Download each pinned file, check its SHA-256, and copy them into the family folder.
+
+    The pin is the downloaded file's checksum. The copy has LF line ends, as git
+    stores every file here (``.gitattributes``), so the manifest matches a checkout.
+
+    Raises:
+        SystemExit: If a download fails or a file's SHA-256 is not its pin.
+    """
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        staged = Path(tmp_dir)
+        for name, pin in sorted(family.files.items()):
+            cached = family.cache_path(cache_dir, name)
+            if force or not cached.exists() or sha256_file(cached) != pin.sha256:
+                try:
+                    download_release(pin.url, cached)
+                except (HTTPError, URLError) as error:
+                    raise SystemExit(f"Failed to download {pin.url}: {error}") from error
+            got = sha256_file(cached)
+            if got != pin.sha256:
+                cached.unlink()
+                raise SystemExit(f"{pin.url} checksum mismatch. expected={pin.sha256} got={got}")
+            (staged / name).write_bytes(cached.read_bytes().replace(b"\r\n", b"\n"))
+        copy_tree(staged, SCHEMAS_ROOT / family.dest_dir)
+
+
 # ---------------------------------------------------------------------------
 # Manifest
 # ---------------------------------------------------------------------------
+
+
+def _hashes(dest_root: Path) -> dict[str, str]:
+    """The SHA-256 of each file under ``dest_root``, by POSIX path, in code-point order.
+
+    Sorting the strings, not the ``Path`` objects, keeps the order the same on every
+    system: Windows paths compare without regard to case, so ``sorted(paths)`` puts
+    ``codebook.xsd`` before ``XHTML/`` there and after it on Linux.
+    """
+    if not dest_root.exists():
+        return {}
+    found = {
+        path.relative_to(dest_root).as_posix(): path
+        for path in dest_root.rglob("*")
+        if path.is_file()
+    }
+    return {name: sha256_file(found[name]) for name in sorted(found)}
 
 
 def build_manifest_entry(
@@ -257,11 +392,7 @@ def build_manifest_entry(
     family: SchemaFamily,
     archive_sha: str | None,
 ) -> dict[str, object]:
-    files: dict[str, str] = {}
-    for path in sorted(dest_root.rglob("*")):
-        if path.is_file():
-            rel = path.relative_to(dest_root).as_posix()
-            files[rel] = sha256_file(path)
+    files = _hashes(dest_root)
     return {
         "source": family.source_repo,
         "version": family.version,
@@ -284,6 +415,11 @@ def load_manifest(manifest_path: Path) -> dict[str, object]:
     return cast(dict[str, object], manifest)
 
 
+def write_manifest(manifest: Mapping[str, object]) -> None:
+    """Write the manifest with LF line ends, as git stores it, on every system."""
+    MANIFEST_PATH.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
 def check_family_manifest(
     dest_root: Path,
     expected_files: dict[str, str],
@@ -293,12 +429,7 @@ def check_family_manifest(
 
     Return error lines.
     """
-    current_files: dict[str, str] = {}
-    if dest_root.exists():
-        for path in sorted(dest_root.rglob("*")):
-            if path.is_file():
-                rel = path.relative_to(dest_root).as_posix()
-                current_files[rel] = sha256_file(path)
+    current_files = _hashes(dest_root)
 
     missing = set(expected_files) - set(current_files)
     extra = set(current_files) - set(expected_files)
@@ -348,7 +479,7 @@ def check_manifest(families_to_check: Sequence[str]) -> None:
 
 
 def sync_one_family(
-    family: SchemaFamily,
+    family: Family,
     cache_dir: Path,
     force_download: bool,
     expected_sha: str | None,
@@ -358,6 +489,20 @@ def sync_one_family(
     Return manifest entry.
     """
     print(f"\n[{family.family}] {family.description}")
+    if isinstance(family, VendoredFamily):
+        raise SystemExit(f"{family.family} is vendored, not synced: {family.reason}")
+    if isinstance(family, FileFamily):
+        if expected_sha:
+            raise SystemExit(f"{family.family} pins each file; it has no archive checksum.")
+        sync_files(family, cache_dir, force_download)
+        entry: dict[str, object] = {
+            "source": family.source,
+            "version": family.version,
+            "urls": {name: pin.url for name, pin in sorted(family.files.items())},
+            "files": _hashes(SCHEMAS_ROOT / family.dest_dir),
+        }
+        print(f"  Synced to {SCHEMAS_ROOT / family.dest_dir} ({len(family.files)} files)")
+        return family.family, entry
     archive_path, archive_sha = ensure_archive(family, cache_dir, force_download, expected_sha)
 
     dest_root = SCHEMAS_ROOT / family.dest_dir
@@ -376,14 +521,14 @@ def sync_one_family(
 def main() -> int:
     args = parse_args()
 
+    if args.check:
+        check_manifest(ALL_FAMILY_KEYS if args.family == "all" else [args.family])
+        return 0
+
     if args.family == "all":
-        families_to_process = ALL_FAMILY_KEYS
+        families_to_process = SYNCED_FAMILY_KEYS
     else:
         families_to_process = [args.family]
-
-    if args.check:
-        check_manifest(families_to_process)
-        return 0
 
     # Load existing manifest to preserve entries for families not being updated
     existing_manifest: dict[str, object] = {}
@@ -395,12 +540,15 @@ def main() -> int:
     for key in families_to_process:
         family = FAMILIES[key]
         sha_override = expected_sha if len(families_to_process) == 1 else None
+        pinned = family.archive_sha256 if isinstance(family, SchemaFamily) else None
         family_key, entry = sync_one_family(
-            family, args.cache_dir, args.force_download, sha_override or family.archive_sha256
+            family, args.cache_dir, args.force_download, sha_override or pinned
         )
         existing_manifest[family_key] = entry
+        # Write after each family, so a later family's failure leaves the schemas
+        # already synced and the manifest in step.
+        write_manifest(existing_manifest)
 
-    MANIFEST_PATH.write_text(json.dumps(existing_manifest, indent=2) + "\n", encoding="utf-8")
     print(f"\nManifest updated: {MANIFEST_PATH}")
     return 0
 

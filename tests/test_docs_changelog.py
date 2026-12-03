@@ -8,13 +8,15 @@ class of drift but introduces a smaller one -- the offset is a magic number
 that a future edit to the changelog preamble would silently invalidate,
 producing a page with a duplicated title or a missing first release.
 
-``mkdocs.yml`` sets ``check_paths: true``, so a *missing* file fails the
-build. A wrong *offset* does not, which is what these tests cover.
+``zensical.toml`` and ``zensical.fr.toml`` set ``check_paths = true``, so a
+*missing* file fails the build. A wrong *offset* does not, which is what
+these tests cover.
 """
 
 from __future__ import annotations
 
 import re
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -69,12 +71,16 @@ def test_included_region_excludes_the_changelog_title() -> None:
 
 
 def test_changelog_documents_the_release_in_progress() -> None:
-    """0.5.0 must be described before it can be published.
+    """The version in ``pyproject.toml`` must be described before it can be published.
 
     The publish workflow releases on a version bump to ``main`` with no
-    manual approval step, so the changelog entry cannot be a follow-up.
+    manual approval step, so the changelog entry cannot be a follow-up. Its
+    release notes are the section whose heading starts with ``## <version>``.
     """
-    assert "## 0.5.0" in CHANGELOG.read_text(encoding="utf-8")
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    version = pyproject["project"]["version"]
+    headings = CHANGELOG.read_text(encoding="utf-8").splitlines()
+    assert any(line.startswith(f"## {version}") for line in headings)
 
 
 def test_no_duplicate_version_headings() -> None:

@@ -1,0 +1,92 @@
+# DDI-CDI labels and relationships of the target graph model.
+# system.toml explains the format.
+
+# DDI-CDI 1.0. An object with a ddiIdentifier is a DDI URN; any other is Scoped
+# to the dataset by its XML identifier.
+[flavors.cdi]
+identity = ["urn", "scoped"]
+required = ["ddi_id"]
+
+[flavors.cdi.properties]
+ddi_id = "str"
+agency = "str"
+version = "str"
+urn = "str"
+dataset_id = "str"
+name = "text"
+label = "text"
+description = "text"
+
+[flavors.cdi.labels]
+CDIActivity = { indexes = ["name"] }
+CDIAgent = { properties = { agent_type = "str" }, indexes = ["name", "agent_type"] }
+CDICategory = { indexes = ["name"] }
+CDICategorySet = { indexes = ["name"] }
+CDIClassificationFamily = { indexes = ["name"] }
+CDIClassificationIndex = { indexes = ["name"] }
+CDIClassificationItem = { properties = { code = "str" }, indexes = ["code", "name"] }
+CDIClassificationSeries = { indexes = ["name"] }
+CDICode = { properties = { value = "str" }, indexes = ["value"] }
+CDICodeList = { indexes = ["name"] }
+CDIConcept = { indexes = ["name"] }
+CDIConceptMap = { indexes = ["name"] }
+CDIConceptSystem = { indexes = ["name"] }
+CDIConceptSystemCorrespondence = { indexes = ["name"] }
+CDIConceptualVariable = { indexes = ["name"] }
+CDICorrespondenceTable = { indexes = ["name"] }
+CDIDataSet = { properties = { dataset_type = "str" }, indexes = ["name", "dataset_type"] }
+CDIDataStore = { indexes = ["name"] }
+CDIDataStructure = { properties = { structure_type = "str" }, indexes = ["name", "structure_type"] }
+CDIInstanceVariable = { indexes = ["name"] }
+CDILogicalRecord = { indexes = ["name"] }
+CDIPhysicalDataSet = { indexes = ["name"] }
+CDIPhysicalRecordSegment = { indexes = ["name"] }
+CDIPopulation = { indexes = ["name"] }
+CDIProcessingAgent = { properties = { agent_type = "str" }, indexes = ["name", "agent_type"] }
+CDIRepresentedVariable = { indexes = ["name"] }
+CDIStatisticalClassification = { indexes = ["name"] }
+CDIUnitType = { indexes = ["name"] }
+CDIUniverse = { indexes = ["name"] }
+CDIValueDomain = { properties = { domain_type = "str" }, indexes = ["name", "domain_type"] }
+CDIVariableRelationship = { indexes = ["name"] }
+
+[flavors.cdi.labels.CDIDataStructureComponent]
+indexes = ["name", "component_type"]
+properties.component_type = "str"
+
+# A CDI class with no label of its own, its class kept in entity_type. A
+# Notation keeps its content in value: in the XSD dialect, a Code's value is
+# the Notation it uses.
+[flavors.cdi.labels.CDIGenericEntity]
+required = ["entity_type"]
+indexes = ["entity_type"]
+properties.entity_type = "str"
+properties.value = "str"
+
+# DDI-CDI: one type per association verb of the XSD. GROUPS and HAS_CATEGORY
+# are ordered, as they are for the other flavors.
+[[relationships]]
+types = ["GROUPS", "HAS_CATEGORY"]
+start = ["cdi"]
+end = ["cdi"]
+ordered = true
+
+[[relationships]]
+start = ["cdi"]
+end = ["cdi"]
+types = [
+  "APPLIES_TO", "CIRCUMSCRIBES", "CORRESPONDS_TO", "DENOTES", "EXCLUDES", "FOR", "FORMATS",
+  "FROM", "GENERATES", "HAS", "HAS_CLASSIFICATION_ITEM", "HAS_CODE", "HAS_COMPONENT",
+  "HAS_CONCEPT", "HAS_CONCEPT_FROM", "HAS_CONCEPT_MAP", "HAS_CONTACT", "HAS_INTERNAL",
+  "HAS_LOGICAL_RECORD", "HAS_PHYSICAL_RECORD_SEGMENT", "HAS_PRECONDITION", "HAS_RULING_BY",
+  "HAS_SOURCE", "HAS_STATISTICAL_CLASSIFICATION", "HAS_SUB_ACTIVITY", "HAS_SUB_CONTROL_LOGIC",
+  "HAS_SUB_STEP", "HAS_TARGET", "HAS_VALUE_FROM", "IDENTIFIES", "INDEXES", "INFORMS",
+  "INVOKES", "IS_BASED_ON", "IS_BOUNDED_BY", "IS_COMPOSED_OF", "IS_DEFINED_BY",
+  "IS_DESCRIBED_BY", "IS_INDEXED_BY", "IS_MAINTAINED_BY", "IS_OWNED_BY", "IS_PREDECESSOR_OF",
+  "IS_REPRESENTED_BY", "IS_STORED_IN", "IS_STRUCTURED_BY", "IS_SUCCESSOR_OF", "IS_VARIANT_OF",
+  "MAPS", "MAPS_TO", "MEASURES", "OPERATES_ON", "ORGANIZES", "PERFORMS", "PRODUCES",
+  "QUALIFIES", "RECEIVES", "REFERENCES", "REFERS_TO", "REFINES", "REPRESENTS", "RESTRICTS",
+  "STRUCTURES", "TAKES_CONCEPTS_FROM", "TAKES_SENTINEL_CONCEPTS_FROM",
+  "TAKES_SENTINEL_VALUES_FROM", "TAKES_SUBSTANTIVE_CONCEPTS_FROM",
+  "TAKES_SUBSTANTIVE_VALUES_FROM", "TAKES_VALUES_FROM", "TO", "USES", "USES_INDEX",
+]

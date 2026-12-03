@@ -3,7 +3,8 @@
 !!! note "À qui s'adresse cette page ?"
     Cette page est destinée aux équipes qui utilisent **à la fois les métadonnées DDI et les
     structures de données SDMX** et souhaitent les relier dans le même graphe. Si vous ne
-    travaillez pas avec SDMX, vous pouvez passer cette page.
+    travaillez pas avec SDMX, vous pouvez passer cette page. Pour SKOS et XKOS, que ddigraph
+    fait correspondre lui-même, voyez [SKOS et XKOS](skos-xkos.md).
 
     **SDMX** (Statistical Data and Metadata eXchange) est une norme internationale pour
     partager des statistiques entre organisations comme les banques centrales, les agences
@@ -14,6 +15,29 @@
     **DDI** décrit les *métadonnées* d'enquête — quelles questions ont été posées, quelles
     variables ont été collectées et ce que signifient les réponses. Ces deux standards décrivent
     les mêmes données sous des angles différents, et un graphe facilite leur liaison.
+
+!!! warning "Un modèle, pas une fonctionnalité"
+    ddigraph ne charge que le côté DDI. Il n'a pas de chargeur SDMX. Tout ce
+    qui relève de SDMX sur cette page est un modèle que vous construisez
+    vous-même, avec votre propre Cypher, une fois les deux côtés dans Neo4j.
+    Cela comprend les nœuds `SDMXDataStructure`, `SDMXDimension`,
+    `SDMXMeasure`, `SDMXAttribute`, `SDMXCodelist`, `SDMXCode` et
+    `SDMXDataType`, ainsi que les relations `MAPS_TO_*`, `ALIGNED_WITH`,
+    `HAS_LOCAL_REPRESENTATION`, `HAS_DIMENSION`, `HAS_SDMX_CODE` et
+    `CORRESPONDS_TO_SDMX`. Le côté DDI est ce qu'écrit `ddigraph load` pour un
+    fichier DDI-L. Le script `demo/load_sdmx_lfs.py` du dépôt source en est
+    un exemple complet.
+
+    Les noms SDMX commencent par `SDMX`, comme dans la démo, car ddigraph a
+    ses propres noms qui entreraient en conflit. Il écrit des nœuds `Code` et
+    `Attribute` pour DDI-L, et des relations `HAS_CODE` et `CORRESPONDS_TO`
+    pour DDI-CDI.
+
+    Les nœuds SDMX de cette page gardent leur identifiant SDMX dans
+    `sdmx_id`, comme le fait la démo : il n'est donc jamais confondu avec le
+    `ddi_id` ou la `key` d'un nœud DDI. Ce ne sont pas des `DDINode` :
+    `--replace` les laisse donc en place. Leurs relations vers un nœud DDI
+    disparaissent quand une purge supprime ce nœud.
 
 ---
 
@@ -47,100 +71,118 @@ modélisation explicite des relations.
 
 La tâche principale est de relier les variables DDI aux composants de structure de données SDMX.
 
-Dans SDMX, chaque variable dans un jeu de données joue l'un des deux rôles suivants :
+Dans SDMX, chaque variable dans un jeu de données joue l'un des trois rôles suivants :
 
 - **Dimension** — une colonne qui *identifie* un point de données (ex. : pays, année, groupe
   d'âge). Les dimensions indiquent *à quoi* une valeur fait référence.
 - **Mesure** — le nombre réel rapporté (ex. : taux de chômage, nombre de personnes).
+- **Attribut** — des informations de plus sur une valeur ou une série, comme son unité ou un
+  indicateur de statut.
 
 Une variable DDI correspond au rôle qu'elle joue dans la structure SDMX.
 
 Chaque variable a aussi un **domaine de valeurs** — l'ensemble des valeurs autorisées (ex. :
 une liste de codes de pays, ou une plage numérique). Dans SDMX, cela est représenté par une
 **liste de codes** (pour les valeurs catégorielles) ou un **type de données** (pour les
-nombres/textes).
+nombres/textes). Dans ddigraph, une variable DDI-L à valeurs codées est reliée directement à
+sa `CodeList` par `USES_CODELIST`.
 
 ### Correspondance par identifiant
 
-La façon la plus simple de relier DDI et SDMX est la **correspondance par identifiant** —
-quand une variable DDI et un composant SDMX partagent le même identifiant, on peut les
-relier automatiquement. Cela fonctionne pour la plupart des jeux de données structurés où
-les identifiants ont été attribués de façon cohérente.
+La façon la plus simple de relier DDI et SDMX est la **correspondance par identifiant**.
+Quand le nom d'une variable DDI et l'identifiant d'un composant SDMX sont identiques, on peut
+les relier automatiquement. Cela fonctionne pour la plupart des jeux de données structurés où
+les noms et les identifiants ont été attribués de façon cohérente.
 
 ```uml
-DDI Variable ──────────────────────> SDMX Component
+Variable DDI ──────────────────────> Composant SDMX
      │                                      │
-     ├── ID attribute ◄──── matches ────► ID attribute
-     ├── User ID      ◄──── matches ────► User ID
+     ├── name         ◄─ correspond à ─► sdmx_id ou concept
+     ├── ddi_id       ◄─ correspond à ─► sdmx_id (repli)
      │                                      │
-     └── Value Domain ─────────────────> Dimension Codelist
-                       ─────────────────> Measure Data Type
+     └── CodeList     ─────────────────> liste de codes de la dimension
+         (USES_CODELIST)
 ```
 
 Dans Neo4j, ce lien devient une relation explicite :
 
-```cypher
-// Variable as Dimension
-(v:Variable)-[:MAPS_TO_DIMENSION]->(d:Dimension)
-(v)-[:HAS_VALUE_DOMAIN]->(vd:ValueDomain)-[:ALIGNED_WITH]->(cl:Codelist)
+<!-- cypher: illustrative, skip-explain -->
 
-// Variable as Measure
-(v:Variable)-[:MAPS_TO_MEASURE]->(m:Measure)
-(v)-[:HAS_VALUE_DOMAIN]->(vd:ValueDomain)-[:ALIGNED_WITH]->(dt:DataType)
+```cypher
+// Variable comme dimension
+(v:Variable)-[:MAPS_TO_DIMENSION]->(d:SDMXDimension)
+(v)-[:USES_CODELIST]->(:CodeList)-[:ALIGNED_WITH]->(cl:SDMXCodelist)
+
+// Variable comme mesure : une variable numérique n'a pas de CodeList, et son
+// representation_type ('numeric') tient lieu de type de données
+(v:Variable)-[:MAPS_TO_MEASURE]->(m:SDMXMeasure)
 ```
 
 ### Schéma du graphe pour l'intégration
 
+<!-- cypher: illustrative, skip-explain -->
+
 ```cypher
-// DDI nodes (from ddigraph)
-(:Variable {id, name, label, user_id})
-(:ValueDomain {id, type})
-(:CodeList {id, name})
-(:Category {id, label, code_value})
+// Nœuds DDI (créés par ddigraph, pour un fichier DDI-L)
+(:Variable {key, urn, ddi_id, name, label})
+  -[:USES_CODELIST]->(:CodeList {key, urn, ddi_id, label, code_count})
+  -[:CONTAINS {ordinal}]->(:Code {key, urn, ddi_id})
+  -[:HAS_CATEGORY]->(:Category {key, urn, ddi_id, label, category_label})
+// Un code sans ID propre (DDI 3.1) fait partie de sa liste de codes,
+// et la relation HAS_CATEGORY part alors de la CodeList.
+(:Variable)-[:REFERENCES_QUESTION]->(:QuestionItem {key, urn, ddi_id, name, question_text})
 
-// SDMX nodes
-(:DataStructureDefinition {id, agency, version})
-(:Dimension {id, position, concept_identity})
-(:Measure {id, concept_identity})
-(:Codelist {id, agency, version})  // SDMX codelist
-(:Code {id, value, name})
+// Nœuds SDMX (créés par vous)
+(:SDMXDataStructure {sdmx_id, agency, version})
+(:SDMXDimension {sdmx_id, position, concept_identity})
+(:SDMXMeasure {sdmx_id, concept_identity})
+(:SDMXAttribute {sdmx_id, concept_identity})
+(:SDMXCodelist {sdmx_id, agency, version})  // liste de codes SDMX
+(:SDMXCode {sdmx_id, value, name})
 
-// Integration relationships
-(:Variable)-[:MAPS_TO_DIMENSION {match_type, confidence}]->(:Dimension)
-(:Variable)-[:MAPS_TO_MEASURE {match_type, confidence}]->(:Measure)
-(:CodeList)-[:ALIGNED_WITH {mapping_date, method}]->(:Codelist)
-(:Category)-[:CORRESPONDS_TO]->(:Code)
+// Relations d'intégration (créées par vous)
+(:Variable)-[:MAPS_TO_DIMENSION {match_type, confidence}]->(:SDMXDimension)
+(:Variable)-[:MAPS_TO_MEASURE {match_type, confidence}]->(:SDMXMeasure)
+(:Variable)-[:MAPS_TO_ATTRIBUTE {match_type, confidence}]->(:SDMXAttribute)
+(:CodeList)-[:ALIGNED_WITH {alignment_date, method}]->(:SDMXCodelist)
+(:Category)-[:CORRESPONDS_TO_SDMX]->(:SDMXCode)
 ```
 
 ### Création des correspondances
 
-Exécutez ces requêtes Cypher pour créer les liens. La première requête correspond par
-`user_id` (la correspondance la plus fiable) ; la seconde utilise le champ `id` brut
-comme solution de repli :
+Exécutez ces requêtes Cypher pour créer les liens. La première requête fait correspondre le
+`name` de la variable avec l'identifiant ou le concept de la dimension. La seconde se replie
+sur l'identifiant brut de la variable, `ddi_id`, qu'ont aussi bien une variable Codebook
+qu'une variable DDI-L :
+
+<!-- cypher: illustrative -->
 
 ```cypher
-// Match DDI variables to SDMX dimensions by user_id
+// Relier les variables DDI aux dimensions SDMX par leur nom
 MATCH (v:Variable)
-WHERE v.user_id IS NOT NULL
-MATCH (d:Dimension)
-WHERE d.id = v.user_id OR d.concept_identity = v.user_id
+WHERE v.name IS NOT NULL
+MATCH (d:SDMXDimension)
+WHERE d.sdmx_id = v.name OR d.concept_identity = v.name
 MERGE (v)-[m:MAPS_TO_DIMENSION]->(d)
-SET m.match_type = 'user_id',
+SET m.match_type = 'name',
     m.matched_on = datetime(),
     m.confidence = 1.0
-RETURN v.name, d.id, m.match_type
+RETURN v.name, d.sdmx_id, m.match_type
 ```
 
+<!-- cypher: illustrative -->
+
 ```cypher
-// Match by ID attribute
+// Se replier sur l'identifiant brut pour les variables encore sans correspondance
 MATCH (v:Variable)
-MATCH (d:Dimension)
-WHERE d.id = v.id
+WHERE NOT (v)-[:MAPS_TO_DIMENSION]->()
+MATCH (d:SDMXDimension)
+WHERE d.sdmx_id = v.ddi_id
 MERGE (v)-[m:MAPS_TO_DIMENSION]->(d)
 SET m.match_type = 'id',
     m.matched_on = datetime(),
     m.confidence = 0.9
-RETURN v.name, d.id, m.match_type
+RETURN v.name, d.sdmx_id, m.match_type
 ```
 
 ### Alignement des domaines de valeurs
@@ -148,23 +190,31 @@ RETURN v.name, d.id, m.match_type
 Une fois les variables mises en correspondance avec les dimensions, leurs domaines de valeurs
 doivent être alignés avec les listes de codes SDMX :
 
-```cypher
-// Find DDI CodeLists that should align with SDMX Codelists
-MATCH (v:Variable)-[:MAPS_TO_DIMENSION]->(d:Dimension)
-MATCH (v)-[:HAS_VALUE_DOMAIN]->(:ValueDomain)-[:USES_CODELIST]->(ddi_cl:CodeList)
-MATCH (d)-[:HAS_LOCAL_REPRESENTATION]->(sdmx_cl:Codelist)
-MERGE (ddi_cl)-[a:ALIGNED_WITH]->(sdmx_cl)
-SET a.alignment_date = datetime()
-RETURN ddi_cl.name, sdmx_cl.id
-```
+<!-- cypher: illustrative -->
 
 ```cypher
-// Map individual categories to codes
-MATCH (ddi_cl:CodeList)-[:ALIGNED_WITH]->(sdmx_cl:Codelist)
-MATCH (ddi_cl)-[:HAS_CATEGORY]->(cat:Category)
-MATCH (sdmx_cl)-[:HAS_CODE]->(code:Code)
-WHERE cat.code_value = code.value
-MERGE (cat)-[:CORRESPONDS_TO]->(code)
+// Trouver les CodeList DDI à aligner sur les listes de codes SDMX
+MATCH (v:Variable)-[:MAPS_TO_DIMENSION]->(d:SDMXDimension)
+MATCH (v)-[:USES_CODELIST]->(ddi_cl:CodeList)
+MATCH (d)-[:HAS_LOCAL_REPRESENTATION]->(sdmx_cl:SDMXCodelist)
+MERGE (ddi_cl)-[a:ALIGNED_WITH]->(sdmx_cl)
+SET a.alignment_date = datetime()
+RETURN ddi_cl.label, sdmx_cl.sdmx_id
+```
+
+La requête suivante fait correspondre le libellé de chaque catégorie avec le nom du code
+SDMX. Quand les deux listes ont les mêmes codes, faites plutôt correspondre la `value` du
+nœud `Code` DDI avec l'identifiant du code SDMX :
+
+<!-- cypher: illustrative -->
+
+```cypher
+// Relier chaque catégorie à un code
+MATCH (ddi_cl:CodeList)-[:ALIGNED_WITH]->(sdmx_cl:SDMXCodelist)
+MATCH (ddi_cl)-[:CONTAINS*0..1]->()-[:HAS_CATEGORY]->(cat:Category)
+MATCH (sdmx_cl)-[:HAS_SDMX_CODE]->(code:SDMXCode)
+WHERE cat.label = code.name
+MERGE (cat)-[:CORRESPONDS_TO_SDMX]->(code)
 RETURN cat.label, code.name
 ```
 
@@ -172,50 +222,56 @@ RETURN cat.label, code.name
 
 ### Trouver toutes les variables mises en correspondance
 
+<!-- cypher: illustrative -->
+
 ```cypher
 MATCH (v:Variable)-[m:MAPS_TO_DIMENSION|MAPS_TO_MEASURE]->(component)
 RETURN v.name AS variable,
        type(m) AS mapping_type,
        labels(component)[0] AS component_type,
-       component.id AS component_id,
+       component.sdmx_id AS component_id,
        m.confidence AS confidence
 ORDER BY m.confidence DESC
 ```
 
 ### Tracer la lignée complète
 
+<!-- cypher: illustrative -->
+
 ```cypher
-// From DDI question to SDMX dimension
-MATCH path = (q:QuestionItem)<-[:ASKS_QUESTION]-(:QuestionConstruct)
-             <-[:HAS_CONSTRUCT*]-(seq:Sequence),
-      (v:Variable)-[:MAPS_TO_DIMENSION]->(d:Dimension)
-WHERE v.question_id = q.fragment_id
+// De la question DDI à la dimension SDMX
+MATCH (q:QuestionItem)<-[:REFERENCES_QUESTION]-(v:Variable)
+      -[:MAPS_TO_DIMENSION]->(d:SDMXDimension)
 RETURN q.name AS question,
+       q.question_text AS question_text,
        v.name AS variable,
-       d.id AS sdmx_dimension,
-       length(path) AS depth
+       d.sdmx_id AS sdmx_dimension
 ```
 
 ### Trouver les variables non mises en correspondance
 
+<!-- cypher: illustrative -->
+
 ```cypher
 MATCH (v:Variable)
 WHERE NOT (v)-[:MAPS_TO_DIMENSION|MAPS_TO_MEASURE]->()
-RETURN v.id, v.name, v.user_id
+RETURN v.urn, v.name
 ORDER BY v.name
 ```
 
 ### Rapport d'alignement des listes de codes
 
+<!-- cypher: illustrative -->
+
 ```cypher
-MATCH (ddi_cl:CodeList)-[:ALIGNED_WITH]->(sdmx_cl:Codelist)
-OPTIONAL MATCH (ddi_cl)-[:HAS_CATEGORY]->(cat:Category)
-OPTIONAL MATCH (cat)-[:CORRESPONDS_TO]->(code:Code)
+MATCH (ddi_cl:CodeList)-[:ALIGNED_WITH]->(sdmx_cl:SDMXCodelist)
+OPTIONAL MATCH (ddi_cl)-[:CONTAINS*0..1]->()-[:HAS_CATEGORY]->(cat:Category)
+OPTIONAL MATCH (cat)-[:CORRESPONDS_TO_SDMX]->(code:SDMXCode)
 WITH ddi_cl, sdmx_cl,
      count(DISTINCT cat) AS ddi_categories,
      count(DISTINCT code) AS mapped_codes
-RETURN ddi_cl.name AS ddi_codelist,
-       sdmx_cl.id AS sdmx_codelist,
+RETURN ddi_cl.label AS ddi_codelist,
+       sdmx_cl.sdmx_id AS sdmx_codelist,
        ddi_categories,
        mapped_codes,
        round(100.0 * mapped_codes / ddi_categories) AS pct_mapped
@@ -228,23 +284,27 @@ RETURN ddi_cl.name AS ddi_codelist,
 Une seule variable DDI peut correspondre à plusieurs composants SDMX (ou inversement) sans
 modification du schéma :
 
+<!-- cypher: illustrative, skip-explain -->
+
 ```cypher
-// Variable maps to both dimension and attribute
-(v:Variable)-[:MAPS_TO_DIMENSION]->(d:Dimension)
-(v:Variable)-[:MAPS_TO_ATTRIBUTE]->(a:Attribute)
+// La variable correspond à la fois à une dimension et à un attribut
+(v:Variable)-[:MAPS_TO_DIMENSION]->(d:SDMXDimension)
+(v:Variable)-[:MAPS_TO_ATTRIBUTE]->(a:SDMXAttribute)
 ```
 
 ### 2. Métadonnées de correspondance riches
 
 Les relations portent des propriétés qui documentent la correspondance :
 
+<!-- cypher: illustrative, skip-explain -->
+
 ```cypher
 [:MAPS_TO_DIMENSION {
-  match_type: 'user_id',      // How the match was made
-  confidence: 0.95,           // Confidence score
-  matched_on: datetime(),     // When
-  matched_by: 'auto',         // Who/what
-  notes: 'Verified by SME'    // Documentation
+  match_type: 'name',         // Comment la correspondance a été établie
+  confidence: 0.95,           // Score de confiance
+  matched_on: datetime(),     // Quand
+  matched_by: 'auto',         // Qui ou quoi
+  notes: 'Vérifié par un expert'  // Documentation
 }]
 ```
 
@@ -252,39 +312,45 @@ Les relations portent des propriétés qui documentent la correspondance :
 
 Ajoutez de nouveaux types de correspondance sans modifier les données existantes :
 
+<!-- cypher: illustrative -->
+
 ```cypher
-// Later: add semantic similarity mappings
-MATCH (v:Variable), (d:Dimension)
-WHERE gds.similarity.cosine(v.embedding, d.embedding) > 0.8
+// Plus tard : ajouter des correspondances par similarité sémantique
+MATCH (v:Variable), (d:SDMXDimension)
+WHERE vector.similarity.cosine(v.embedding, d.embedding) > 0.8
 MERGE (v)-[m:MAPS_TO_DIMENSION]->(d)
 SET m.match_type = 'semantic',
-    m.confidence = gds.similarity.cosine(v.embedding, d.embedding)
+    m.confidence = vector.similarity.cosine(v.embedding, d.embedding)
 ```
 
 ### 4. Navigation bidirectionnelle
 
 Interrogez depuis la perspective de chaque standard :
 
-```cypher
-// DDI-first: What SDMX components does this variable map to?
-MATCH (v:Variable {name: 'AGE'})-[:MAPS_TO_DIMENSION|MAPS_TO_MEASURE]->(c)
-RETURN c
+<!-- cypher: illustrative -->
 
-// SDMX-first: What DDI variables feed this dimension?
-MATCH (d:Dimension {id: 'AGE'})<-[:MAPS_TO_DIMENSION]-(v:Variable)
-RETURN v
+```cypher
+// Côté DDI : à quels composants SDMX cette variable correspond-elle ?
+MATCH (v:Variable {name: 'AGE'})-[:MAPS_TO_DIMENSION|MAPS_TO_MEASURE]->(c)
+RETURN c;
+
+// Côté SDMX : quelles variables DDI alimentent cette dimension ?
+MATCH (d:SDMXDimension {sdmx_id: 'AGE'})<-[:MAPS_TO_DIMENSION]-(v:Variable)
+RETURN v;
 ```
 
 ### 5. Analyse d'impact
 
 Comprendre les effets en aval des modifications :
 
+<!-- cypher: illustrative -->
+
 ```cypher
-// If we change this CodeList, what SDMX structures are affected?
-MATCH (cl:CodeList {id: 'CL_SEX'})-[:ALIGNED_WITH]->(sdmx_cl:Codelist)
-      <-[:HAS_LOCAL_REPRESENTATION]-(d:Dimension)
-      <-[:HAS_DIMENSION]-(dsd:DataStructureDefinition)
-RETURN dsd.id AS affected_structure, d.id AS via_dimension
+// Si cette CodeList change, quelles structures SDMX sont touchées ?
+MATCH (cl:CodeList {ddi_id: 'CL_SEX'})-[:ALIGNED_WITH]->(sdmx_cl:SDMXCodelist)
+      <-[:HAS_LOCAL_REPRESENTATION]-(d:SDMXDimension)
+      <-[:HAS_DIMENSION]-(dsd:SDMXDataStructure)
+RETURN dsd.sdmx_id AS affected_structure, d.sdmx_id AS via_dimension
 ```
 
 ## Implémentation avec ddigraph
@@ -299,18 +365,20 @@ ddigraph load survey.xml --format lifecycle
 
 Créer les nœuds SDMX (exemple en Cypher) :
 
+<!-- cypher: illustrative -->
+
 ```cypher
-// Load DSD
-CREATE (dsd:DataStructureDefinition {
-  id: 'DSD_LFS',
+// Charger la DSD
+CREATE (dsd:SDMXDataStructure {
+  sdmx_id: 'DSD_LFS',
   agency: 'EUROSTAT',
   version: '1.0'
 })
 
-// Load Dimensions
-CREATE (d:Dimension {id: 'FREQ', position: 1, concept_identity: 'FREQ'})
-CREATE (d:Dimension {id: 'GEO', position: 2, concept_identity: 'GEO'})
-// ... etc
+// Charger les dimensions
+CREATE (:SDMXDimension {sdmx_id: 'FREQ', position: 1, concept_identity: 'FREQ'})
+CREATE (:SDMXDimension {sdmx_id: 'GEO', position: 2, concept_identity: 'GEO'})
+// ... etc.
 ```
 
 ### Étape 3 : Exécuter les requêtes de correspondance
@@ -319,8 +387,10 @@ Lancez les requêtes de poignée de main pour créer les relations d'intégratio
 
 ### Étape 4 : Valider et rapporter
 
+<!-- cypher: illustrative -->
+
 ```cypher
-// Summary statistics
+// Statistiques récapitulatives
 MATCH (v:Variable)
 OPTIONAL MATCH (v)-[m:MAPS_TO_DIMENSION]->(d)
 OPTIONAL MATCH (v)-[m2:MAPS_TO_MEASURE]->(measure)
@@ -342,5 +412,5 @@ explicite des correspondances sous forme de relations permet :
 - Un raffinement incrémental des correspondances au fil du temps
 
 Pour l'intégration DDI-SDMX en particulier, le modèle en graphe représente naturellement la
-"poignée de main" entre les identifiants de variables et les identifiants de composants, tout
+« poignée de main » entre les noms de variables et les identifiants de composants, tout
 en préservant le contexte complet nécessaire pour comprendre et maintenir les correspondances.

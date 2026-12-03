@@ -15,9 +15,10 @@ import pytest
 
 pytest.importorskip("pyshacl", reason="SHACL validation needs the [shacl] extra")
 
-from rdflib import Graph, Literal, URIRef
+from rdflib import RDF, Graph, Literal, URIRef
 
 from ddigraph import cli, export
+from ddigraph.lens.rdf import KEY, predicate
 from ddigraph.validation import (
     GraphParseError,
     ShapesResult,
@@ -33,10 +34,10 @@ BY_FLAVOR = {
     "cdi": FIXTURES / "cdi_sample.xml",
 }
 
-NS = "https://pbisson44.github.io/ddigraph/ns/1.0/"
 INSTRUMENT = URIRef("urn:ddi:test.org:inst1:1.0")
 QUESTION = URIRef("urn:ddi:test.org:q1:1.0")
-FRAGMENT_ID = URIRef(f"{NS}fragmentId")
+KEY_PREDICATE = URIRef(KEY)
+NAME = URIRef(predicate("name", "QuestionItem"))
 
 
 @pytest.fixture
@@ -49,11 +50,11 @@ def turtle(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def broken(turtle: Path, tmp_path: Path) -> Path:
-    """The same export with one identity removed and one duplicated."""
+    """The same export with one key removed and a second name with no language."""
     graph = Graph().parse(turtle)
-    assert (INSTRUMENT, FRAGMENT_ID, None) in graph, "fixture changed; pick another subject"
-    graph.remove((INSTRUMENT, FRAGMENT_ID, None))
-    graph.add((QUESTION, FRAGMENT_ID, Literal("a-second-identity")))
+    assert (INSTRUMENT, KEY_PREDICATE, None) in graph, "fixture changed; pick another subject"
+    graph.remove((INSTRUMENT, KEY_PREDICATE, None))
+    graph.add((QUESTION, NAME, Literal("a-second-name")))
     out = tmp_path / "broken.ttl"
     graph.serialize(out, format="turtle")
     return out
@@ -78,36 +79,38 @@ def test_a_clean_export_conforms(turtle: Path, flavor: str | None) -> None:
     assert validate_shapes(turtle, flavor=flavor)
 
 
-def test_a_missing_identity_is_reported(broken: Path) -> None:
+def test_a_missing_key_is_reported(broken: Path) -> None:
     result = validate_shapes(broken, flavor="lifecycle")
 
     assert not result.valid
     missing = [i for i in result.issues if i.focus_node == str(INSTRUMENT)]
     assert len(missing) == 1
     assert missing[0].constraint == "MinCountConstraintComponent"
-    assert missing[0].path == str(FRAGMENT_ID)
+    assert missing[0].path == KEY
     assert missing[0].severity == "Violation"
 
 
-def test_a_duplicate_identity_is_reported(broken: Path) -> None:
+def test_a_second_value_is_reported(broken: Path) -> None:
     result = validate_shapes(broken, flavor="lifecycle")
 
     duplicate = [i for i in result.issues if i.focus_node == str(QUESTION)]
-    assert [i.constraint for i in duplicate] == ["MaxCountConstraintComponent"]
+    assert [(i.constraint, i.path) for i in duplicate] == [
+        ("QualifiedMaxCountConstraintComponent", str(NAME))
+    ]
 
 
-def test_unscoped_shapes_catch_less(broken: Path) -> None:
+def test_unscoped_shapes_say_less(broken: Path) -> None:
     """Why the CLI tells you to pass --flavor for RDF.
 
-    ``QuestionItem`` is defined by more than one flavor with different
-    identity fields, so the all-flavors shapes cannot assert its identity
-    and miss the duplicate that the lifecycle shapes catch.
+    ``QuestionItem`` is a label of Codebook and of DDI-L, so the all-flavors
+    shapes ask a node to fit either flavor's shape: they find the node that
+    fits neither, but cannot say which property broke it.
     """
     unscoped = validate_shapes(broken)
-    scoped = validate_shapes(broken, flavor="lifecycle")
 
-    assert not unscoped.valid
-    assert unscoped.total < scoped.total
+    duplicate = [i for i in unscoped.issues if i.focus_node == str(QUESTION)]
+    assert [(i.constraint, i.path) for i in duplicate] == [("OrConstraintComponent", None)]
+    assert unscoped.total == validate_shapes(broken, flavor="lifecycle").total
 
 
 def test_issues_are_sorted_and_truncation_keeps_the_total(broken: Path) -> None:
@@ -139,6 +142,19 @@ def test_result_is_falsy_when_it_does_not_conform() -> None:
 def test_rdf_is_recognised_by_extension(name: str, expected: bool) -> None:
     """``.xml`` stays DDI: it is far more often DDI than RDF/XML."""
     assert is_rdf_path(name) is expected
+
+
+def test_rdf_is_read_as_load_reads_it(tmp_path: Path) -> None:
+    """No JSON-LD context is fetched, and no RDF/XML DOCTYPE is read."""
+    jsonld = tmp_path / "in.jsonld"
+    jsonld.write_text(json.dumps({"@context": "http://127.0.0.1:9/c.jsonld", "@graph": []}))
+    rdfxml = tmp_path / "in.rdf"
+    rdfxml.write_text('<!DOCTYPE rdf:RDF [<!ENTITY a "a">]><rdf:RDF xmlns:rdf="' + str(RDF) + '"/>')
+
+    with pytest.raises(GraphParseError, match="names a JSON-LD context to fetch"):
+        validate_shapes(jsonld)
+    with pytest.raises(GraphParseError, match="has a DOCTYPE"):
+        validate_shapes(rdfxml)
 
 
 # ---------------------------------------------------------------------------
@@ -196,7 +212,7 @@ def test_json_reports_each_shape_violation(
     assert shapes["total"] == 2
     assert {issue["constraint"] for issue in shapes["issues"]} == {
         "MinCountConstraintComponent",
-        "MaxCountConstraintComponent",
+        "QualifiedMaxCountConstraintComponent",
     }
 
 

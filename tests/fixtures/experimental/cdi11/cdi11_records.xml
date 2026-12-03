@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A DDI-CDI 1.1 (beta) document, valid against the bundled
+  schemas/ddi-cdi-1.1/xml-schema/ddi-cdi.xsd. DDI-CDI 1.1 keeps the 1.0
+  namespace, so ddigraph reads it as 1.1 only when told: flavor="cdi11".
+  tests/test_ir_cdi11.py reads it.
+
+  * Every object has a ddiIdentifier, so every node is a DDI URN.
+  * LogicalRecordRepository and Segment are new in 1.1: they take the places
+    of 1.0's DataStore and PhysicalRecordSegment, with labels of their own.
+  * StatisticsCollection and CategoryStatistics are new in 1.1 too, with no
+    label of their own; Statistics_hasWeight_InstanceVariable is HAS_WEIGHT.
+  * The repository's second record, the data set's second segment and the
+    collection's weight variable are not in the document: their references end
+    at stubs. The segment's stub is a CDISegment, a label 1.0 does not have.
+-->
+<Wrapper xmlns="http://ddialliance.org/Specification/DDI-CDI/1.0/XMLSchema/">
+  <LogicalRecordRepository>
+    <identifier>
+      <ddiIdentifier>
+        <dataIdentifier>repo-survey</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiIdentifier>
+    </identifier>
+    <name><name>Survey records</name></name>
+    <LogicalRecordRepository_has_LogicalRecord>
+      <ddiReference>
+        <dataIdentifier>rec-person</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiReference>
+      <validType>LogicalRecord</validType>
+    </LogicalRecordRepository_has_LogicalRecord>
+    <LogicalRecordRepository_has_LogicalRecord>
+      <ddiReference>
+        <dataIdentifier>rec-household</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiReference>
+      <validType>LogicalRecord</validType>
+    </LogicalRecordRepository_has_LogicalRecord>
+  </LogicalRecordRepository>
+
+  <LogicalRecord>
+    <identifier>
+      <ddiIdentifier>
+        <dataIdentifier>rec-person</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiIdentifier>
+    </identifier>
+    <LogicalRecord_has_InstanceVariable>
+      <ddiReference>
+        <dataIdentifier>var-income</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiReference>
+      <validType>InstanceVariable</validType>
+    </LogicalRecord_has_InstanceVariable>
+  </LogicalRecord>
+
+  <InstanceVariable>
+    <displayLabel>
+      <languageSpecificString>
+        <content>Total income</content>
+        <language>en</language>
+      </languageSpecificString>
+      <languageSpecificString>
+        <content>Revenu total</content>
+        <language>fr</language>
+      </languageSpecificString>
+    </displayLabel>
+    <identifier>
+      <ddiIdentifier>
+        <dataIdentifier>var-income</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiIdentifier>
+    </identifier>
+    <name><name>INCOME</name></name>
+    <InstanceVariable_isDescribedBy_StatisticsCollection>
+      <ddiReference>
+        <dataIdentifier>stats-income</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiReference>
+      <validType>StatisticsCollection</validType>
+    </InstanceVariable_isDescribedBy_StatisticsCollection>
+  </InstanceVariable>
+
+  <PhysicalDataSet>
+    <identifier>
+      <ddiIdentifier>
+        <dataIdentifier>file-person</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiIdentifier>
+    </identifier>
+    <name><name>person.csv</name></name>
+    <PhysicalDataSet_uses_LogicalRecord>
+      <ddiReference>
+        <dataIdentifier>rec-person</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiReference>
+      <validType>LogicalRecord</validType>
+    </PhysicalDataSet_uses_LogicalRecord>
+    <PhysicalDataSet_has_Segment>
+      <ddiReference>
+        <dataIdentifier>seg-person</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiReference>
+      <validType>Segment</validType>
+    </PhysicalDataSet_has_Segment>
+    <PhysicalDataSet_has_Segment>
+      <ddiReference>
+        <dataIdentifier>seg-household</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiReference>
+      <validType>Segment</validType>
+    </PhysicalDataSet_has_Segment>
+  </PhysicalDataSet>
+
+  <Segment>
+    <identifier>
+      <ddiIdentifier>
+        <dataIdentifier>seg-person</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiIdentifier>
+    </identifier>
+    <name><name>Person rows</name></name>
+    <Segment_mapsTo_LogicalRecord>
+      <ddiReference>
+        <dataIdentifier>rec-person</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiReference>
+      <validType>LogicalRecord</validType>
+    </Segment_mapsTo_LogicalRecord>
+  </Segment>
+
+  <StatisticsCollection>
+    <identifier>
+      <ddiIdentifier>
+        <dataIdentifier>stats-income</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiIdentifier>
+    </identifier>
+    <StatisticsCollection_hasWeight_InstanceVariable>
+      <ddiReference>
+        <dataIdentifier>var-weight</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiReference>
+      <validType>InstanceVariable</validType>
+    </StatisticsCollection_hasWeight_InstanceVariable>
+  </StatisticsCollection>
+
+  <CategoryStatistics>
+    <identifier>
+      <ddiIdentifier>
+        <dataIdentifier>stats-low-income</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiIdentifier>
+    </identifier>
+    <Statistics_has_StatisticsCollection>
+      <ddiReference>
+        <dataIdentifier>stats-income</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiReference>
+      <validType>StatisticsCollection</validType>
+    </Statistics_has_StatisticsCollection>
+    <Statistics_hasWeight_InstanceVariable>
+      <ddiReference>
+        <dataIdentifier>var-income</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiReference>
+      <validType>InstanceVariable</validType>
+    </Statistics_hasWeight_InstanceVariable>
+    <CategoryStatistics_for_Category>
+      <ddiReference>
+        <dataIdentifier>cat-low</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiReference>
+      <validType>Category</validType>
+    </CategoryStatistics_for_Category>
+  </CategoryStatistics>
+
+  <Category>
+    <identifier>
+      <ddiIdentifier>
+        <dataIdentifier>cat-low</dataIdentifier>
+        <registrationAuthorityIdentifier>example.org</registrationAuthorityIdentifier>
+        <versionIdentifier>1</versionIdentifier>
+      </ddiIdentifier>
+    </identifier>
+    <name><name>Low income</name></name>
+  </Category>
+</Wrapper>

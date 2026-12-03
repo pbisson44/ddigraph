@@ -1,21 +1,50 @@
-# Modèle relationnel et champs de référence
+# Modèle des relations et champs de référence
 
-ddigraph crée des relations dans Neo4j en se basant sur la structure XML DDI. Les types de
-relations diffèrent entre les formats DDI Codebook et DDI-L FragmentInstance.
+ddigraph crée des relations en se basant sur la structure XML DDI. Une relation est un lien
+étiqueté entre deux nœuds du graphe. Les types de relations diffèrent entre les formats DDI
+Codebook, DDI-L FragmentInstance et DDI-CDI.
+
+La spécification de correspondance (`ddigraph.mm`) liste chaque type de relation, avec les
+étiquettes qu'il relie. Les frontaux n'écrivent que ceux-là, et chaque backend reçoit les
+mêmes : Neo4j, RDF, NetworkX, pandas et Gremlin. `ddigraph.mm.load_spec()`
+les liste dans son attribut `relationships`.
+
+## Relations écrites par chaque chargement
+
+| Relation | Label de départ | Label d'arrivée | Propriétés |
+| ---------- | ----------------- | ----------------- | ------------- |
+| `IN_DATASET` | Chaque nœud | Dataset | `source`, `flavor`, `line` : d'où vient le nœud dans ce jeu de données |
+| `HAS_ENTRY_POINT` | Dataset | Un nœud DDI-L | Aucune : le premier niveau du fichier, et chaque `Instrument` et `StudyUnit` |
+
+Un nœud que contiennent plusieurs jeux de données a une relation `IN_DATASET` vers chacun.
+
+Toute autre relation vient d'une référence du fichier, et peut porter :
+
+- **`ordinal`**, sur un type ordonné : la position de la référence, à partir de 0. Il fait
+  partie de l'identité de la relation : les deux mêmes nœuds peuvent donc être reliés deux
+  fois, à deux positions.
+- **`resolution`**, sur une référence : comment sa cible a été trouvée, `exact` ou
+  `latest-declared`. Voir [Identité des nœuds](identity.md#references-et-versions).
+
+Les types ordonnés sont `CONTAINS`, `ELSE_IF`, `GROUPS`, `HAS_CATEGORY`, `HAS_CONSTRUCT`,
+`IN_FLOW`, `IN_GRID`, `USES_CATEGORY` et `USES_VARIABLE`.
+
+```cypher
+// Les construits de chaque instrument, dans l'ordre
+MATCH (i:Instrument)-[r:HAS_CONSTRUCT]->(c)
+RETURN i.urn, r.ordinal, r.resolution, c.urn
+ORDER BY i.urn, r.ordinal
+```
 
 ## Relations DDI Codebook
 
-Le chargeur Codebook dérive les types de relations à partir de `DDI_RELATIONSHIPS` défini dans
-`ddigraph.schema.ddi_graph`. Chaque entrée capture :
-
-- **Type de relation** : label de la relation Neo4j
-- **Labels début/fin** : labels des nœuds du graphe
-- **Champ de référence** : propriété utilisée pour les recherches
-- **Champ de recherche** : valeur de référence intégrée optionnelle
+Le frontal Codebook transforme chaque lien du fichier en relation : un élément enfant (une
+`<catgry>` dans une `<var>`) ou une référence par ID (`<location fileid>`, `varGrp/@var`).
 
 ### Relations au niveau du jeu de données
 
-La plupart des entités sont rattachées à un Dataset via `IN_DATASET` :
+Chaque entité est rattachée à un Dataset via `IN_DATASET`. Les relations suivantes
+pointent aussi vers le Dataset, ou en partent :
 
 | Relation | Label de départ | Label d'arrivée | Description |
 | ---------- | ----------------- | ----------------- | ------------- |
@@ -30,26 +59,34 @@ La plupart des entités sont rattachées à un Dataset via `IN_DATASET` :
 | `USES_CONSTRUCT` | ControlConstruct | Dataset | Utilisation de construit de contrôle |
 | `REPRESENTS` | RepresentedVariable | Dataset | Représentation de variable |
 | `HAS_COMPARISON` | Comparison | Dataset | Information de comparaison |
-| `GOVERNED_BY` | AccessPolicy | Dataset | Politique d'accès |
+| `GOVERNED_BY` | Dataset | AccessPolicy | Politique d'accès qui régit le jeu de données |
 
 ### Relations inter-entités
 
-| Relation | Label de départ | Label d'arrivée | Champ de recherche |
+| Relation | Label de départ | Label d'arrivée | Ordonnée |
 | ---------- | ----------------- | ----------------- | -------------------- |
-| `IN_SCHEME` | Category | CodeScheme | `code_scheme_id` |
-| `USES_CONCEPT` | Variable | Concept | `concept` |
-| `IN_FILE` | Variable | DataFile | `file_id` |
-| `IN_UNIVERSE` | Variable | Universe | `universe_id` |
-| `ASKED_AS` | Variable | Question | `question_id` |
-| `USES_CATEGORY` | Variable | Category | `category_ids` |
-| `USES_QUESTION_ITEM` | Variable | QuestionItem | - |
-| `PART_OF` | QuestionItem | Question | `parent_question_id` |
-| `IN_GRID` | QuestionItem | QuestionGrid | `parent_grid_id` |
-| `IN_FLOW` | QuestionItem | QuestionFlow | `parent_flow_id` |
-| `GROUPS` | VarGroup | Variable | `variable_ids` |
-| `GROUPS` | CategoryGroup | Category | `category_ids` |
-| `USES_CONSTRUCT` | CollectionInstrument | ControlConstruct | `referenced_construct_id` |
-| `USES_CONCEPT` | RepresentedVariable | Concept | `concept` |
+| `IN_SCHEME` | Category | CodeScheme | Non |
+| `USES_CONCEPT` | Variable, RepresentedVariable | Concept | Non |
+| `IN_FILE` | Variable | DataFile | Non |
+| `IN_UNIVERSE` | Variable | Universe | Non |
+| `ASKED_AS` | Variable | Question | Non |
+| `USES_CATEGORY` | Variable | Category | Oui |
+| `USES_QUESTION_ITEM` | Variable | QuestionItem | Non |
+| `PART_OF` | QuestionItem | Question | Non |
+| `IN_GRID` | QuestionItem | QuestionGrid | Oui |
+| `IN_FLOW` | QuestionItem | QuestionFlow | Oui |
+| `USES_CONSTRUCT` | CollectionInstrument, Question, QuestionItem, QuestionGrid, QuestionFlow | ControlConstruct | Non |
+| `GROUPS` | VarGroup | Variable | Oui |
+| `GROUPS` | CategoryGroup | Category | Oui |
+
+Un item de grille ou de flux pointe vers son parent avec `IN_GRID` ou `IN_FLOW`, et
+l'`ordinal` garde sa place dans le parent :
+
+```cypher
+MATCH (item:QuestionItem)-[r:IN_GRID]->(grid:QuestionGrid)
+RETURN grid.question_text AS grid, r.ordinal AS position, item.question_text AS item
+ORDER BY grid, position
+```
 
 ### Relations DDI-C 2.6
 
@@ -69,8 +106,14 @@ DDI Codebook 2.6 introduit des types d'entités supplémentaires avec de nouvell
 
 ## Relations DDI-L FragmentInstance
 
-Le chargeur FragmentInstance dérive les relations à partir des éléments `*Reference` du XML.
-La correspondance est définie dans `DDISchema.FRAGMENT_RELATIONSHIP_TYPES` :
+Un fragment est un objet DDI réutilisable et autonome. Le frontal DDI-L dérive les
+relations à partir des éléments `*Reference` du XML. La correspondance est définie dans
+`ddigraph.ir.lifecycle.REFERENCE_TYPES`. Une référence appartient au nœud le plus proche qui
+la contient.
+
+Un élément imbriqué dans un fragment et doté de sa propre identité, comme un `Code` muni
+d'un ID dans sa `CodeList`, est aussi un nœud. Son parent le relie par `CONTAINS`, dans
+l'ordre du document (`ordinal`).
 
 ### Relations de flux de contrôle
 
@@ -84,18 +127,28 @@ La correspondance est définie dans `DDISchema.FRAGMENT_RELATIONSHIP_TYPES` :
 | `WhileConstructReference` | `WHILE` | Corps de la boucle RepeatWhile |
 | `LoopVariableReference` | `LOOP_VARIABLE` | Variable d'itération de boucle |
 
+`ELSE_IF` ne figure pas dans la correspondance. Le frontal DDI-L le pose pour le
+`ThenConstructReference` de chaque élément `ElseIf`.
+
 ### Relations code/catégorie
 
 | Élément de référence | Relation | Description |
 | ---------------------- | ---------- | ------------- |
 | `CodeListReference` | `USES_CODELIST` | La question utilise une liste de codes |
-| `CategoryReference` | `HAS_CATEGORY` | La CodeList contient une catégorie |
+| `CategoryReference` | `HAS_CATEGORY` | Le code pointe vers sa catégorie |
+
+DDI 3.2 et 3.3 donnent à chaque `Code` un ID propre : un code est donc un
+nœud. Sa `CodeList` le contient (`CONTAINS`), dans l'ordre, et c'est le code
+qui porte la relation `HAS_CATEGORY`. Seul un code sans ID, comme en DDI 3.1,
+fait partie de sa liste de codes ; la relation part alors de la `CodeList`.
+Pour atteindre les catégories dans les deux cas, utilisez
+`(cl:CodeList)-[:CONTAINS*0..1]->()-[:HAS_CATEGORY]->(cat:Category)`.
 
 ### Relations de questions
 
 | Élément de référence | Relation | Description |
 | ---------------------- | ---------- | ------------- |
-| `QuestionReference` | `ASKS_QUESTION` | Le construit pose une question |
+| `QuestionReference` | `REFERENCES_QUESTION` | Le construit pose une question |
 | `QuestionItemReference` | `ASKS_QUESTION` | Référence à un item de question |
 | `QuestionGridReference` | `ASKS_QUESTION` | Référence à une grille de questions |
 | `QuestionBlockReference` | `ASKS_QUESTION` | Référence à un bloc de questions |
@@ -128,8 +181,11 @@ La correspondance est définie dans `DDISchema.FRAGMENT_RELATIONSHIP_TYPES` :
 | ---------------------- | ---------- | ------------- |
 | `SourceParameterReference` | `SOURCE_PARAM` | Source des données du paramètre |
 | `TargetParameterReference` | `TARGET_PARAM` | Cible des données du paramètre |
-| `InParameterReference` | `IN_PARAM` | Paramètre d'entrée |
-| `OutParameterReference` | `OUT_PARAM` | Paramètre de sortie |
+
+Un `InParameter` ou un `OutParameter` doté de sa propre identité est un nœud, que son
+parent contient (`CONTAINS`). Un `SourceParameterReference` ou un `TargetParameterReference`,
+dans un `Binding` ou non, est une relation partant du nœud le plus proche qui le contient,
+comme le `ComputationItem`.
 
 ### Autres relations
 
@@ -139,7 +195,6 @@ La correspondance est définie dans `DDISchema.FRAGMENT_RELATIONSHIP_TYPES` :
 | `UniverseReference` | `IN_UNIVERSE` | Référence de population |
 | `ConceptReference` | `USES_CONCEPT` | Référence de concept |
 | `InstrumentReference` | `USES_INSTRUMENT` | Référence d'instrument |
-| `ValueDomainReference` | `HAS_VALUE_DOMAIN` | Domaine de valeurs |
 | `ManagedRepresentationReference` | `HAS_REPRESENTATION` | Représentation |
 
 ### Relations d'appartenance aux schémas
@@ -169,30 +224,37 @@ sur l'ensemble des membres d'un schéma.
 | `ClassificationFamilyReference` | `IN_CLASSIFICATION_FAMILY` | La classification appartient à une famille |
 | `OrganizationReference` | `REFERENCES_ORGANIZATION` | Référence à une organisation |
 | `IndividualReference` | `REFERENCES_INDIVIDUAL` | Référence à une personne nommée |
-| `SamplingProcedureReference` | `USES_SAMPLING_PROCEDURE` | L'objet utilise une procédure d'échantillonnage |
 
-### Comportement par défaut
+### Références inconnues
 
-Tout élément `*Reference` non reconnu est converti en type de relation en :
+Un élément `*Reference` dont la table ne traduit pas le nom, comme
+`<CustomReference>`, arrête le chargement, avec une erreur qui le nomme. Son
+`TypeOfObject` n'y change rien : il ne choisit que l'étiquette d'un nœud
+provisoire.
 
-1. Supprimant le suffixe "Reference"
-2. Convertissant en majuscules
+```text
+ValueError: custom.xml:93: <CustomReference> is a reference the mapping spec has no relationship type for
+```
 
-Par exemple, `CustomReference` -> `CUSTOM`
+Pour charger un tel fichier, ajoutez la référence à `REFERENCE_TYPES` et son type à la
+spécification de correspondance. Voir
+[Contribuer](../project/contributing.md#ajouter-de-nouveaux-types-dentites-ddi).
 
 ## Accès aux définitions du schéma
 
-Les définitions de relations sont accessibles via la classe `DDISchema` :
+Le frontal DDI-L garde le type de relation de chaque élément de référence
+dans `ddigraph.ir.lifecycle.REFERENCE_TYPES` :
+
+<!-- runnable -->
 
 ```python
-from ddigraph.schema import DDISchema
+from ddigraph.ir.lifecycle import REFERENCE_TYPES
 
-# Obtenir le type de relation pour un element de reference
-rel_type = DDISchema.get_fragment_relationship_type("ControlConstructReference")
-# Retourne : "HAS_CONSTRUCT"
+# Le type de relation d'un élément de référence
+print(REFERENCE_TYPES["ControlConstructReference"])  # HAS_CONSTRUCT
 
-# Afficher toutes les correspondances de relations de fragments
-print(DDISchema.FRAGMENT_RELATIONSHIP_TYPES)
+# Le nombre d'éléments de référence qu'elle traduit
+print(len(REFERENCE_TYPES))
 ```
 
 ## Exemples pratiques
@@ -255,102 +317,126 @@ Crée :
 ### Requêtes DDI Codebook
 
 ```cypher
--- Trouver toutes les variables d'un jeu de donnees
-MATCH (d:Dataset {id: 'demo'})<-[:IN_DATASET]-(v:Variable)
-RETURN v.name, v.label
--- Variables avec leurs concepts
+// Trouver toutes les variables d'un jeu de données
+MATCH (d:Dataset {dataset_id: 'demo'})<-[:IN_DATASET]-(v:Variable)
+RETURN v.name, v.label;
+
+// Variables avec leurs concepts
 MATCH (v:Variable)-[:USES_CONCEPT]->(c:Concept)
-RETURN v.name, c.name
--- Questions regroupees par variable
+RETURN v.name, c.name;
+
+// Questions regroupées par variable
 MATCH (v:Variable)-[:ASKED_AS]->(q:Question)
-RETURN v.name, q.text
+RETURN v.name, q.question_text;
 ```
 
 ### Requêtes DDI-L FragmentInstance
 
 ```cypher
--- Tracer le flux du questionnaire
+// Tracer le flux du questionnaire
 MATCH path = (i:Instrument)-[:HAS_CONSTRUCT*1..5]->(c)
-RETURN path
--- Trouver les branches conditionnelles
+RETURN path;
+
+// Trouver les branches conditionnelles
 MATCH (ite:IfThenElse)-[:THEN]->(then_branch)
 OPTIONAL MATCH (ite)-[:ELSE]->(else_branch)
-RETURN ite.fragment_id, then_branch.fragment_id, else_branch.fragment_id
--- Questions avec leurs listes de codes
-MATCH (qc:QuestionConstruct)-[:ASKS_QUESTION]->(q:QuestionItem)
+RETURN ite.urn, then_branch.urn, else_branch.urn;
+
+// Questions avec leurs listes de codes
+MATCH (qc:QuestionConstruct)-[:REFERENCES_QUESTION]->(q:QuestionItem)
        -[:USES_CODELIST]->(cl:CodeList)
-RETURN q.name, q.question_text, cl.name
--- Toutes les categories d'une liste de codes
-MATCH (cl:CodeList)-[:HAS_CATEGORY]->(cat:Category)
-RETURN cl.name, collect(cat.category_label) AS categories
+RETURN q.name, q.question_text, cl.label;
+
+// Toutes les catégories d'une liste de codes, dans l'ordre des codes
+MATCH (cl:CodeList)-[c:CONTAINS*0..1]->()-[h:HAS_CATEGORY]->(cat:Category)
+WITH cl, cat ORDER BY coalesce(head(c).ordinal, h.ordinal)
+RETURN cl.label, collect(cat.label) AS categories;
 ```
 
 ## Statistiques sur les relations
 
-Après le chargement de `Ireland_LabourSurvey.xml` :
+Compter les relations qui partent des nœuds d'un jeu de données. Ici, le jeu de données est
+`tests/fixtures/fragment_instance.xml`, chargé avec `--dataset-id fi` :
 
 ```cypher
--- Compter les relations par type
-MATCH ()-[r]->()
+// Compter les relations par type
+MATCH (n)-[:IN_DATASET]->(d:Dataset {dataset_id: 'fi'})
+MATCH (n)-[r]->(m)
+WHERE type(r) <> 'IN_DATASET' OR m = d
 RETURN type(r) AS relationship_type, count(*) AS count
-ORDER BY count DESC
+ORDER BY count DESC, relationship_type
 ```
 
-Sortie typique :
+Sortie :
 
 | Type de relation | Nombre |
 | ------------------ | -------- |
-| HAS_CONSTRUCT | 450 |
-| USES_CODELIST | 180 |
-| HAS_CATEGORY | 120 |
-| ASKS_QUESTION | 17 |
+| IN_DATASET | 6 |
+| HAS_CONSTRUCT | 2 |
+| HAS_CATEGORY | 1 |
+| REFERENCES_QUESTION | 1 |
+| USES_CODELIST | 1 |
+
+Le `WHERE` ne garde que les relations `IN_DATASET` vers `fi`. Un nœud DDI-L
+peut appartenir à plusieurs jeux de données, et ses relations vers les autres
+ne sont pas comptées. La relation `HAS_ENTRY_POINT` du nœud Dataset n'est pas
+comptée non plus : le nœud Dataset n'appartient à aucun jeu de données.
 
 ## Relations DDI-CDI 1.0
 
-Le chargeur CDI extrait les relations à partir des éléments d'association dans les fichiers XML
-DDI-CDI. Ces relations connectent les 210 types d'entités CDI concrets de niveau supérieur
-(associations exclues). Le tableau ci-dessous liste les types de relations capturés avec un
-label dédié ; les autres éléments d'association passent par le chemin d'entité générique.
+Le frontal DDI-CDI extrait les relations à partir des éléments d'association
+des fichiers XML DDI-CDI. Il les couvre toutes, soit 240, entre les 210 types
+d'entités CDI concrets de niveau supérieur. Chaque label CDI commence par
+`CDI`, par exemple `CDIConcept`. Le tableau ci-dessous en présente
+quelques-unes parmi les plus courantes. Le [vocabulaire RDF](../ns/1.0.md)
+liste tous les types de relations.
 
 | Relation | Label de départ | Label d'arrivée | Description |
 | ---------- | ----------------- | ----------------- | ------------- |
-| `HAS_CONCEPT` | ConceptualVariable | Concept | La variable utilise un concept |
-| `MEASURES` | InstanceVariable | ConceptualVariable | L'instance mesure la variable conceptuelle |
-| `HAS_CATEGORY` | CodeList | Category | La liste de codes contient une catégorie |
-| `HAS_CODE` | CodeList | Code | La liste de codes contient un code |
-| `DENOTES` | Code | Category | Le code dénote une catégorie |
-| `HAS_CLASSIFICATION_ITEM` | StatisticalClassification | ClassificationItem | La classification contient un item |
-| `HAS_COMPONENT` | WideDataStructure | InstanceVariable | La structure possède une variable composante |
-| `IS_STRUCTURED_BY` | WideDataSet | WideDataStructure | Le jeu de données est structuré par la structure |
-| `HAS_LOGICAL_RECORD` | WideDataSet | LogicalRecord | Le jeu de données possède un enregistrement logique |
-| `CORRESPONDS_TO` | RepresentedVariable | ConceptualVariable | La variable représentée correspond à la variable conceptuelle |
-| `PERFORMS` | Agent | Activity | L'agent effectue l'activité |
-| `MAPS_TO` | CorrespondenceTable | ClassificationItem | La table de correspondance est reliée à un item de classification |
-| `IS_BASED_ON` | RepresentedVariable | ConceptualVariable | La variable représentée est dérivée d'une variable conceptuelle |
-| `IS_BASED_ON` | InstanceVariable | RepresentedVariable | La variable d'instance est dérivée d'une variable représentée |
-| `TAKES_CONCEPT_FROM` | ConceptualVariable | Concept | La variable conceptuelle tire son concept de |
-| `HAS_POPULATION` | Universe | Population | L'univers inclut cette population |
-| `IS_DEFINED_BY` | DataStructureComponent | InstanceVariable | La composante de structure est définie par une variable |
-| `HAS_SENTINEL_VALUE` | ValueDomain | Category | Le domaine de valeurs possède une valeur sentinelle ou manquante |
-| `USES` | Activity | Activity | Une activité utilise ou dépend d'une autre activité |
-| `HAS_DATA_STORE` | DataSet | DataStore | Le jeu de données contient un entrepôt de données |
+| `HAS_CONCEPT` | `CDIConceptSystem` | `CDIConcept` | Le système de concepts contient un concept |
+| `HAS_CODE` | `CDICodeList` | `CDICode` | La liste de codes contient un code |
+| `DENOTES` | `CDICode` | `CDICategory` | Le code dénote une catégorie |
+| `HAS_CLASSIFICATION_ITEM` | `CDIStatisticalClassification` | `CDIClassificationItem` | La classification contient un item |
+| `MAPS_TO` | `CDICorrespondenceTable` | `CDIStatisticalClassification` | La table de correspondance renvoie à une classification |
+| `HAS_CONCEPT_MAP` | `CDICorrespondenceTable`, `CDIConceptSystemCorrespondence` | `CDIConceptMap` | La correspondance contient une mise en correspondance de concepts |
+| `HAS_SOURCE`, `HAS_TARGET` | `CDIConceptMap` | `CDIConcept` | La mise en correspondance relie un concept source à un concept cible |
+| `IS_STRUCTURED_BY` | `CDIDataSet` | `CDIDataStructure` | Le jeu de données suit une structure |
+| `HAS_COMPONENT` | `CDIDataStructure` | `CDIDataStructureComponent` | La structure possède une composante |
+| `IS_DEFINED_BY` | `CDIDataStructureComponent` | `CDIRepresentedVariable` | La composante est définie par une variable |
+| `HAS` | `CDILogicalRecord` | `CDIInstanceVariable` | L'enregistrement logique contient une variable |
+| `MEASURES` | `CDIConceptualVariable` | `CDIUnitType` | La variable mesure un type d'unité |
+| `TAKES_SUBSTANTIVE_CONCEPTS_FROM` | `CDIConceptualVariable` | `CDIGenericEntity` | La variable tire ses concepts d'un domaine (`entity_type` `SubstantiveConceptualDomain`) |
+| `TAKES_SUBSTANTIVE_VALUES_FROM` | `CDIRepresentedVariable` | `CDIValueDomain` | La variable tire ses valeurs d'un domaine (`domain_type` `substantive`) |
+| `HAS_SUB_ACTIVITY` | `CDIActivity` | `CDIActivity` | L'activité contient une sous-activité |
+
+Chaque extrémité d'une relation porte le label sous lequel son nœud a été enregistré. Ce
+n'est pas toujours la classe que nomme le modèle DDI-CDI. Par exemple, le modèle dit
+qu'une structure possède un `DataStructureComponent`. Un `MeasureComponent`, un
+`DimensionComponent`, un `AttributeComponent` ou un `IdentifierComponent` est enregistré
+comme `CDIDataStructureComponent`, avec sa nature dans `component_type`. Les autres
+sortes de composantes, et toute entité sans label propre, sont enregistrées comme
+`CDIGenericEntity`, avec la balise XSD dans `entity_type`.
 
 ### Requêtes CDI
 
 ```cypher
--- Trouver toutes les variables mesurant un concept
-MATCH (iv:InstanceVariable)-[:MEASURES]->(cv:ConceptualVariable)-[:HAS_CONCEPT]->(c:Concept)
-RETURN iv.name, cv.name, c.name
+// Concepts de chaque système de concepts
+MATCH (cs:CDIConceptSystem)-[:HAS_CONCEPT]->(c:CDIConcept)
+RETURN cs.name, c.name;
 
--- Explorer la structure d'un jeu de donnees
-MATCH (ds:WideDataSet)-[:IS_STRUCTURED_BY]->(str:WideDataStructure)
-       -[:HAS_COMPONENT]->(iv:InstanceVariable)
-RETURN ds.name, str.name, collect(iv.name) AS variables
+// Codes et catégories qu'ils dénotent
+MATCH (cl:CDICodeList)-[:HAS_CODE]->(code:CDICode)-[:DENOTES]->(cat:CDICategory)
+RETURN cl.name, code.value, cat.name;
 
--- Hierarchie de classification
-MATCH (sc:StatisticalClassification)-[:HAS_CLASSIFICATION_ITEM]->(ci:ClassificationItem)
-RETURN sc.name, ci.name
+// Variables de chaque enregistrement logique
+MATCH (lr:CDILogicalRecord)-[:HAS]->(iv:CDIInstanceVariable)
+RETURN lr.name, collect(iv.name) AS variables;
+
+// Hiérarchie de classification
+MATCH (sc:CDIStatisticalClassification)-[:HAS_CLASSIFICATION_ITEM]->(ci:CDIClassificationItem)
+RETURN sc.name, ci.name;
 ```
 
 Consultez [Architecture](architecture.md) pour comprendre comment les relations transitent à
-travers le pipeline d'ingestion.
+travers le pipeline d'ingestion, et [Identité des nœuds](identity.md) pour savoir comment une
+référence trouve sa cible.

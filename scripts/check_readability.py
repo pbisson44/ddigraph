@@ -1,15 +1,13 @@
-"""Advisory Flesch-Kincaid grade-level audit for the docs tree.
+"""Flesch-Kincaid grade-level audit for the docs tree.
 
-Plan step I targets Grade-10 readability for every English-language
-documentation page. This script wraps :mod:`textstat` so contributors
-can ``make check-readability`` (or run it directly) before pushing
-and see which pages still trip the threshold.
+Every English docs page should read at grade 10 or below; CI fails a
+page above it. This script wraps :mod:`textstat` so contributors can run
+``make check-readability`` before pushing and see which pages trip it.
 
-The script is **advisory** by default: it always exits 0 and prints
-the grade per page. Pass ``--threshold 10`` to fail when any page
-exceeds the given Flesch-Kincaid grade, and ``--fail-on-error`` to
-treat unreadable files as errors (otherwise they are skipped with a
-warning).
+It prints the grade of each page. ``--threshold 10`` lists the pages over
+grade 10, and with ``--fail-on-error`` too, it exits 1 when there is one;
+without ``--fail-on-error`` it always exits 0. A file with too little
+prose to score is skipped and counted.
 
 Usage::
 
@@ -31,7 +29,9 @@ from pathlib import Path
 _CODE_FENCE = re.compile(r"```.*?```", re.DOTALL)
 _FRONT_MATTER = re.compile(r"\A---\n.*?\n---\n", re.DOTALL)
 _HTML_TAG = re.compile(r"<[^>]+>")
-_MKDOCS_DIRECTIVE = re.compile(r"^!{3} .*$|^={3} .*$", re.MULTILINE)
+# An admonition (``!!! tip "..."``), a collapsible one (``??? success "..."``,
+# ``???+ question "..."``) or a content tab (``=== "..."``) title, at any indent.
+_BLOCK_TITLE = re.compile(r"^[ \t]*(?:!{3}|\?{3}\+?|={3}) .*$", re.MULTILINE)
 _TABLE_ROW = re.compile(r"^\s*\|.*$", re.MULTILINE)
 _AUTOLINK = re.compile(r"<https?://[^>]+>")
 _IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
@@ -47,8 +47,7 @@ _MIN_PROSE_WORDS = 150
 
 # Structured release logs (Keep a Changelog format) are terse,
 # fragmentary entries -- not narrative documentation. Flesch-Kincaid is
-# meaningless over them, mirroring the .markdownlintignore CHANGELOG
-# carve-out. Reported but never blocking.
+# meaningless over them. Reported but never blocking.
 _NON_PROSE_BASENAMES = frozenset({"changelog.md"})
 
 
@@ -65,7 +64,7 @@ def _strip_non_prose(text: str) -> str:
     """
     text = _FRONT_MATTER.sub("", text)
     text = _CODE_FENCE.sub("", text)
-    text = _MKDOCS_DIRECTIVE.sub("", text)
+    text = _BLOCK_TITLE.sub("", text)
     text = _TABLE_ROW.sub("", text)
     text = _REF_LINK_DEF.sub("", text)
     text = _IMAGE.sub("", text)
@@ -131,8 +130,8 @@ def _grade(text: str) -> tuple[float, int] | None:
         return None
 
 
-# Hoisted because ruff format 0.15.x with target-version py314 strips
-# the parens off inline ``except (A, B):`` clauses (see commit 06ed1ba).
+# A tuple rather than an inline ``except (A, B):``, which ruff format
+# rewrites without the parentheses for newer target versions.
 _SCORING_ERRORS: tuple[type[BaseException], ...] = (ValueError, ZeroDivisionError)
 
 
