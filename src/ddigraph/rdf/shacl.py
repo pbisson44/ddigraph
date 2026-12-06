@@ -1,180 +1,118 @@
-"""Derive SHACL shapes from the same schema that drives ingestion.
+"""SHACL shapes for what the RDF lens writes, generated from the mapping spec.
 
-``DDISchema`` is already the single source of truth for Neo4j constraints
-and indexes -- :meth:`~ddigraph.schema.definitions.DDISchema.generate_constraint_queries`
-walks ``get_all_nodes()`` and emits Cypher. SHACL is the same walk with a
-different emitter, which is why the shapes cannot drift from the data: both
-come from one table.
+The spec (:mod:`ddigraph.schema._generated.model`) gives each label of each
+flavor the properties a lens owns, with their types and whether they are
+required. :func:`shapes_graph` turns that into one ``sh:NodeShape`` per
+flavor and label, which describes a node as :mod:`ddigraph.lens.rdf` writes
+it:
 
-The shapes give RDF consumers something the package never offered before: a
-way to check that a graph they received is the shape ddigraph claims to
-produce. Exported output is validated against them in the test suite, so the
-vocabulary and the writer are held to the same contract as everyone else.
+* exactly one ``ddigraph:key``, a string, and at most one
+  ``ddigraph:unresolvedReason``, on a stub;
+* each owned property under its predicate, with at most one value: a
+  string, integer, double or boolean literal of the property's type, or an
+  ``rdf:List`` of literals for a ``list`` property;
+* each ``text`` property under its predicate, with plain or
+  language-tagged literals: at most one per language (``sh:uniqueLang``)
+  and at most one plain one. A DDI-L text keeps each of its languages
+  there; the lists that hold its translations in the IR have no predicate,
+  so they have no shape;
+* a DDI-L node's user IDs under ``ddigraph:userId``, each a
+  ``ddigraph:UserID``, which has exactly one ``ddigraph:userIdValue`` and at
+  most one ``ddigraph:userIdType``, both strings (the shape
+  :data:`USER_ID_SHAPE`);
+* each required property present, unless the node is a stub: a stub
+  carries only what its reference gave;
+* on the Dataset node, its own provenance: one ``ddigraph:source`` and
+  ``ddigraph:flavor``, and at most one ``ddigraph:line``.
 
-Two constraints are deliberately conservative, because a shape that fires on
-correct data is worse than no shape at all:
-
-* **Cardinality** is asserted only for the identity property. Other
-  attributes may legitimately repeat -- ``external_references`` is a list --
-  and nothing in the schema records which.
-* **``sh:class``** is asserted only where a given subject class and predicate
-  lead to exactly one object class across the whole schema. Several
-  relationship types share a predicate (``ASKS_QUESTION`` and
-  ``USES_QUESTION_ITEM`` both become ``disco:question``), so an
-  unconditional class constraint would contradict itself.
+A shape targets its label's project class (``ddigraph:Variable``). When the
+shapes cover two flavors that share a label, as Codebook and DDI-L share
+``Category``, the class is targeted by one shape that asks a node to conform
+to the shape of either flavor. The Dataset node's shape is always included.
+The experimental flavors (``lifecycle4``, ``cdi11``) have shapes too, used
+only when named: a file is never assumed to be of an experimental flavor, so
+the shapes with no flavor cover the three stable ones.
 """
 
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from ddigraph.graph.view import _normalise_cdi_label
-from ddigraph.ingest.cdi_loader import _CDI_RELATIONSHIP_MAP
-from ddigraph.logging import get_logger
-from ddigraph.rdf.vocabulary import (
-    PREFIXES,
-    RDF,
-    RDFS,
-    SH,
-    is_ambiguous_predicate,
-    is_inverted_predicate,
-    is_skos_typed,
-    predicate_iri,
-    project_class_iri,
-    project_predicate_iri,
-    property_iri,
+from ddigraph.ir.detect import EXPERIMENTAL_FLAVORS
+from ddigraph.ir.model import USER_ID_TYPES, USER_IDS
+from ddigraph.lens.rdf import (
+    FLAVOR,
+    KEY,
+    LINE,
+    SOURCE,
+    UNRESOLVED_REASON,
+    USER_ID,
+    USER_ID_CLASS,
+    USER_ID_TYPE,
+    USER_ID_VALUE,
+    predicate,
+    translations,
 )
-from ddigraph.schema.ddi_graph import DDI_RELATIONSHIPS, NODE_RECORD_FIELDS
-from ddigraph.schema.definitions import DDISchema, NodeDefinition
+from ddigraph.logging import get_logger
+from ddigraph.rdf.vocabulary import PREFIXES, RDF, RDFS, SH, XSD, project_class_iri
+from ddigraph.schema._generated.model import LABELS, NODE_PROPERTIES, Property
 
 if TYPE_CHECKING:
     from rdflib import Graph, URIRef
+    from rdflib.term import Node as Term
 
 logger = get_logger(__name__)
 
 #: Namespace the generated node shapes live in.
 SHAPES_NS = "https://pbisson44.github.io/ddigraph/shapes/1.0/"
 
+#: The stable DDI flavors: the shapes of no flavor in particular cover these.
+STABLE_FLAVORS: tuple[str, ...] = ("codebook", "lifecycle", "cdi")
 
-#: The DDI flavors shapes can be scoped to.
-FLAVORS: tuple[str, ...] = ("codebook", "lifecycle", "cdi")
+#: The DDI flavors shapes can be scoped to, the experimental ones last.
+FLAVORS: tuple[str, ...] = (*STABLE_FLAVORS, *EXPERIMENTAL_FLAVORS)
+
+#: The flavor of the Dataset node, whose shape every scope includes.
+_SYSTEM = "system"
+
+#: The shape every ``list`` property's value must have: an ``rdf:List`` of literals.
+LIST_SHAPE = SHAPES_NS + "List"
+
+#: The shape of a user ID: one value and at most one type, both strings.
+USER_ID_SHAPE = SHAPES_NS + "UserIDShape"
+
+#: Spec type -> the literal datatype of its values.
+_DATATYPES = {
+    "str": XSD + "string",
+    "int": XSD + "integer",
+    "float": XSD + "double",
+    "bool": XSD + "boolean",
+}
 
 
-def _nodes_for(flavor: str | None) -> tuple[NodeDefinition, ...]:
-    """Return the node definitions in scope for a flavor."""
-    if flavor == "codebook":
-        return DDISchema.CODEBOOK_NODES
-    if flavor == "lifecycle":
-        return DDISchema.FRAGMENT_NODES
-    if flavor == "cdi":
-        return DDISchema.CDI_NODES
-    return DDISchema.get_all_nodes()
+def shape_iri(flavor: str, label: str) -> str:
+    """Return the IRI of the shape of one flavor's label.
 
+    Args:
+        flavor: The flavor, or ``system`` for the Dataset node.
+        label: The label.
 
-def _scoped_nodes(flavor: str | None) -> list[tuple[str, NodeDefinition]]:
-    """Pair every in-scope node definition with the flavor that defines it.
-
-    The flavor has to travel with the node: identity lives under a different
-    record attribute per flavor, and the table that knows the codebook
-    answer does not describe the other two.
+    Returns:
+        ``{SHAPES_NS}{flavor}/{label}Shape``.
     """
-    if flavor is not None:
-        return [(flavor, node) for node in _nodes_for(flavor)]
-    return [(f, node) for f in FLAVORS for node in _nodes_for(f)]
-
-
-def _shared_labels() -> set[str]:
-    """Return labels that mean different things in different flavors.
-
-    Twenty-one labels appear in both the codebook and lifecycle tables --
-    ``Category``, ``CodeList``, ``Variable`` and friends -- and they do not
-    agree on the identity field: a codebook ``Category`` is keyed on ``id``,
-    a DDI-L one on ``fragment_id``. Both shapes target the same class, so an
-    unscoped shapes graph asserts each flavor's identity requirement against
-    the other flavor's data and reports 71 violations on correct output.
-    """
-    counts: dict[str, set[str]] = defaultdict(set)
-    for flavor in FLAVORS:
-        for node in _nodes_for(flavor):
-            counts[node.label].add(flavor)
-    return {label for label, flavors in counts.items() if len(flavors) > 1}
-
-
-def _record_fields(flavor: str, node: NodeDefinition) -> tuple[str, tuple[str, ...]]:
-    """Return the identity attribute and property attributes for a node.
-
-    ``NodeDefinition`` describes the *Neo4j* side: ``id_field`` is the node
-    property the Cypher merges on (44 of 45 codebook mappings call it
-    ``id``) and ``properties`` names graph properties. The writer emits the
-    *record* side, the attributes ``DDIIngestGraph.nodes()`` reads
-    (``MERGE (s:Study {id: row.study_id})``). Shapes built from the Neo4j
-    names would constrain ``ddigraph:id``, which no exported ``Study``
-    contains, and say nothing about ``ddigraph:studyId``, which every one
-    does.
-
-    Only the codebook tier diverges: DDI-L keys every fragment on
-    ``fragment_id`` and DDI-CDI on ``cdi_id``, and there the
-    ``NodeDefinition`` already names record attributes.
-    """
-    if flavor != "codebook":
-        return node.id_field, node.properties
-    return NODE_RECORD_FIELDS.get(node.label, (node.id_field, node.properties))
-
-
-def _edges(flavor: str | None) -> list[tuple[str, str, str]]:
-    """Return every ``(start_label, rel_type, end_label)`` in scope.
-
-    DDI-L contributes none at all: ``FRAGMENT_RELATIONSHIP_TYPES`` maps a
-    reference tag to a relationship type and records no endpoint labels, so
-    there is nothing to constrain. Codebook edges must not leak into a
-    lifecycle scope, because the two disagree -- a codebook category sits in
-    a ``CodeScheme``, a DDI-L one in a ``CodeList``.
-    """
-    edges: list[tuple[str, str, str]] = []
-    if flavor in (None, "codebook"):
-        edges += [(rel.start_label, rel.type, rel.end_label) for rel in DDI_RELATIONSHIPS]
-    if flavor in (None, "cdi"):
-        edges += [
-            (_normalise_cdi_label(source), rel_type, _normalise_cdi_label(target))
-            for rel_type, source, target in _CDI_RELATIONSHIP_MAP.values()
-        ]
-    return edges
-
-
-def _object_classes(flavor: str | None) -> dict[tuple[str, str], set[str]]:
-    """Map ``(subject_label, predicate)`` to every object class it may take.
-
-    Inverted predicates are recorded against the object's shape, since that
-    is the subject the triple actually has once emitted.
-    """
-    grouped: dict[tuple[str, str], set[str]] = defaultdict(set)
-    for start_label, rel_type, end_label in _edges(flavor):
-        predicate = predicate_iri(rel_type)
-        if is_inverted_predicate(rel_type):
-            grouped[(end_label, predicate)].add(project_class_iri(start_label))
-        else:
-            grouped[(start_label, predicate)].add(project_class_iri(end_label))
-
-        # Ambiguous published predicates get a project-namespace companion
-        # in the writer, always in graph direction. Shapes have to describe
-        # it too, or the output carries predicates nothing constrains.
-        if is_ambiguous_predicate(predicate):
-            companion = project_predicate_iri(rel_type)
-            grouped[(start_label, companion)].add(project_class_iri(end_label))
-    return grouped
+    return f"{SHAPES_NS}{flavor}/{label}Shape"
 
 
 def shapes_graph(*, flavor: str | None = None) -> Graph:
-    """Build a SHACL shapes graph for the DDI vocabulary.
+    """Build the SHACL shapes of what the RDF lens writes.
 
     Args:
         flavor: Restrict the shapes to one DDI flavor -- ``"codebook"``,
-            ``"lifecycle"`` or ``"cdi"``. Strongly preferred when validating
-            real data, because a data graph comes from a file of exactly one
-            flavor. Passing ``None`` emits shapes for all three and, for the
-            labels the flavors define differently, drops the constraints
-            they disagree on.
+            ``"lifecycle"`` or ``"cdi"``, or the experimental
+            ``"lifecycle4"`` or ``"cdi11"`` -- and the Dataset node. None
+            covers the three stable flavors (:data:`STABLE_FLAVORS`).
 
     Returns:
         An ``rdflib.Graph`` of ``sh:NodeShape`` definitions.
@@ -199,96 +137,192 @@ def shapes_graph(*, flavor: str | None = None) -> Graph:
     graph.bind("sh", SH)
     graph.bind("shapes", SHAPES_NS)
 
-    classes = _object_classes(flavor)
-    nodes = _scoped_nodes(flavor)
-    ambiguous = _shared_labels() if flavor is None else set()
+    flavors = [_SYSTEM, *(STABLE_FLAVORS if flavor is None else (flavor,))]
+    holders: dict[str, list[str]] = defaultdict(list)
+    for scope in flavors:
+        for label in LABELS[scope]:
+            holders[label].append(scope)
+    for label, scopes in holders.items():
+        target = URIRef(project_class_iri(label))
+        for scope in scopes:
+            shape = URIRef(shape_iri(scope, label))
+            _node_shape(graph, shape, label, NODE_PROPERTIES[(scope, label)])
+            if scope == _SYSTEM:
+                _provenance(graph, shape)
+            graph.add((shape, URIRef(RDFS + "label"), Literal(f"{scope} {label} shape")))
+            if len(scopes) == 1:
+                graph.add((shape, URIRef(SH + "targetClass"), target))
+        if len(scopes) > 1:
+            either = URIRef(f"{SHAPES_NS}{label}Shape")
+            graph.add((either, URIRef(RDF + "type"), URIRef(SH + "NodeShape")))
+            graph.add((either, URIRef(RDFS + "label"), Literal(f"{label} shape")))
+            graph.add((either, URIRef(SH + "targetClass"), target))
+            shapes = [URIRef(shape_iri(scope, label)) for scope in scopes]
+            graph.add((either, URIRef(SH + "or"), _list(graph, shapes)))
+    _list_shape(graph)
+    if any(prop.name == USER_IDS for scope in flavors for owned in _owned(scope) for prop in owned):
+        _user_id_shape(graph)
 
-    for node_flavor, node in nodes:
-        shape = URIRef(f"{SHAPES_NS}{node.label}Shape")
-        graph.add((shape, URIRef(RDF + "type"), URIRef(SH + "NodeShape")))
-        graph.add((shape, URIRef(SH + "targetClass"), URIRef(project_class_iri(node.label))))
-        graph.add((shape, URIRef(RDFS + "label"), Literal(f"{node.label} shape")))
-
-        skos_typed = is_skos_typed(node.label)
-        seen: set[str] = set()
-
-        # Identity: exactly one, always present -- the only cardinality the
-        # schema actually guarantees. Skipped for a label the flavors key
-        # differently, where asserting either answer would be wrong for the
-        # other. Composite identities are skipped too: the parts repeat
-        # across sibling nodes, so no single one is unique.
-        identity_field, record_properties = _record_fields(node_flavor, node)
-
-        if node.label not in ambiguous and not node.composite_id_fields:
-            identity_path = property_iri(identity_field, skos_typed=skos_typed)
-            _add_property(
-                graph,
-                shape,
-                identity_path,
-                min_count=1,
-                max_count=1,
-                node_kind="Literal",
-            )
-            seen.add(identity_path)
-
-        for field in record_properties:
-            path = property_iri(field, skos_typed=skos_typed)
-            if path in seen:
-                continue
-            seen.add(path)
-            _add_property(graph, shape, path, node_kind="Literal")
-
-        for (label, predicate), object_classes in classes.items():
-            if label != node.label or predicate in seen:
-                continue
-            seen.add(predicate)
-            # ``sh:class`` needs one unambiguous answer. Several relationship
-            # types share a predicate (ASKS_QUESTION and USES_QUESTION_ITEM
-            # both become disco:question), and in an unscoped graph a shared
-            # label draws edges from a flavor whose endpoints differ -- a
-            # codebook category sits in a CodeScheme, a DDI-L one in a
-            # CodeList. Either way, fall back to asserting only that the
-            # object is an IRI.
-            unambiguous = len(object_classes) == 1 and node.label not in ambiguous
-            _add_property(
-                graph,
-                shape,
-                predicate,
-                node_kind="IRI",
-                object_class=next(iter(object_classes)) if unambiguous else None,
-            )
-
-    logger.info(
-        "Generated SHACL shapes",
-        extra={"shapes": len(nodes), "triples": len(graph)},
-    )
+    logger.info("Generated SHACL shapes", extra={"shapes": len(holders), "triples": len(graph)})
     return graph
 
 
-def _add_property(
-    graph: Graph,
-    shape: URIRef,
-    path: str,
-    *,
-    min_count: int | None = None,
-    max_count: int | None = None,
-    node_kind: str | None = None,
-    object_class: str | None = None,
-) -> None:
-    """Attach one ``sh:property`` constraint to a node shape."""
+def _node_shape(graph: Graph, shape: URIRef, label: str, owned: tuple[Property, ...]) -> None:
+    """Add the shape of one flavor's label: its key, its reason and each owned property."""
+    from rdflib import URIRef
+
+    graph.add((shape, URIRef(RDF + "type"), URIRef(SH + "NodeShape")))
+    _property(graph, shape, KEY, min_count=1, datatype=XSD + "string")
+    _property(graph, shape, UNRESOLVED_REASON, datatype=XSD + "string")
+    companions = translations({prop.name: prop for prop in owned})
+    for prop in owned:
+        if prop.name in companions or prop.name == USER_ID_TYPES:
+            continue
+        if prop.name == USER_IDS:  # ddigraph:UserID resources, any number of them
+            constraint = _shape(graph, path=USER_ID)
+            graph.add((constraint, URIRef(SH + "class"), URIRef(USER_ID_CLASS)))
+            graph.add((constraint, URIRef(SH + "nodeKind"), URIRef(SH + "IRI")))
+            graph.add((shape, URIRef(SH + "property"), constraint))
+            continue
+        path = predicate(prop.name, label)
+        if prop.type == "text":
+            constraint = _texts(graph, shape, path)
+        else:
+            constraint = _property(graph, shape, path)
+        if prop.type == "list":
+            graph.add((constraint, URIRef(SH + "node"), URIRef(LIST_SHAPE)))
+        elif prop.type != "text":
+            graph.add((constraint, URIRef(SH + "datatype"), URIRef(_DATATYPES[prop.type])))
+        if prop.required:
+            stub = _shape(graph, path=UNRESOLVED_REASON, min_count=1)
+            present = _shape(graph, path=path, min_count=1)
+            graph.add((shape, URIRef(SH + "or"), _list(graph, [stub, present])))
+
+
+def _owned(scope: str) -> list[tuple[Property, ...]]:
+    """Return what each label of a scope owns."""
+    return [NODE_PROPERTIES[(scope, label)] for label in LABELS[scope]]
+
+
+def _user_id_shape(graph: Graph) -> None:
+    """Add the shape of a user ID: exactly one value and at most one type, both strings."""
+    from rdflib import Literal, URIRef
+
+    shape = URIRef(USER_ID_SHAPE)
+    graph.add((shape, URIRef(RDF + "type"), URIRef(SH + "NodeShape")))
+    graph.add((shape, URIRef(RDFS + "label"), Literal("user ID shape")))
+    graph.add((shape, URIRef(SH + "targetClass"), URIRef(USER_ID_CLASS)))
+    _property(graph, shape, USER_ID_VALUE, min_count=1, datatype=XSD + "string")
+    _property(graph, shape, USER_ID_TYPE, datatype=XSD + "string")
+
+
+def _provenance(graph: Graph, shape: Term) -> None:
+    """Add the Dataset node's own provenance: one source and flavor, at most one line."""
+    _property(graph, shape, SOURCE, min_count=1, datatype=XSD + "string")
+    _property(graph, shape, FLAVOR, min_count=1, datatype=XSD + "string")
+    _property(graph, shape, LINE, datatype=XSD + "integer")
+
+
+def _property(
+    graph: Graph, shape: Term, path: str, *, min_count: int = 0, datatype: str | None = None
+) -> Term:
+    """Attach a property shape with at most one value to a shape, and return it."""
+    from rdflib import Literal, URIRef
+
+    constraint = _shape(graph, path=path, min_count=min_count, datatype=datatype)
+    graph.add((constraint, URIRef(SH + "maxCount"), Literal(1)))
+    graph.add((shape, URIRef(SH + "property"), constraint))
+    return constraint
+
+
+def _texts(graph: Graph, shape: Term, path: str) -> Term:
+    """Attach a text property's shape to a shape, and return it.
+
+    Its values are plain or language-tagged literals: at most one in each
+    language, and at most one plain one.
+    """
+    from rdflib import Literal, URIRef
+
+    constraint = _shape(graph, path=path)
+    plain = _shape(graph, datatype=XSD + "string")
+    tagged = _shape(graph, datatype=RDF + "langString")
+    graph.add((constraint, URIRef(SH + "or"), _list(graph, [plain, tagged])))
+    graph.add((constraint, URIRef(SH + "uniqueLang"), Literal(True)))
+    graph.add(
+        (constraint, URIRef(SH + "qualifiedValueShape"), _shape(graph, datatype=XSD + "string"))
+    )
+    graph.add((constraint, URIRef(SH + "qualifiedMaxCount"), Literal(1)))
+    graph.add((shape, URIRef(SH + "property"), constraint))
+    return constraint
+
+
+def _shape(
+    graph: Graph, *, path: str | None = None, min_count: int = 0, datatype: str | None = None
+) -> Term:
+    """Return a new blank shape with a path, a minimum count and a datatype, each if given."""
     from rdflib import BNode, Literal, URIRef
 
-    constraint = BNode()
-    graph.add((shape, URIRef(SH + "property"), constraint))
-    graph.add((constraint, URIRef(SH + "path"), URIRef(path)))
-    if min_count is not None:
-        graph.add((constraint, URIRef(SH + "minCount"), Literal(min_count)))
-    if max_count is not None:
-        graph.add((constraint, URIRef(SH + "maxCount"), Literal(max_count)))
-    if node_kind is not None:
-        graph.add((constraint, URIRef(SH + "nodeKind"), URIRef(SH + node_kind)))
-    if object_class is not None:
-        graph.add((constraint, URIRef(SH + "class"), URIRef(object_class)))
+    shape = BNode()
+    if path is not None:
+        graph.add((shape, URIRef(SH + "path"), URIRef(path)))
+    if min_count:
+        graph.add((shape, URIRef(SH + "minCount"), Literal(min_count)))
+    if datatype is not None:
+        graph.add((shape, URIRef(SH + "datatype"), URIRef(datatype)))
+    return shape
 
 
-__all__ = ["SHAPES_NS", "shapes_graph"]
+def _list_shape(graph: Graph) -> None:
+    """Add :data:`LIST_SHAPE`: every cell has one literal ``rdf:first`` and one ``rdf:rest``.
+
+    As ``dash:ListShape`` does, it walks the list with ``rdf:rest*`` rather
+    than calling itself, since SHACL leaves recursive shapes undefined.
+    """
+    from rdflib import BNode, Literal, URIRef
+
+    nil = URIRef(RDF + "nil")
+    end = _shape(graph)
+    graph.add((end, URIRef(SH + "hasValue"), nil))
+    for path in ("first", "rest"):
+        graph.add((end, URIRef(SH + "property"), _none(graph, RDF + path)))
+    cell = _shape(graph)
+    not_end = _shape(graph)
+    graph.add((not_end, URIRef(SH + "hasValue"), nil))
+    graph.add((cell, URIRef(SH + "not"), not_end))
+    first = _property(graph, cell, RDF + "first", min_count=1)
+    graph.add((first, URIRef(SH + "nodeKind"), URIRef(SH + "Literal")))
+    _property(graph, cell, RDF + "rest", min_count=1)
+    walk = BNode()
+    graph.add((walk, URIRef(SH + "zeroOrMorePath"), URIRef(RDF + "rest")))
+    each = _shape(graph)
+    graph.add((each, URIRef(SH + "path"), walk))
+    graph.add((each, URIRef(SH + "or"), _list(graph, [end, cell])))
+    shape = URIRef(LIST_SHAPE)
+    graph.add((shape, URIRef(RDF + "type"), URIRef(SH + "NodeShape")))
+    graph.add((shape, URIRef(RDFS + "label"), Literal("rdf:List of literals")))
+    graph.add((shape, URIRef(SH + "property"), each))
+
+
+def _none(graph: Graph, path: str) -> Term:
+    """Return a property shape that allows no value."""
+    from rdflib import Literal, URIRef
+
+    shape = _shape(graph, path=path)
+    graph.add((shape, URIRef(SH + "maxCount"), Literal(0)))
+    return shape
+
+
+def _list(graph: Graph, items: Sequence[Term]) -> Term:
+    """Add an ``rdf:List`` of the items and return its head."""
+    from rdflib import BNode, URIRef
+
+    head: Term = URIRef(RDF + "nil")
+    for item in reversed(items):
+        cell = BNode()
+        graph.add((cell, URIRef(RDF + "first"), item))
+        graph.add((cell, URIRef(RDF + "rest"), head))
+        head = cell
+    return head
+
+
+__all__ = ["FLAVORS", "LIST_SHAPE", "SHAPES_NS", "USER_ID_SHAPE", "shape_iri", "shapes_graph"]

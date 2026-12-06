@@ -165,7 +165,7 @@ def _iter_fragments(path: Path) -> Iterator[tuple[str, etree._Element]]:
 class LFSMetadataIndex:
     """In-memory index built from both DDI-L source files."""
 
-    def __init__(self, lfs_path: Path, survey_path: Path) -> None:
+    def __init__(self, lfs_path: Path, survey_path: Path) -> None:  # noqa: C901 - known debt, see the quality page
         self._vars: dict[str, VarRecord] = {}
         self._cls: dict[str, CLRecord] = {}
         self._dr_vars: dict[str, set[str]] = {}  # quarter → {var_name}
@@ -463,7 +463,7 @@ def showcase_codelist_reuse(idx: LFSMetadataIndex) -> None:
 
 
 def main() -> None:
-    demo_dir = Path(__file__).parent
+    demo_dir = Path(__file__).resolve().parent
     lfs_path = demo_dir / "LFS.xml"
     survey_path = demo_dir / "Ireland_LabourSurvey.xml"
 

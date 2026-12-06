@@ -50,6 +50,30 @@ def test_strips_tables_code_links_and_headings() -> None:
     assert "A heading that is not a sentence" not in prose
 
 
+def test_strips_admonition_tab_and_quiz_titles_at_any_indent() -> None:
+    """A title is a label, not a sentence, even nested in another admonition."""
+    md = (
+        '!!! info "Learning objectives"\n'
+        "    Prose inside stays.\n\n"
+        '???+ question "Question 1 (O1): which call returns the flavor?"\n'
+        "    **A.** An option stays.\n\n"
+        '    ??? success "Answer"\n'
+        "        The answer stays.\n\n"
+        '=== "Docker"\n'
+        "    The tab body stays.\n"
+    )
+    prose = _cr._strip_non_prose(md)
+
+    assert "Learning objectives" not in prose
+    assert "Question 1" not in prose
+    assert '"Answer"' not in prose
+    assert "Docker" not in prose
+    assert "Prose inside stays." in prose
+    assert "An option stays." in prose
+    assert "The answer stays." in prose
+    assert "The tab body stays." in prose
+
+
 def test_grade_returns_grade_and_word_count() -> None:
     pytest.importorskip("textstat", reason="textstat is the optional ``docs`` extra")
     sample = "The cat sat on the mat. The dog ran in the park. Birds sing."

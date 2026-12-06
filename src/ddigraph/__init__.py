@@ -3,10 +3,11 @@
 This package transforms DDI (Data Documentation Initiative) XML
 metadata into a Neo4j knowledge graph, reads and writes RDF, and writes to
 NetworkX, pandas and Gremlin through :mod:`ddigraph.backends`. Any DDI
-flavor can also be streamed as backend-neutral nodes and relationships
-through :func:`ddigraph.iter_graph`, which is how you drive a store this
-package does not ship an adapter for; the modules in
-:mod:`ddigraph.backends` are worked examples.
+flavor can also be streamed as the canonical graph IR
+(:mod:`ddigraph.ir.model`) through :func:`ddigraph.iter_graph`, which is
+how you drive a store this package does not ship a lens for; the lenses in
+:mod:`ddigraph.lens` and the modules in :mod:`ddigraph.backends` are worked
+examples.
 The high-level entry points are:
 
 * :func:`ddigraph.load` -- sync load of a DDI file into a Neo4j target.
@@ -17,9 +18,9 @@ The high-level entry points are:
   ingestion needs.
 * :func:`ddigraph.export` -- write a DDI file out as RDF, JSON or CSV.
   Needs no database.
-* :func:`ddigraph.iter_graph` -- stream any DDI flavor as
-  backend-neutral :class:`ddigraph.GraphChunk` values, for building your
-  own consumer.
+* :func:`ddigraph.iter_graph` -- stream any DDI flavor as IR
+  :class:`ddigraph.GraphChunk` values (:class:`ddigraph.ir.model.GraphChunk`),
+  for building your own consumer.
 * :func:`ddigraph.preview` -- summarise a DDI file's graph shape as
   text, Mermaid or a self-contained HTML page. Needs no database.
 
@@ -42,46 +43,48 @@ The public API surface ships in two tiers:
   ``LoadResult``, ``ExportResult``, ``GraphChunk``, ``Settings``,
   ``__version__``.
   These names follow semantic versioning across minor releases.
-* **Power-user** -- ``DDILoader``, ``DDIFragmentLoader``,
-  ``DDIFragmentParser``, ``DDIBatch``, ``CDIBatch``,
-  ``CDIBatchStream``, ``DDISchema``, ``Fragment``,
-  ``FragmentReference``, ``FlavorName``, ``detect_ddi_format``,
-  ``is_cdi_format``, ``parse_ddi_batches``, ``parse_cdi_batches``.
+* **Power-user** -- ``FlavorName``, ``detect_ddi_format``.
   Importable from ``ddigraph`` for fine-grained control, but they
   carry no stability guarantee across minor releases. Pin a version
   if you depend on them.
 """
 
 from importlib.metadata import PackageNotFoundError, version
+from typing import TYPE_CHECKING, Any
 
-from ddigraph.api import (
-    FlavorName,
-    LoadResult,
-    abootstrap,
-    aload,
-    bootstrap,
-    detect,
-    load,
-)
 from ddigraph.config import Settings
 from ddigraph.exporter import ExportResult, export
-from ddigraph.graph.view import GraphChunk, iter_graph
-from ddigraph.ingest.cdi_loader import (
-    CDIBatch,
-    CDIBatchStream,
-    is_cdi_format,
-    parse_cdi_batches,
-)
-from ddigraph.ingest.fragment_loader import (
-    DDIFragmentLoader,
-    DDIFragmentParser,
-    Fragment,
-    FragmentReference,
-    detect_ddi_format,
-)
-from ddigraph.ingest.loader import DDIBatch, DDILoader, parse_ddi_batches
+from ddigraph.graph.view import iter_graph
+from ddigraph.ir.detect import detect_ddi_format
+from ddigraph.ir.model import GraphChunk
 from ddigraph.previewer import preview
-from ddigraph.schema.definitions import DDISchema
+
+if TYPE_CHECKING:
+    from ddigraph.api import (
+        FlavorName,
+        LoadResult,
+        abootstrap,
+        aload,
+        bootstrap,
+        detect,
+        load,
+    )
+
+#: The names :mod:`ddigraph.api` gives, imported on first use: it loads the
+#: Neo4j driver, which a command that needs no database should not wait for.
+_API_NAMES = frozenset(
+    {"FlavorName", "LoadResult", "abootstrap", "aload", "bootstrap", "detect", "load"}
+)
+
+
+def __getattr__(name: str) -> Any:
+    """Import the :mod:`ddigraph.api` names on first use."""
+    if name in _API_NAMES:
+        from ddigraph import api
+
+        return getattr(api, name)
+    raise AttributeError(f"module 'ddigraph' has no attribute {name!r}")
+
 
 try:
     __version__ = version("ddigraph")
@@ -110,21 +113,8 @@ __all__ = [  # noqa: RUF022 (tier ordering is intentional)
     "iter_graph",
     "load",
     "preview",
-    # Power-user surface -- the parser tier, batch types, and the
-    # shared schema container. Importable from ``ddigraph`` but carries
-    # no stability guarantee across minor releases.
-    "CDIBatch",
-    "CDIBatchStream",
-    "DDIBatch",
-    "DDIFragmentLoader",
-    "DDIFragmentParser",
-    "DDILoader",
-    "DDISchema",
+    # Power-user surface. Importable from ``ddigraph`` but carries no
+    # stability guarantee across minor releases.
     "FlavorName",
-    "Fragment",
-    "FragmentReference",
     "detect_ddi_format",
-    "is_cdi_format",
-    "parse_cdi_batches",
-    "parse_ddi_batches",
 ]

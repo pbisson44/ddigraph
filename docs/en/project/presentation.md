@@ -1,11 +1,21 @@
 # Executive Summary
 
+!!! note "An advocacy page, not a reference"
+    This page makes the case for ddigraph to decision makers. Its examples
+    are illustrative: the sample outputs and counts are not measurements.
+    The SDMX and AI sections describe patterns you build on top of
+    ddigraph. ddigraph loads the DDI side; it does not create SDMX nodes or
+    call a language model. For a worked SDMX pattern, see
+    [Standards Interoperability](../advanced/interoperability.md). For
+    tested AI code, see Modules [14](../curriculum/module-14-grounding-a-model.md)
+    and [15](../curriculum/module-15-tools-over-the-graph.md) of the course.
+
 **ddigraph** is a Python package. It turns DDI (Data Documentation
 Initiative) metadata into a **queryable knowledge graph** in Neo4j. The
 input is static XML. This lets organizations:
 
 - **Understand** complex survey instruments through visual exploration
-- **Integrate** seamlessly with other international standards like SDMX
+- **Link** to other international standards such as SDMX, with mapping queries you control
 - **Leverage** AI and machine learning for metadata discovery
 - **Scale** metadata operations beyond manual documentation
 
@@ -27,13 +37,21 @@ Survey metadata today lives in XML files that are:
 ddigraph converts this:
 
 ```xml
-<!-- 148KB of nested XML -->
+<!-- One fragment of thousands in a real instrument -->
 <Fragment>
-  <QuestionItem>
-    <QuestionReference>
-      <ID>q-001</ID>
-    </QuestionReference>
-  </QuestionItem>
+  <d:QuestionConstruct>
+    <r:URN>urn:ddi:example.org:qc-001:1</r:URN>
+    <r:Agency>example.org</r:Agency>
+    <r:ID>qc-001</r:ID>
+    <r:Version>1</r:Version>
+    <r:QuestionReference>
+      <r:URN>urn:ddi:example.org:q-001:1</r:URN>
+      <r:Agency>example.org</r:Agency>
+      <r:ID>q-001</r:ID>
+      <r:Version>1</r:Version>
+      <r:TypeOfObject>QuestionItem</r:TypeOfObject>
+    </r:QuestionReference>
+  </d:QuestionConstruct>
 </Fragment>
 ```
 
@@ -42,7 +60,7 @@ Into this:
 ```cypher
 // Simple, visual query
 MATCH (q:QuestionItem)-[:USES_CODELIST]->(cl:CodeList)
-WHERE cl.name = 'Age Groups'
+WHERE cl.label = 'Age Groups'
 RETURN q.question_text
 ```
 
@@ -54,7 +72,7 @@ RETURN q.question_text
 
 **Before**: Analysts read XML by hand to find which questions use a code list.
 
-- Time: 2-4 hours per query
+- Slow: every new question means another pass through the files
 - Error-prone: Easy to miss references in nested structures
 - Limited: Can only answer questions you explicitly plan for
 
@@ -66,8 +84,8 @@ MATCH (q:QuestionItem)-[:USES_CODELIST]->(cl:CodeList {name: 'Employment Status'
 RETURN q.question_text, q.name
 ```
 
-- Time: < 1 second
-- Comprehensive: Returns all relationships automatically
+- Fast: once the file is loaded, a query answers directly
+- Comprehensive: Follows every reference, not just the ones you remember
 - Flexible: Can explore unexpected connections
 
 **Business Impact**: Faster questionnaire reviews, reduced data collection errors, improved survey quality.
@@ -102,9 +120,9 @@ see what depends on it.
 // What will be affected if we change this code list?
 MATCH (cl:CodeList {name: 'Industry Codes'})
 MATCH (cl)<-[:USES_CODELIST]-(q:QuestionItem)
-MATCH (q)<-[:ASKS_QUESTION]-(qc:QuestionConstruct)
+MATCH (q)<-[:REFERENCES_QUESTION]-(qc:QuestionConstruct)
 MATCH (qc)<-[:HAS_CONSTRUCT*]-(seq:Sequence)
-RETURN DISTINCT seq.name AS affected_sections, 
+RETURN DISTINCT seq.name AS affected_sections,
        count(q) AS question_count
 ```
 
@@ -114,26 +132,26 @@ RETURN DISTINCT seq.name AS affected_sections,
 
 **Before**: Survey documentation is manually written and quickly becomes outdated.
 
-**After**: Documentation is generated from the graph, always in sync with the actual structure.
+**After**: Documentation is generated from the graph, so it matches the structure as last loaded.
 
 ```python
 # Generate natural language documentation
-def document_survey(instrument_id):
+def document_survey(instrument_urn):
     results = session.run(
         """
-        MATCH (i:Instrument {id: $id})-[:HAS_CONSTRUCT]->(seq:Sequence)
+        MATCH (i:Instrument {urn: $urn})-[:HAS_CONSTRUCT]->(seq:Sequence)
         MATCH (seq)-[:HAS_CONSTRUCT]->(c)
-        RETURN seq.name, labels(c)[0], count(*) as count
+        RETURN seq.name, [l IN labels(c) WHERE l <> 'DDINode'][0], count(*) as count
         ORDER BY seq.name
     """,
-        id=instrument_id,
+        urn=instrument_urn,
     )
 
     # Feed to LLM for natural language generation
     return generate_documentation(results)
 ```
 
-**Output**: "The Labour Force Survey consists of 5 sections: Demographics (8 questions), Employment (12 questions)..."
+**Example output** (illustrative): "The Labour Force Survey has 5 sections: Demographics (8 questions), Employment (12 questions)..."
 
 **Business Impact**: Always-current documentation, reduced manual effort, consistent formatting.
 
@@ -147,19 +165,27 @@ Organizations must report data to international bodies (Eurostat, OECD, UN).
 They use the SDMX (Statistical Data and Metadata eXchange) format. Mapping
 DDI survey metadata to SDMX is usually:
 
+- **Manual**: variables are matched to dimensions by hand, in a spreadsheet
+- **Undocumented**: the reason behind each match is lost
+- **Fragile**: a change on either side breaks the mapping without warning
+
 ### The Graph Solution
 
-ddigraph makes DDI-SDMX integration **explicit and queryable**:
+Once both standards are in one graph, the mapping can be **explicit and
+queryable**. ddigraph loads the DDI side. You load the SDMX structure and
+write the mapping query, for example:
+
+<!-- cypher: illustrative -->
 
 ```cypher
-// Automatic mapping via shared identifiers
+// Map variables to dimensions that share their name
 MATCH (v:Variable)
-WHERE v.user_id IS NOT NULL
-MATCH (d:Dimension {id: v.user_id})
+WHERE v.name IS NOT NULL
+MATCH (d:SDMXDimension {sdmx_id: v.name})
 MERGE (v)-[m:MAPS_TO_DIMENSION]->(d)
-SET m.match_type = 'user_id',
+SET m.match_type = 'name',
     m.confidence = 1.0,
-    m.mapped_on = datetime()
+    m.matched_on = datetime()
 ```
 
 **What This Means**:
@@ -184,31 +210,34 @@ SET m.match_type = 'user_id',
 **ddigraph Approach**:
 
 1. Load DDI metadata: `ddigraph load survey.xml`
-2. Load SDMX structure into same graph
-3. Run automated mapping query
+2. Load the SDMX structure into the same graph, with your own Cypher (the
+   `demo/load_sdmx_lfs.py` script in the repository is one example)
+3. Run the mapping query
 4. Review and validate mappings visually
 
 **Business Impact**:
 
-- **faster** international reporting setup
-- **Zero maintenance** as mappings update automatically
+- **Faster setup**: the matching is a query, not a spreadsheet
+- **Easy to rerun**: when either side changes, reload it and run the query again
 - **Full auditability** of which variables map where and why
 - **Reduced errors** from manual transcription
 
 ### Alignment Reports
 
-Generate comprehensive alignment reports:
+Generate alignment reports:
+
+<!-- cypher: illustrative -->
 
 ```cypher
 // Show mapping coverage
 MATCH (v:Variable)
-OPTIONAL MATCH (v)-[:MAPS_TO_DIMENSION]->(d:Dimension)
+OPTIONAL MATCH (v)-[:MAPS_TO_DIMENSION]->(d:SDMXDimension)
 WITH count(v) as total, count(d) as mapped
-RETURN total, mapped, 
+RETURN total, mapped,
        round(100.0 * mapped / total) AS coverage_pct
 ```
 
-**Output**: "Coverage: 87% of variables mapped (1,400 of 1,609)"
+**Example output** (illustrative): "Coverage: 87% of variables mapped (1,400 of 1,609)"
 
 ---
 
@@ -232,10 +261,10 @@ Traditional XML files are **not AI-ready**:
 
 **Use Case**: Stakeholders ask questions about survey design in natural language.
 
-```bash
+```text
 User: "What questions come after the employment section?"
 Bot: [Queries graph for sequences following employment constructs]
-     "After the employment questions, respondents answer 5 questions 
+     "After the employment questions, respondents answer 5 questions
       about job satisfaction, then branch based on employment status..."
 ```
 
@@ -259,7 +288,7 @@ def answer_question(user_query):
         """
         MATCH (q:QuestionItem)
         WHERE q.question_text CONTAINS $keywords
-        MATCH path = (q)<-[:ASKS_QUESTION]-(:QuestionConstruct)
+        MATCH path = (q)<-[:REFERENCES_QUESTION]-(:QuestionConstruct)
                         <-[:HAS_CONSTRUCT]-(seq:Sequence)
         RETURN q.question_text, seq.name, path
     """,
@@ -290,14 +319,14 @@ def answer_question(user_query):
 MATCH (q:QuestionItem)
 WHERE NOT (q)-[:USES_CODELIST]->()
   AND q.response_type = 'code'
-RETURN q.name, q.question_text AS potentially_missing_codelist
+RETURN q.name, q.question_text AS potentially_missing_codelist;
 
 // Find unreachable constructs (dead code in survey)
 MATCH (c)
 WHERE (c:Sequence OR c:QuestionConstruct)
-  AND NOT ()-[:HAS_CONSTRUCT|THEN|ELSE]->(c)
-  AND NOT c:EntryPoint
-RETURN labels(c)[0] AS type, c.name AS orphaned_construct
+  AND NOT ()-[:HAS_CONSTRUCT|THEN|ELSE|ELSE_IF|WHILE|UNTIL]->(c)
+  AND NOT (:Dataset)-[:HAS_ENTRY_POINT]->(c)
+RETURN [l IN labels(c) WHERE l <> 'DDINode'][0] AS type, c.urn AS orphaned_construct;
 ```
 
 **AI Enhancement**: Train ML models to predict common issues based on graph patterns.
@@ -317,17 +346,17 @@ model = SentenceTransformer("all-MiniLM-L6-v2")
 with driver.session() as session:
     questions = session.run("""
         MATCH (q:QuestionItem)
-        RETURN q.fragment_id AS id, q.question_text AS text
+        RETURN q.key AS key, q.question_text AS text
     """)
 
     for q in questions:
         embedding = model.encode(q["text"])
         session.run(
             """
-            MATCH (q:QuestionItem {fragment_id: $id})
+            MATCH (q:DDINode {key: $key})
             SET q.embedding = $embedding
         """,
-            id=q["id"],
+            key=q["key"],
             embedding=embedding.tolist(),
         )
 ```
@@ -336,11 +365,11 @@ with driver.session() as session:
 
 ```cypher
 // Find questions semantically similar to "What is your age?"
-MATCH (target:QuestionItem {fragment_id: 'q-age'})
+MATCH (target:QuestionItem {ddi_id: 'q-age'})
 MATCH (similar:QuestionItem)
 WHERE similar <> target
-WITH similar, 
-     gds.similarity.cosine(target.embedding, similar.embedding) AS similarity
+WITH similar,
+     vector.similarity.cosine(target.embedding, similar.embedding) AS similarity
 WHERE similarity > 0.8
 RETURN similar.question_text, similarity
 ORDER BY similarity DESC
@@ -370,7 +399,7 @@ LIMIT 5
 | Learning curve | Pre-built queries, visual tools, documentation |
 | Infrastructure complexity | Use managed Neo4j Aura, Docker for development |
 | Data migration | Incremental rollout, keep XML as source of truth |
-| Tool integration | Adapter pattern supports export to CSV/JSON/pandas |
+| Tool integration | Lenses export to CSV, JSON, RDF, NetworkX and pandas |
 
 ### Organizational Risks
 
@@ -400,23 +429,23 @@ LIMIT 5
 
 | Feature | Custom Scripts | ddigraph |
 | --------- | ---------------- | --------- |
-| Maintenance | Scripts break with schema changes | Declarative schema, adapts automatically |
+| Maintenance | Each script handles DDI changes on its own | One mapping spec, shared by every backend |
 | Reusability | One-off scripts | Query library for all uses |
-| Performance | Re-parse file each time | Query graph in milliseconds |
+| Performance | Re-parse file each time | Load once, then query the graph |
 | Collaboration | Code reviews | Visual exploration |
 
-**Verdict**: ddigraph eliminates technical debt from brittle parsing scripts.
+**Verdict**: ddigraph replaces one-off parsing scripts with shared queries.
 
 ### vs. Manual Documentation
 
 | Feature | Word/Excel Docs | ddigraph |
 | --------- | ----------------- | --------- |
-| Accuracy | Outdated immediately | Always reflects current structure |
+| Accuracy | Outdated immediately | Reflects the file as last loaded |
 | Discovery | Limited to documented paths | Explore any relationship |
-| Updates | Manual editing | Automatic from data |
+| Updates | Manual editing | Reload the file |
 | Integration | Copy-paste | API/query access |
 
-**Verdict**: Graph data is self-documenting and always current.
+**Verdict**: The graph is as current as the last load, and a reload is one command.
 
 ---
 
@@ -429,13 +458,15 @@ LIMIT 5
     tool. The graph adds to your stack; it does not replace it.
 
 - **Q**: What if Neo4j becomes a bottleneck?
-  - **A**: Neo4j scales to billions of nodes. Current metadata volumes are tiny by comparison.
+  - **A**: Neo4j handles graphs far larger than survey metadata. A large
+    instrument is tens of thousands of nodes.
 
 ### For Non-Technical Managers
 
 - **Q**: Do staff need to learn programming?
   - **A**: No. You get a visual graph browser and ready-made queries for
-    common tasks. Power users can learn Cypher, which is simpler than SQL.
+    common tasks. Power users can learn Cypher, which many find easier than
+    SQL for connected data.
 
 ---
 
@@ -447,7 +478,7 @@ manual work to keep up to date and to query.
 **ddigraph transforms metadata into a strategic asset** by making it:
 
 - ✓ **Queryable** in real-time
-- ✓ **Integrated** with international standards
+- ✓ **Linkable** to international standards
 - ✓ **AI-ready** for modern capabilities
 - ✓ **Scalable** across the organization
 
@@ -455,7 +486,3 @@ manual work to keep up to date and to query.
 edge in data quality, compliance, and day-to-day work.
 
 **The choice**: Continue with manual processes, or leverage modern graph technology to work smarter.
-
----
-
-**Thank you. Questions?**

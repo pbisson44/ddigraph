@@ -1,90 +1,67 @@
 # Performance Tuning
 
-This guide covers tuning parameters for both DDI Codebook and DDI-L FragmentInstance ingestion.
+A load has few settings to tune, because every flavor goes through one path. ddigraph reads the
+file as a stream of chunks, and the Neo4j lens writes each chunk in one transaction. This page
+covers the settings that change how that runs.
 
 ## Quick Reference
 
-| Parameter | Default | DDI Codebook | DDI-L FragmentInstance |
-| ----------- | --------- | -------------- | ------------------------ |
-| `chunk_size` | 200 | Records per batch | Fragments per batch |
-| `queue_maxsize` | 2 | Batches buffered | N/A (sync parsing) |
-| `writer_concurrency` | 4 | Parallel writers | N/A (sequential batches) |
-| `write_retry_attempts` | 3 | Retry count | Retry count |
+| Setting | Default | What it sets |
+| ----------- | --------- | -------------- |
+| `chunk_size` | 200 | Nodes per chunk; each chunk is one write transaction |
+| `memory_limit_mb` | 256 | Memory the parse may use for sorting; see [Large files](bulk-import.md#large-files) |
+| `max_connection_pool_size` | driver default | Connections the driver keeps open |
+| `connection_timeout` | driver default | Seconds to wait for a new connection |
+| `max_connection_lifetime` | driver default | Seconds before a pooled connection is recycled |
+| `transaction_timeout` | server default | Seconds each `ddigraph bootstrap` statement may run |
+| `xml_huge_tree` | `false` | Lift libxml2's size limits, for files you trust |
 
-## Batch Size (`DDIGRAPH_CHUNK_SIZE`)
+Each one is a `DDIGRAPH_*` variable, a `--tune key=value` pair, or a key in a `--config` file.
+Most also have a flag of their own, such as `--chunk-size`.
 
-Controls how many records/fragments are grouped before writing to Neo4j.
+!!! note "Settings removed in 0.6.0"
+    0.6.0 removed the queue, concurrency, retry and batch metrics settings of the old writers,
+    with their variables and flags. `--tune` and `--config` now refuse them as unknown, so drop
+    them from your scripts and `.env` files. The [changelog](../project/changelog.md) lists each
+    one, under "Upgrading to 0.6.0".
 
-### DDI Codebook
+## Chunk Size (`DDIGRAPH_CHUNK_SIZE`)
 
-Larger batches reduce transaction overhead but increase per-transaction latency. The threshold
-counts all parsed record types together (variables, questions, categories, etc.):
+The chunk size is the number of nodes a load reads before it writes. In every DDI XML flavor, a
+chunk also ends when it holds that many relationships. Each chunk is one managed write
+transaction, with its nodes, their dataset edges and its relationships. An RDF load does not
+use the chunk size: it reads the whole file, then writes 200 nodes per transaction.
 
 ```bash
-# Larger batches for high-throughput ingestion
+# Larger chunks: fewer transactions, more memory per transaction
 export DDIGRAPH_CHUNK_SIZE=1000
 
-# Smaller batches for memory-constrained environments
-export DDIGRAPH_CHUNK_SIZE=100
+# Smaller chunks: less memory, more round trips
+ddigraph load questionnaire.xml --chunk-size 100
 ```
 
-For codebooks with mixed metadata and variables, 500-1000 combined records keeps writes efficient.
+The chunk size does not change the graph. Every relationship comes after both of its ends, so a
+chunk never needs a node from a later one. A load at chunk size 5 writes the same graph as one
+at 5,000.
 
-### DDI-L FragmentInstance
+**Recommendation**: keep the default of 200 unless a load is slow or runs out of memory. Try 500
+to 1,000 for large files on a local server, and 100 or less when memory is tight.
 
-Fragments are batched by element type before UNWIND writes:
+## Retries
 
-```bash
-# For large FragmentInstance files (>5000 fragments)
-ddigraph load questionnaire.xml --chunk-size 500
-
-# For smaller files or debugging
-ddigraph load questionnaire.xml --chunk-size 50
-```
-
-**Recommendation**: Start with 200-300 for FragmentInstance files and adjust based on memory
-and write latency.
-
-## Queue Size (`DDIGRAPH_QUEUE_MAXSIZE`)
-
-*Applies to DDI Codebook only.*
-
-Controls back-pressure between parsing and writing by capping queued `DDIBatch` objects:
-
-```bash
-# Keep writer busy on fast systems
-export DDIGRAPH_QUEUE_MAXSIZE=4
-
-# Reduce memory usage
-export DDIGRAPH_QUEUE_MAXSIZE=1
-```
-
-The FragmentInstance loader uses synchronous batch parsing, so queue size doesn't apply.
-
-## Writer Concurrency (`DDIGRAPH_WRITER_CONCURRENCY`)
-
-*Applies to DDI Codebook only.*
-
-Sets how many batches flush to Neo4j in parallel:
-
-```bash
-# Higher concurrency for fast Neo4j clusters
-export DDIGRAPH_WRITER_CONCURRENCY=4
-
-# Single writer for debugging or constrained connections
-export DDIGRAPH_WRITER_CONCURRENCY=1
-```
-
-Ensure `max_connection_pool_size` >= `writer_concurrency` to avoid writer starvation.
+The Neo4j driver retries a chunk's transaction on a transient error, such as a lost leader in a
+cluster or a deadlock. A chunk that still fails stops the load. The chunks before it stay
+written, so run the load again with `--replace` to start that dataset clean.
 
 ## Driver Pooling
 
 ### Connection Pool Size
 
+A load writes its chunks one after another, through one session, so it needs only a few
+connections. Raise the pool size when your own code shares the driver:
+
 ```bash
-# Match or exceed writer concurrency
 export DDIGRAPH_MAX_CONNECTION_POOL_SIZE=10
-export DDIGRAPH_WRITER_CONCURRENCY=4
 ```
 
 ### Timeouts
@@ -93,47 +70,25 @@ export DDIGRAPH_WRITER_CONCURRENCY=4
 | --------- | --------- | ---------------- |
 | `connection_timeout` | Time to establish connection | 5-30s |
 | `max_connection_lifetime` | Recycle idle connections | 300-3600s |
-| `session_timeout` | Session lifetime | Match transaction needs |
-| `transaction_timeout` | Server-side transaction limit | 30-120s |
+| `transaction_timeout` | Server-side limit per bootstrap statement | 30-120s |
 
 ```bash
 # Fast failure on connection issues
 export DDIGRAPH_CONNECTION_TIMEOUT=5
 
-# Long-running transactions for large batches
+# Allow a long index build during bootstrap
 export DDIGRAPH_TRANSACTION_TIMEOUT=60
 ```
 
-## Retry Configuration
-
-Both loaders support exponential backoff with jitter for transient failures:
-
-```bash
-# Aggressive retries for unstable networks
-export DDIGRAPH_WRITE_RETRY_ATTEMPTS=5
-export DDIGRAPH_WRITE_RETRY_BASE_DELAY=1.0
-export DDIGRAPH_WRITE_RETRY_JITTER=0.5
-
-# Fast failure for stable environments
-export DDIGRAPH_WRITE_RETRY_ATTEMPTS=2
-export DDIGRAPH_WRITE_RETRY_BASE_DELAY=0.1
-export DDIGRAPH_WRITE_RETRY_JITTER=0
-```
-
-CLI equivalent:
-
-```bash
-ddigraph load file.xml --dataset-id demo \
-  --write-retry-attempts 5 \
-  --write-retry-base-delay 1.0 \
-  --write-retry-jitter 0.5
-```
+`--transaction-timeout` applies to `ddigraph bootstrap` only, where each schema statement is one
+transaction. A load's transactions use the server's `db.transaction.timeout`. If a chunk runs
+into it, lower the chunk size or raise that setting on the server.
 
 ## Dry Run and Replace
 
 ### Validation Mode
 
-Parse and plan without writing:
+Read and check the file, and count what a load would write, without writing:
 
 ```bash
 # Validate before production ingestion
@@ -143,9 +98,19 @@ ddigraph load file.xml --dataset-id demo --dry-run
 DDIGRAPH_DRY_RUN=true ddigraph load file.xml --dataset-id demo
 ```
 
+A dry run of a file on its own needs no database: every edge ends at a node of the same file.
+
 ### Replace Mode
 
-Purge existing data before loading:
+`--replace` deletes the `--dataset-id` dataset before the load, for every format: Codebook,
+DDI-L, DDI-CDI and RDF. The dataset ID defaults to the file name without its extension. A node
+that another dataset also holds is kept for it. The purge deletes in batches, so a large dataset
+does not need one huge transaction.
+
+The load reads the whole file once before it purges anything. So a file that ddigraph refuses,
+such as a `<DDIInstance>` or one past a size limit, stops the command before the purge, and
+leaves the database as it was. `--strict-parsing` and `--resolve fail` read the file first the
+same way, with or without `--replace`.
 
 ```bash
 # Re-ingest a dataset from scratch
@@ -155,86 +120,36 @@ ddigraph load file.xml --dataset-id demo --replace
 ddigraph load file.xml --dataset-id demo --dry-run --replace  # No purge occurs
 ```
 
-## Format-Specific Tuning
-
-### DDI-C
-
-Optimize for the producer/consumer pipeline:
-
-```bash
-# High-throughput configuration
-export DDIGRAPH_CHUNK_SIZE=1000
-export DDIGRAPH_QUEUE_MAXSIZE=4
-export DDIGRAPH_WRITER_CONCURRENCY=4
-export DDIGRAPH_MAX_CONNECTION_POOL_SIZE=10
-```
-
-### DDI-L Fragment Inst
-
-Optimize for batched UNWIND writes:
-
-```bash
-# Large FragmentInstance files
-export DDIGRAPH_CHUNK_SIZE=500
-export DDIGRAPH_TRANSACTION_TIMEOUT=60
-# Memory-constrained environments
-export DDIGRAPH_CHUNK_SIZE=100
-```
-
 ## Monitoring
 
-Enable batch metrics for visibility:
+`ddigraph load --json` prints the whole result, including `duration_s`. The log has one record
+per load:
 
-```bash
-ddigraph load file.xml --dataset-id demo --batch-metrics
+```text
+Loaded FILE into dataset X: N nodes (S stubs), R relationships
 ```
 
-This emits timing and count metrics that can be captured by observability systems.
-
-### Useful Metrics
-
-| Metric | Description |
-| -------- | ------------- |
-| `batch_duration_seconds` | Time per batch write |
-| `batch_size` | Records/fragments per batch |
-| `batches` | Total batches processed |
-| `batch_write_retries` | Retry count |
+It carries `dataset_id`, `flavor`, `dry_run` and `duration_s` as fields, which a JSON log handler
+can pass on to your observability system. Run with `--log-level DEBUG` to see more.
 
 ## Worked Examples
 
-### Large DDI Codebook (10K+ variables)
+### Large File on a Local Server
 
 ```bash
-export DDIGRAPH_NEO4J_URI=bolt://cluster:7687
-export DDIGRAPH_MAX_CONNECTION_POOL_SIZE=20
+export DDIGRAPH_NEO4J_URI=bolt://localhost:7687
 export DDIGRAPH_CHUNK_SIZE=1000
-export DDIGRAPH_QUEUE_MAXSIZE=4
-export DDIGRAPH_WRITER_CONCURRENCY=4
-export DDIGRAPH_TRANSACTION_TIMEOUT=60
 ddigraph bootstrap
-ddigraph load large_codebook.xml --dataset-id survey2024 --batch-metrics
-```
-
-### Large DDI-L FragmentInstance (5K+ fragments)
-
-```bash
-export DDIGRAPH_NEO4J_URI=bolt://cluster:7687
-export DDIGRAPH_CHUNK_SIZE=500
-export DDIGRAPH_TRANSACTION_TIMEOUT=60
-export DDIGRAPH_WRITE_RETRY_ATTEMPTS=5
-ddigraph bootstrap
-ddigraph load large_questionnaire.xml --batch-metrics --json
+ddigraph load large_codebook.xml --dataset-id survey2024 --json
 ```
 
 ### AuraDB Cloud Instance
 
 ```bash
+# The +s scheme turns TLS on; do not set DDIGRAPH_ENCRYPTED with it
 export DDIGRAPH_NEO4J_URI=neo4j+s://xxxx.databases.neo4j.io
-export DDIGRAPH_ENCRYPTED=true
 export DDIGRAPH_CONNECTION_TIMEOUT=10
-export DDIGRAPH_CHUNK_SIZE=200  # Smaller batches for cloud latency
-export DDIGRAPH_WRITE_RETRY_ATTEMPTS=5
-export DDIGRAPH_WRITE_RETRY_BASE_DELAY=2.0
+export DDIGRAPH_CHUNK_SIZE=200  # Smaller chunks for cloud latency
 ddigraph bootstrap
 ddigraph load file.xml --dataset-id demo
 ```
@@ -243,50 +158,31 @@ ddigraph load file.xml --dataset-id demo
 
 ```bash
 export DDIGRAPH_CHUNK_SIZE=50
-export DDIGRAPH_QUEUE_MAXSIZE=1
-export DDIGRAPH_WRITER_CONCURRENCY=1
 ddigraph load file.xml --dataset-id demo
 ```
-
-## Performance Comparison
-
-### DDI-L FragmentInstance Performance
-
-For `Ireland_LabourSurvey.xml` (148K lines, 2,762 fragments):
-
-| Metric | Value |
-| -------- | -------- |
-| Neo4j queries | ~30 |
-| Memory pattern | O(chunk_size) |
-| Async operations | All writes |
-| Queries per fragment | ~0.01 |
-
-The low query count comes from UNWIND batching by fragment type.
 
 ## Troubleshooting
 
 ### Slow Ingestion
 
-1. Increase `chunk_size` to reduce transaction overhead
-2. Increase `writer_concurrency` (Codebook) if pool has capacity
-3. Check Neo4j server resources and indexes
+1. Run `ddigraph bootstrap` first. Without the key constraint, every write scans the database.
+2. Increase `chunk_size` to reduce transaction overhead.
+3. Check Neo4j server resources.
 
 ### Memory Issues
 
-1. Decrease `chunk_size` to reduce in-flight data
-2. Decrease `queue_maxsize` (Codebook) to limit buffering
-3. Ensure XML parsing uses streaming (`iterparse`)
+1. Decrease `chunk_size` to reduce in-flight data.
+2. A DDI-L or DDI-CDI file holds its references until it has been read whole, so its memory
+   grows with the number of objects and references, not the chunk size.
 
 ### Connection Errors
 
-1. Increase `connection_timeout` for slow networks
-2. Increase `write_retry_attempts` for transient failures
-3. Verify TLS settings for cloud instances
+1. Increase `connection_timeout` for slow networks.
+2. Verify TLS settings for cloud instances.
 
 ### Transaction Timeouts
 
-1. Decrease `chunk_size` to reduce per-transaction work
-2. Increase `transaction_timeout` for large batches
-3. Check Neo4j server configuration
+1. Decrease `chunk_size` to reduce per-transaction work.
+2. Raise `db.transaction.timeout` on the server.
 
 See [Architecture](../user-guide/architecture.md) for design context and [CLI Reference](../reference/cli.md) for all options.

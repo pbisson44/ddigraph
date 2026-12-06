@@ -1,0 +1,58 @@
+name: Mutation testing
+
+# Started by hand only (Actions > Mutation testing > Run workflow), so it
+# uses Actions minutes only when someone runs it. It runs mutmut over the
+# scope [tool.mutmut] sets in pyproject.toml, or over the modules given,
+# and writes the score of each module to the run's summary. Record a new
+# score on docs/en/project/quality.md.
+on:
+  workflow_dispatch:
+    inputs:
+      modules:
+        description: >-
+          Modules to mutate, as mutmut names (for example "ddigraph.urn.*
+          ddigraph.lens.memory.*"). Empty runs the whole [tool.mutmut] scope.
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutmut:
+    name: mutmut
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        id: setup-python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.11.32"
+          python-version: ${{ steps.setup-python.outputs.python-version }}
+          activate-environment: true
+
+      - name: Install dependencies from uv.lock
+        run: uv sync --locked --extra dev
+
+      - name: Run mutmut
+        env:
+          MODULES: ${{ inputs.modules }}
+        # One argument per module name; empty runs the whole scope.
+        # shellcheck disable=SC2086
+        run: mutmut run --max-children 4 $MODULES
+
+      - name: Write the scores to the summary
+        if: always()
+        run: python scripts/quality_report.py --mutation-only >> "$GITHUB_STEP_SUMMARY"

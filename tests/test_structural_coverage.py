@@ -79,7 +79,7 @@ def test_codebook_relationship_coverage_is_not_applicable() -> None:
 
     The structural-coverage audit reports DDI-C as 100% (no targets)
     so the threshold gate never blocks on it. This test pins that
-    invariant so a future change to the codebook walker is noticed.
+    invariant so a future change to the codebook audit is noticed.
     """
     coverage = _load_coverage()["ddi_c"]
     assert coverage["target_count"] == 0

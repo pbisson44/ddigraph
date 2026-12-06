@@ -22,7 +22,7 @@ Consider answering: *"Which questions use a particular code list, and what varia
 This requires traversing:
 
 ```text
-CodeList → QuestionItem → QuestionConstruct → Variable
+CodeList → QuestionItem → Variable
 ```
 
 ## Relational Database Approach
@@ -55,8 +55,13 @@ CREATE TABLE question_constructs (
 
 CREATE TABLE variables (
     id VARCHAR PRIMARY KEY,
-    label TEXT,
-    question_construct_id VARCHAR REFERENCES question_constructs(id)
+    label TEXT
+);
+
+CREATE TABLE variable_questions (
+    var_id VARCHAR REFERENCES variables(id),
+    question_item_id VARCHAR REFERENCES question_items(id),
+    PRIMARY KEY (var_id, question_item_id)
 );
 ```
 
@@ -67,8 +72,8 @@ Finding all variables using a specific code list requires multiple JOINs:
 ```sql
 SELECT v.*
 FROM variables v
-JOIN question_constructs qc ON v.question_construct_id = qc.id
-JOIN question_items qi ON qc.question_item_id = qi.id
+JOIN variable_questions vq ON vq.var_id = v.id
+JOIN question_items qi ON vq.question_item_id = qi.id
 WHERE qi.code_list_id = 'cl-age-groups';
 ```
 
@@ -99,9 +104,9 @@ WITH RECURSIVE reachable AS (
     SELECT child_id, child_type, 1 as depth
     FROM control_construct_refs
     WHERE parent_id = 'instrument-1'
-    
+
     UNION ALL
-    
+
     -- Recursive case: follow references
     SELECT ccr.child_id, ccr.child_type, r.depth + 1
     FROM control_construct_refs ccr
@@ -124,28 +129,33 @@ This query:
 
 In Neo4j, the same structure is expressed as nodes and relationships:
 
+<!-- cypher: skip-explain -->
+
 ```cypher
 // Nodes
-(:CodeList {fragment_id: "cl-1", label: "Age Groups"})
-(:QuestionItem {fragment_id: "q-1", question_text: "What is your age?"})
-(:QuestionConstruct {fragment_id: "qc-1"})
-(:Variable {fragment_id: "v-1", label: "Age"})
+(:CodeList {ddi_id: "cl-1", label: "Age Groups"})
+(:QuestionItem {ddi_id: "q-1", question_text: "What is your age?"})
+(:QuestionConstruct {ddi_id: "qc-1"})
+(:Variable {ddi_id: "v-1", label: "Age"})
 
 // Relationships
 (q:QuestionItem)-[:USES_CODELIST]->(cl:CodeList)
-(qc:QuestionConstruct)-[:ASKS_QUESTION]->(q:QuestionItem)
-(v:Variable)-[:DERIVED_FROM]->(qc:QuestionConstruct)
+(qc:QuestionConstruct)-[:REFERENCES_QUESTION]->(q:QuestionItem)
+(v:Variable)-[:REFERENCES_QUESTION]->(q:QuestionItem)
 ```
+
+Each node also has a `key`, a hash of its whole identity: for a DDI-L object, its agency, ID and
+version. The queries on this page look nodes up by `ddi_id`, the bare DDI identifier, which
+every version shares.
 
 ### The Same Query, Simplified
 
 Finding all variables using a specific code list:
 
 ```cypher
-MATCH (cl:CodeList {fragment_id: 'cl-age-groups'})
+MATCH (cl:CodeList {ddi_id: 'cl-age-groups'})
       <-[:USES_CODELIST]-(q:QuestionItem)
-      <-[:ASKS_QUESTION]-(qc:QuestionConstruct)
-      <-[:DERIVED_FROM]-(v:Variable)
+      <-[:REFERENCES_QUESTION]-(v:Variable)
 RETURN v
 ```
 
@@ -154,12 +164,13 @@ RETURN v
 Finding all constructs reachable from an instrument:
 
 ```cypher
-MATCH (inst:Instrument {fragment_id: 'instrument-1'})
-      -[:HAS_CONSTRUCT*]->(construct)
-RETURN construct
+MATCH (inst:Instrument {ddi_id: 'instrument-1'})
+      -[:HAS_CONSTRUCT|THEN|ELSE|ELSE_IF|WHILE|UNTIL*]->(construct)
+RETURN DISTINCT construct
 ```
 
 The `*` operator handles arbitrary depth naturally, without recursion limits or complex CTEs.
+The list of types follows every branch: sequences, `IfThenElse` branches and loop bodies.
 
 ## Benefits of Graph Databases for DDI
 
@@ -199,7 +210,7 @@ data size.
 Adding a new relationship type in a relational database:
 
 ```sql
-ALTER TABLE question_items 
+ALTER TABLE question_items
 ADD COLUMN instruction_id VARCHAR REFERENCES instructions(id);
 -- Plus migration scripts, ORM updates, etc.
 ```
@@ -207,8 +218,8 @@ ADD COLUMN instruction_id VARCHAR REFERENCES instructions(id);
 Adding a new relationship type in Neo4j:
 
 ```cypher
-MATCH (q:QuestionItem {fragment_id: 'q-1'})
-MATCH (i:Instruction {fragment_id: 'inst-1'})
+MATCH (q:QuestionItem {ddi_id: 'q-1'})
+MATCH (i:Instruction {ddi_id: 'inst-1'})
 CREATE (q)-[:HAS_INSTRUCTION]->(i)
 ```
 
@@ -220,12 +231,12 @@ Cypher expresses graph patterns directly:
 
 ```cypher
 // Find questions with conditional branching that use a specific code list
-MATCH (cl:CodeList {fragment_id: 'cl-yes-no'})
+MATCH (cl:CodeList {ddi_id: 'cl-yes-no'})
       <-[:USES_CODELIST]-(q:QuestionItem)
-      <-[:ASKS_QUESTION]-(qc:QuestionConstruct)
+      <-[:REFERENCES_QUESTION]-(qc:QuestionConstruct)
       <-[:HAS_CONSTRUCT]-(seq:Sequence)
-      <-[:THEN|ELSE]-(ite:IfThenElse)
-RETURN q.fragment_id, q.question_text, ite.condition
+      <-[:THEN|ELSE|ELSE_IF]-(ite:IfThenElse)
+RETURN q.urn, q.question_text, ite.condition
 ```
 
 ### 5. Impact Analysis
@@ -234,11 +245,11 @@ Understanding what's affected by a change:
 
 ```cypher
 // Find everything that depends on a code list
-MATCH (cl:CodeList {fragment_id: 'cl-occupation'})
+MATCH (cl:CodeList {ddi_id: 'cl-occupation'})
 MATCH path = (cl)<-[*1..5]-(dependent)
-RETURN DISTINCT labels(dependent)[0] as type, 
-       dependent.fragment_id as id,
-       length(path) as distance
+RETURN DISTINCT [label IN labels(dependent) WHERE label <> 'DDINode'][0] AS type,
+       dependent.urn AS urn,
+       length(path) AS distance
 ORDER BY distance
 ```
 
@@ -251,8 +262,8 @@ ORDER BY distance
 **Mitigation**:
 
 - Cypher syntax is intuitive for pattern matching
-- ddigraph provides pre-built queries in the audit scripts
-- Documentation includes common query patterns
+- Documentation includes common query patterns, such as the
+  [Neo4j backend](../backends/neo4j.md#query-examples) examples
 
 ### 2. Operational Complexity
 
@@ -271,7 +282,7 @@ ORDER BY distance
 **Mitigation**:
 
 - Neo4j has JDBC/ODBC connectors for BI tools
-- ddigraph's adapter pattern allows export to pandas, JSON, CSV
+- ddigraph's lenses export the same graph to pandas, NetworkX, JSON and CSV
 - Graph results can be flattened for traditional reporting
 
 ### 4. Transaction Semantics
@@ -298,7 +309,7 @@ SELECT dataset_id, COUNT(*) FROM variables GROUP BY dataset_id;
 
 ```cypher
 MATCH (d:Dataset)<-[:IN_DATASET]-(v:Variable)
-RETURN d.id, count(v)
+RETURN d.dataset_id, count(v)
 ```
 
 Both work, but SQL's GROUP BY may feel more familiar.
@@ -354,11 +365,17 @@ ddigraph export survey.xml --format csv -o out-dir/   # nodes.csv + relationship
 python -c "from ddigraph.backends.pandas import to_dataframes; print(to_dataframes('survey.xml').nodes)"
 ```
 
+Each layout is a node table and an edge table. A node is its `key`, its type, its `identity` and
+its properties. A relationship is its `start` and `end` keys, its `type`, its `ordinal` and its
+`resolution`. So a join of `start` and `end` on `key` rebuilds the edges. The JSON and CSV
+exports put each node's file and line beside it. `to_dataframes` keeps those in a third frame,
+`memberships`, with one row per node and dataset.
+
 ## Query Comparison Reference
 
 | Task | SQL | Cypher |
 | ------ | ----- | -------- |
-| Find by ID | `SELECT * FROM questions WHERE id = 'q1'` | `MATCH (q:QuestionItem {fragment_id: 'q1'}) RETURN q` |
+| Find by ID | `SELECT * FROM questions WHERE id = 'q1'` | `MATCH (q:QuestionItem {ddi_id: 'q1'}) RETURN q` |
 | Simple JOIN | `SELECT * FROM questions q JOIN code_lists cl ON q.code_list_id = cl.id` | `MATCH (q:QuestionItem)-[:USES_CODELIST]->(cl) RETURN q, cl` |
 | Variable depth | Recursive CTE (complex) | `MATCH path = (a)-[*1..5]->(b) RETURN path` |
 | Shortest path | Not native | `MATCH p = shortestPath((a)-[*]-(b)) RETURN p` |
@@ -374,7 +391,7 @@ a learning curve and more setup. Both stay manageable, especially given:
 1. DDI's inherently graph-like structure
 2. The importance of relationship traversal in metadata use cases
 3. Neo4j's mature tooling and cloud options
-4. ddigraph's adapter pattern for integration flexibility
+4. ddigraph's lenses, which give the same graph to pandas, NetworkX and RDF
 
 Teams should evaluate based on their specific query patterns, existing infrastructure, and willingness to invest in graph database skills.
 

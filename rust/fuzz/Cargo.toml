@@ -1,0 +1,38 @@
+[package]
+name = "ddigraph-core-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+license = "MIT"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+ddigraph-core = { path = "../crates/ddigraph-core" }
+libfuzzer-sys = "0.4"
+
+# A workspace of its own: the engine's workspace excludes this folder, and
+# CI never builds it. It needs nightly and cargo-fuzz (see ../README.md).
+[workspace]
+
+[[bin]]
+name = "cdi"
+path = "fuzz_targets/cdi.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lifecycle"
+path = "fuzz_targets/lifecycle.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "every_flavor"
+path = "fuzz_targets/every_flavor.rs"
+test = false
+doc = false
+bench = false

@@ -1,267 +1,189 @@
-"""Round-trip tests: DDI XML -> RDF -> graph view.
+"""Round-trip tests: DDI XML -> RDF file -> ``read_graph`` gives the same IR.
 
-These are the tests that make "RDF as an input format" a claim rather than
-an aspiration. The strong assertion is triple-level identity: re-exporting
-what the reader produced must reproduce the original graph exactly, for
-every flavor. Anything weaker -- matching counts, matching labels -- would
-pass while silently moving every subject to a different IRI.
+``read_graph`` reads one dataset of a file the RDF lens wrote, through
+``RDFLens``; ``tests/test_lens_rdf.py`` tests the layout and what the lens
+refuses. These check the file side: formats, datasets, and errors.
 """
 
 from __future__ import annotations
 
-from collections import Counter
+import json
 from pathlib import Path
-from typing import Any
 
 import pytest
 
-from ddigraph.exporter import EXTENSIONS, export
-from ddigraph.graph.view import GraphChunk, iter_graph
-from ddigraph.rdf import vocabulary as v
-from ddigraph.rdf.reader import EXTENSION_FORMATS, read_graph
-from ddigraph.rdf.writer import build_graph
-from ddigraph.schema.ddi_graph import Node, Relationship
+from ddigraph.conform import canonical
+from ddigraph.exporter import export
+from ddigraph.graph.view import iter_graph
+from ddigraph.lens.rdf import KEY, RDFLens
+from ddigraph.rdf.reader import EXTENSION_FORMATS, datasets, read_graph
 
 rdflib = pytest.importorskip("rdflib")
 
 FIXTURES = Path(__file__).parent / "fixtures"
-ALL_FIXTURES = [
-    FIXTURES / "fragment_instance.xml",
-    FIXTURES / "codebook_sample.xml",
-    FIXTURES / "cdi_sample.xml",
-    FIXTURES / "reusable_fragments.xml",
-]
+ALL_FIXTURES = sorted(FIXTURES.glob("*.xml"))
+LIFECYCLE = FIXTURES / "fragment_instance.xml"
+CODEBOOK = FIXTURES / "codebook_sample.xml"
 
 
-def _roundtrip(fixture: Path, tmp_path: Path, fmt: str = "turtle") -> tuple[object, object]:
-    """Export, read back, and re-export. Returns both graphs.
-
-    Uses the exporter's own extension for the format, so the reader
-    infers the serialisation the same way a user's filename would.
-    """
-    out = tmp_path / f"out{EXTENSIONS[fmt]}"
-    export(fixture, out, format=fmt)
-    return build_graph(iter_graph(fixture)), build_graph(read_graph(out))
+def _two_datasets(tmp_path: Path) -> Path:
+    """Write one Turtle file holding the datasets ``a`` (DDI-L) and ``b`` (Codebook)."""
+    lens = RDFLens()
+    lens.write(iter_graph(LIFECYCLE, dataset_id="a"), dataset_id="a")
+    lens.write(iter_graph(CODEBOOK, dataset_id="b"), dataset_id="b")
+    out = tmp_path / "two.ttl"
+    lens.graph.serialize(out, format="turtle")
+    return out
 
 
 @pytest.mark.parametrize("fixture", ALL_FIXTURES, ids=lambda p: p.stem)
-def test_roundtrip_is_triple_identical(fixture: Path, tmp_path: Path) -> None:
-    """The whole point: nothing is lost going out and back."""
-    original, reparsed = _roundtrip(fixture, tmp_path)
-
-    assert set(original) == set(reparsed)  # type: ignore[call-overload]
-
-
-@pytest.mark.parametrize("fixture", ALL_FIXTURES, ids=lambda p: p.stem)
-def test_roundtrip_preserves_labels_and_relationship_types(fixture: Path, tmp_path: Path) -> None:
-    """Stated separately so a failure says which half broke."""
+def test_every_fixture_round_trips(fixture: Path, tmp_path: Path) -> None:
+    """Nodes, stubs, provenance, ordinals and resolutions all come back."""
     out = tmp_path / "out.ttl"
-    export(fixture, out, format="turtle")
+    export(fixture, out)
 
-    original_labels = Counter(n.label for c in iter_graph(fixture) for n in c.nodes)
-    reparsed_labels = Counter(n.label for c in read_graph(out) for n in c.nodes)
-    original_rels = Counter(r.type for c in iter_graph(fixture) for r in c.relationships)
-    reparsed_rels = Counter(r.type for c in read_graph(out) for r in c.relationships)
-
-    assert original_labels == reparsed_labels
-    assert original_rels == reparsed_rels
+    assert canonical(read_graph(out)) == canonical(iter_graph(fixture))
 
 
-def test_many_to_one_class_alignment_survives() -> None:
-    """``disco:Question`` cannot distinguish these; the project type can."""
-    assert v.standard_class_iri("Question") == v.standard_class_iri("QuestionItem")
-    assert v.label_for_class_iri(v.project_class_iri("QuestionItem")) == "QuestionItem"
-    assert v.label_for_class_iri(v.project_class_iri("Question")) == "Question"
-
-
-def test_ambiguous_predicates_recover_their_relationship_type(tmp_path: Path) -> None:
-    """Three published predicates are reached by more than one type.
-
-    ``skos:inScheme`` is the hardest: four relationship types reach it and
-    it also reverses the graph's edge direction. Without the project
-    companion the reader could not tell ``HAS_CATEGORY`` from ``IN_SCHEME``,
-    nor which way the original edge pointed.
-    """
-    fixture = FIXTURES / "fragment_instance.xml"
+def test_the_first_chunk_starts_with_the_dataset_node(tmp_path: Path) -> None:
     out = tmp_path / "out.ttl"
-    export(fixture, out, format="turtle")
+    export(CODEBOOK, out)
 
-    rels = {(r.start.label, r.type, r.end.label) for c in read_graph(out) for r in c.relationships}
+    first = next(iter(read_graph(out))).nodes[0]
 
-    assert ("CodeList", "HAS_CATEGORY", "Category") in rels
+    assert (first.label, first.properties["dataset_id"]) == ("Dataset", "codebook_sample")
 
 
-def _classification_chunk() -> GraphChunk:
-    """A DDI-CDI classification graph: no fixture has one."""
+@pytest.mark.parametrize("suffix", [".ttl", ".nt", ".jsonld", ".rdf"])
+def test_format_is_inferred_from_the_extension(suffix: str, tmp_path: Path) -> None:
+    out = tmp_path / f"out{suffix}"
+    graph = RDFLens()
+    graph.write(iter_graph(LIFECYCLE), dataset_id="fragment_instance")
+    graph.graph.serialize(out, format=EXTENSION_FORMATS[suffix], encoding="utf-8")
 
-    def node(label: str, cdi_id: str) -> Node:
-        return Node(label=label, identity={"cdi_id": cdi_id}, properties={})
+    assert canonical(read_graph(out)) == canonical(iter_graph(LIFECYCLE))
 
-    old, new = (
-        node("CDIStatisticalClassification", "nace-1.1"),
-        node("CDIStatisticalClassification", "nace-2"),
+
+def test_format_overrides_the_extension(tmp_path: Path) -> None:
+    out = tmp_path / "out.data"
+    export(LIFECYCLE, tmp_path / "out.nt", format="ntriples")
+    out.write_bytes((tmp_path / "out.nt").read_bytes())
+
+    assert canonical(read_graph(out, format="nt")) == canonical(iter_graph(LIFECYCLE))
+
+
+@pytest.mark.parametrize(
+    "where", ["http", "file", "relative", "list", "nested", "scoped", "import"]
+)
+def test_a_json_ld_context_to_fetch_is_refused(where: str, tmp_path: Path) -> None:
+    """The context is refused before rdflib fetches it, from the network or a local file."""
+    (tmp_path / "context.jsonld").write_text('{"@context": {"@vocab": "urn:x:"}}')
+    export(LIFECYCLE, tmp_path / "out.jsonld", format="jsonld")
+    graph = json.loads((tmp_path / "out.jsonld").read_text(encoding="utf-8"))
+    url = {
+        "file": (tmp_path / "context.jsonld").as_uri(),
+        "relative": "context.jsonld",
+    }.get(where, "http://127.0.0.1:9/context.jsonld")
+    context = {
+        "list": [{"@vocab": "urn:x:"}, url],
+        "nested": [[url]],
+        "scoped": {"t": {"@id": "urn:x:t", "@context": url}},
+        "import": {"@import": url},
+    }.get(where, url)
+    out = tmp_path / "in.jsonld"
+    out.write_text(json.dumps({"@context": context, "@graph": graph}), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="names a JSON-LD context to fetch"):
+        read_graph(out)
+
+
+@pytest.mark.parametrize("where", ["top-level array", "graph item"])
+def test_a_json_ld_context_in_a_list_item_is_refused(where: str, tmp_path: Path) -> None:
+    """Each item of a list is checked too: a document array, or an entry of ``@graph``."""
+    item = {"@context": "http://127.0.0.1:9/context.jsonld", "@id": "urn:x:a"}
+    document: object = [item] if where == "top-level array" else {"@graph": [item]}
+    out = tmp_path / "in.jsonld"
+    out.write_text(json.dumps(document), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="names a JSON-LD context to fetch"):
+        read_graph(out)
+
+
+def test_rdf_xml_with_a_doctype_is_refused(tmp_path: Path) -> None:
+    """The DOCTYPE is refused before rdflib's RDF/XML parser expands its entities."""
+    out = tmp_path / "out.rdf"
+    export(LIFECYCLE, out, format="rdfxml")
+    entities = '<!DOCTYPE rdf:RDF [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;">]>'
+    out.write_text(entities + out.read_text(encoding="utf-8").split("?>", 1)[1])
+
+    with pytest.raises(ValueError, match="has a DOCTYPE"):
+        read_graph(out)
+
+
+def test_rdf_xml_with_a_text_over_10_mb_is_read(tmp_path: Path) -> None:
+    """The DOCTYPE check reads the file's start only, so libxml2's 10 MB text limit is not hit."""
+    source = tmp_path / "big.xml"
+    source.write_text(
+        '<codeBook xmlns="ddi:codebook:2_5"><stdyDscr ID="s1"><method><dataColl>'
+        f'<sampProc ID="sp">{"x" * 10_500_000}</sampProc></dataColl></method></stdyDscr></codeBook>'
     )
-    item = node("CDIClassificationItem", "nace-2-A")
-    table = node("CDIConceptSystemCorrespondence", "nace-1.1-to-2")
-    association = node("CDIConceptMap", "A-to-A")
-    return GraphChunk(
-        nodes=[old, new, item, table, association],
-        relationships=[
-            Relationship("HAS_CLASSIFICATION_ITEM", new, item),
-            Relationship("IS_SUCCESSOR_OF", new, old),
-            Relationship("IS_PREDECESSOR_OF", old, new),
-            Relationship("HAS_CONCEPT_MAP", table, association),
-        ],
+    out = tmp_path / "big.rdf"
+    export(source, out, format="rdfxml", huge_tree=True)
+
+    assert canonical(read_graph(out)) == canonical(iter_graph(source, huge_tree=True))
+
+
+def test_a_file_of_two_datasets_needs_one_named(tmp_path: Path) -> None:
+    out = _two_datasets(tmp_path)
+
+    with pytest.raises(ValueError, match=r"holds 2 datasets \['a', 'b'\]"):
+        read_graph(out)
+    assert canonical(read_graph(out, dataset_id="b")) == canonical(
+        iter_graph(CODEBOOK, dataset_id="b")
     )
 
 
-def test_xkos_classification_edges_point_the_published_way() -> None:
-    """XKOS: "NACE rev. 2 followed NACE rev. 1.1" -- the newer one is the subject.
+def test_a_dataset_the_file_lacks_is_refused(tmp_path: Path) -> None:
+    out = _two_datasets(tmp_path)
 
-    Both CDI succession edges must say the same thing in XKOS, and an item
-    sits in its classification the way a SKOS concept sits in its scheme.
-    """
-    graph = build_graph([_classification_chunk()])
-    uri = rdflib.URIRef
-
-    def subject(label: str, cdi_id: str) -> Any:
-        return uri(v.subject_iri(label, [cdi_id]))
-
-    nace_1 = subject("CDIStatisticalClassification", "nace-1.1")
-    nace_2 = subject("CDIStatisticalClassification", "nace-2")
-
-    follows = set(graph.subject_objects(uri(v.XKOS + "follows")))
-    assert follows == {(nace_2, nace_1)}
-    item = subject("CDIClassificationItem", "nace-2-A")
-    assert (item, uri(v.SKOS + "inScheme"), nace_2) in graph
-    assert (nace_2, rdflib.RDF.type, uri(v.SKOS + "ConceptScheme")) in graph
-    table = subject("CDIConceptSystemCorrespondence", "nace-1.1-to-2")
-    association = subject("CDIConceptMap", "A-to-A")
-    assert (table, uri(v.XKOS + "madeOf"), association) in graph
+    with pytest.raises(ValueError, match=r"holds no dataset 'c'; it holds \['a', 'b'\]"):
+        read_graph(out, dataset_id="c")
 
 
-def test_xkos_classification_edges_round_trip(tmp_path: Path) -> None:
-    """Two types share xkos:follows and one is reversed; both must come back."""
-    chunk = _classification_chunk()
-    out = tmp_path / "classification.ttl"
-    build_graph([chunk]).serialize(out, format="turtle")
+def test_datasets_lists_each_dataset_id() -> None:
+    lens = RDFLens()
+    lens.write(iter_graph(LIFECYCLE, dataset_id="z"), dataset_id="z")
+    lens.write(iter_graph(LIFECYCLE, dataset_id="a"), dataset_id="a")
 
-    expected = {(r.start.label, r.type, r.end.label) for r in chunk.relationships}
-    reparsed = {
-        (r.start.label, r.type, r.end.label) for c in read_graph(out) for r in c.relationships
-    }
-
-    assert reparsed == expected
+    assert datasets(lens.graph) == ["a", "z"]
 
 
-def test_companion_triples_are_written_only_where_needed(tmp_path: Path) -> None:
-    """Alignment stays lean: 9 of 369 relationship types get a companion."""
-    ambiguous = {v.SKOS + "inScheme", v.DISCO + "question", v.DCTERMS + "isPartOf"}
-
-    assert {iri for iri in ambiguous if v.is_ambiguous_predicate(iri)} == ambiguous
-    assert not v.is_ambiguous_predicate(v.DISCO + "concept")
-
-
-@pytest.mark.parametrize("fmt", ["turtle", "ntriples", "jsonld", "rdfxml"])
-def test_every_written_format_reads_back(fmt: str, tmp_path: Path) -> None:
-    """The reader accepts everything the writer emits."""
-    original, reparsed = _roundtrip(FIXTURES / "cdi_sample.xml", tmp_path, fmt)
-
-    assert set(original) == set(reparsed)  # type: ignore[call-overload]
-
-
-def test_format_is_inferred_from_the_extension(tmp_path: Path) -> None:
-    """Callers should not have to repeat what the filename already says."""
-    assert EXTENSION_FORMATS[".ttl"] == "turtle"
-    assert EXTENSION_FORMATS[".jsonld"] == "json-ld"
-
-    out = tmp_path / "graph.jsonld"
-    export(FIXTURES / "cdi_sample.xml", out, format="jsonld")
-
-    assert sum(len(c.nodes) for c in read_graph(out)) > 0
-
-
-# ---------------------------------------------------------------------------
-# Tolerance
-# ---------------------------------------------------------------------------
-
-
-def test_foreign_rdf_yields_nothing_rather_than_nonsense(tmp_path: Path) -> None:
-    """A subject with no project type is skipped, not guessed at.
-
-    Pointing the reader at unrelated RDF should produce an empty graph
-    rather than inventing labelled nodes out of FOAF or Dublin Core.
-    """
-    foreign = tmp_path / "foreign.ttl"
+def test_foreign_rdf_is_refused_rather_than_misread(tmp_path: Path) -> None:
+    """A graph with no ddigraph dataset holds nothing the lens can read."""
+    foreign = tmp_path / "foaf.ttl"
     foreign.write_text(
         "@prefix foaf: <http://xmlns.com/foaf/0.1/> .\n"
-        '<http://example.org/a> a foaf:Person ; foaf:name "Ada" .\n',
+        '<http://example.net/alice> a foaf:Person ; foaf:name "Alice" .\n',
         encoding="utf-8",
     )
 
-    chunks = list(read_graph(foreign))
+    with pytest.raises(ValueError, match="holds 0 datasets"):
+        read_graph(foreign)
 
-    assert not [n for c in chunks for n in c.nodes]
 
+def test_a_node_whose_key_disagrees_with_its_iri_is_refused(tmp_path: Path) -> None:
+    """The reader never guesses: the lens refuses it as the stream is read."""
+    lens = RDFLens()
+    lens.write(iter_graph(LIFECYCLE), dataset_id="fragment_instance")
+    subject = rdflib.URIRef("urn:ddi:test.org:inst1:1.0")
+    lens.graph.set((subject, rdflib.URIRef(KEY), rdflib.Literal("0" * 32)))
+    out = tmp_path / "out.ttl"
+    lens.graph.serialize(out, format="turtle")
 
-def test_partial_ddigraph_rdf_reads_the_part_it_understands(tmp_path: Path) -> None:
-    """Mixed graphs are common; the ddigraph subject is still recovered."""
-    mixed = tmp_path / "mixed.ttl"
-    mixed.write_text(
-        f"@prefix ddigraph: <{v.DDIGRAPH}> .\n"
-        "@prefix foaf: <http://xmlns.com/foaf/0.1/> .\n"
-        f'<urn:ddi:x:v1:1.0> a ddigraph:Variable ; ddigraph:fragmentId "urn:ddi:x:v1:1.0" .\n'
-        '<http://example.org/a> a foaf:Person ; foaf:name "Ada" .\n',
-        encoding="utf-8",
-    )
-
-    nodes = [n for c in read_graph(mixed) for n in c.nodes]
-
-    assert [n.label for n in nodes] == ["Variable"]
-    assert nodes[0].identity == {"fragment_id": "urn:ddi:x:v1:1.0"}
+    with pytest.raises(ValueError, match="is not the IRI's key"):
+        list(read_graph(out))
 
 
 def test_missing_file_is_rejected(tmp_path: Path) -> None:
-    """Fail on the path, not part-way through parsing."""
     with pytest.raises(ValueError, match="readable file"):
-        list(read_graph(tmp_path / "nope.ttl"))
-
-
-def test_chunks_respect_chunk_size(tmp_path: Path) -> None:
-    """The reader streams like the parsers it feeds."""
-    out = tmp_path / "out.ttl"
-    export(FIXTURES / "codebook_sample.xml", out, format="turtle")
-
-    chunks = list(read_graph(out, chunk_size=5))
-
-    assert len(chunks) > 1
-    assert all(len(c.nodes) <= 5 and len(c.relationships) <= 5 for c in chunks)
-
-
-def test_identity_is_recovered_not_guessed(tmp_path: Path) -> None:
-    """Codebook identity is not always ``<thing>_id``.
-
-    A ``Concept`` is keyed on ``name``. Deriving the field from the label
-    would key it on a ``concept_id`` that does not exist, and every Concept
-    would move to a different subject IRI on re-export.
-    """
-    out = tmp_path / "out.ttl"
-    export(FIXTURES / "codebook_sample.xml", out, format="turtle")
-
-    concepts = [n for c in read_graph(out) for n in c.nodes if n.label == "Concept"]
-
-    assert concepts
-    assert all(set(n.identity) == {"name"} for n in concepts)
-
-
-def test_composite_identity_is_recovered_in_full(tmp_path: Path) -> None:
-    """``DDIGenericIdentifiable`` is keyed on three fields together."""
-    out = tmp_path / "out.ttl"
-    export(FIXTURES / "codebook_sample.xml", out, format="turtle")
-
-    generics = [n for c in read_graph(out) for n in c.nodes if n.label == "DDIGenericIdentifiable"]
-
-    assert generics
-    assert all(
-        set(n.identity) == {"dataset_id", "element_tag", "identifiable_id"} for n in generics
-    )
+        read_graph(tmp_path / "nope.ttl")

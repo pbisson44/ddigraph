@@ -1,0 +1,30 @@
+// pymarkdownlnt rules for every tracked Markdown file
+// (pymarkdown --config .pymarkdown.json scan $(git ls-files '*.md')).
+// The docs render with Python-Markdown (Zensical), so the rules follow it.
+{
+  "extensions": {
+    // The docs pages open with YAML front matter (description).
+    "front-matter": {"enabled": true}
+  },
+  "plugins": {
+    // Python-Markdown nests a list only at 4 spaces.
+    "md007": {"indent": 4},
+    // Long lines are fine: tables and links run long.
+    "md013": {"enabled": false},
+    // Repeated headings are fine in different sections (the changelog).
+    "md024": {"siblings_only": true},
+    // HTML comments carry the docs' markers (<!-- runnable -->); the home
+    // page's cards use the rest.
+    "md033": {"allowed_elements": "!--,br,details,div,span,summary"},
+    // Bold lines stand as labels in the changelog and the course.
+    "md036": {"enabled": false},
+    // Pages open with front matter, not a heading.
+    "md041": {"enabled": false},
+    // Admonitions and content tabs indent their fenced blocks.
+    "md046": {"enabled": false},
+    // Zensical's anchors drop accents ("#variantes-experimentales"); this
+    // rule expects GitHub's, which keep them. The strict docs build checks
+    // the links instead.
+    "md051": {"enabled": false}
+  }
+}

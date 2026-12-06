@@ -1,0 +1,102 @@
+# Experimental: DDI-CDI 1.1 labels and relationships of the target graph model.
+# DDI-CDI 1.1 is a beta, not final, and keeps the 1.0 XML namespace, so this
+# flavor is never detected: a file is read as one with --flavor cdi11.
+# system.toml explains the format.
+
+# DDI-CDI 1.1. An object with a ddiIdentifier is a DDI URN; any other is Scoped
+# to the dataset by its XML identifier.
+[flavors.cdi11]
+identity = ["urn", "scoped"]
+required = ["ddi_id"]
+
+[flavors.cdi11.properties]
+ddi_id = "str"
+agency = "str"
+version = "str"
+urn = "str"
+dataset_id = "str"
+name = "text"
+label = "text"
+description = "text"
+
+# The labels of cdi.toml for the classes 1.1 keeps, with the same properties,
+# so a node both flavors hold owns the same properties in each. No index: the
+# indexes of cdi.toml cover the labels both flavors share, and
+# CDILogicalRecordRepository and CDISegment have none. 1.1 drops DataStore and
+# PhysicalRecordSegment; LogicalRecordRepository and Segment take their places,
+# with labels of their own. Any other class is a CDIGenericEntity.
+[flavors.cdi11.labels]
+CDIActivity = {}
+CDIAgent = { properties = { agent_type = "str" } }
+CDICategory = {}
+CDICategorySet = {}
+CDIClassificationFamily = {}
+CDIClassificationIndex = {}
+CDIClassificationItem = { properties = { code = "str" } }
+CDIClassificationSeries = {}
+CDICode = { properties = { value = "str" } }
+CDICodeList = {}
+CDIConcept = {}
+CDIConceptMap = {}
+CDIConceptSystem = {}
+CDIConceptSystemCorrespondence = {}
+CDIConceptualVariable = {}
+CDICorrespondenceTable = {}
+CDIDataSet = { properties = { dataset_type = "str" } }
+CDIDataStructure = { properties = { structure_type = "str" } }
+CDIDataStructureComponent = { properties = { component_type = "str" } }
+CDIInstanceVariable = {}
+CDILogicalRecord = {}
+CDILogicalRecordRepository = {}
+CDIPhysicalDataSet = {}
+CDIPopulation = {}
+CDIProcessingAgent = { properties = { agent_type = "str" } }
+CDIRepresentedVariable = {}
+CDISegment = {}
+CDIStatisticalClassification = {}
+CDIUnitType = {}
+CDIUniverse = {}
+CDIValueDomain = { properties = { domain_type = "str" } }
+CDIVariableRelationship = {}
+
+# A DDI-CDI 1.1 class with no label of its own, its class kept in entity_type;
+# a Notation keeps its content in value, as in cdi.toml.
+[flavors.cdi11.labels.CDIGenericEntity]
+required = ["entity_type"]
+properties.entity_type = "str"
+properties.value = "str"
+
+# Every node of the flavor is in its dataset, as system.toml says for the others.
+[[relationships]]
+types = ["IN_DATASET"]
+start = ["cdi11"]
+end = ["system.Dataset"]
+required = ["source", "flavor"]
+properties = { source = "str", flavor = "str", line = "int" }
+
+# DDI-CDI 1.1: one type per association verb of the XSD, named as cdi.toml
+# names the 1.0 ones. GROUPS and HAS_CATEGORY are ordered, as they are there.
+[[relationships]]
+types = ["GROUPS", "HAS_CATEGORY"]
+start = ["cdi11"]
+end = ["cdi11"]
+ordered = true
+
+[[relationships]]
+start = ["cdi11"]
+end = ["cdi11"]
+types = [
+  "CIRCUMSCRIBES", "CORRESPONDS_TO", "DENOTES", "EXCLUDES", "FOR", "FORMATS", "FROM", "GENERATES",
+  "HAS", "HAS_CLASSIFICATION_ITEM", "HAS_CODE", "HAS_COMPONENT", "HAS_CONCEPT", "HAS_CONCEPT_FROM",
+  "HAS_CONCEPT_MAP", "HAS_CONTACT", "HAS_INTERNAL", "HAS_LOGICAL_RECORD", "HAS_PRECONDITION",
+  "HAS_RULING_BY", "HAS_SEGMENT", "HAS_SOURCE", "HAS_STATISTICAL_CLASSIFICATION",
+  "HAS_SUB_ACTIVITY", "HAS_SUB_CONTROL_LOGIC", "HAS_SUB_STEP", "HAS_TARGET", "HAS_VALUE_FROM",
+  "HAS_WEIGHT", "IDENTIFIES", "INDEXES", "INFORMS", "INVOKES", "IS_BASED_ON", "IS_BOUNDED_BY",
+  "IS_COMPOSED_OF", "IS_DEFINED_BY", "IS_DESCRIBED_BY", "IS_INDEXED_BY", "IS_MAINTAINED_BY",
+  "IS_OWNED_BY", "IS_PREDECESSOR_OF", "IS_REPRESENTED_BY", "IS_STORED_IN", "IS_STRUCTURED_BY",
+  "IS_SUCCESSOR_OF", "IS_VARIANT_OF", "MAPS", "MAPS_TO", "MEASURES", "OPERATES_ON", "ORGANIZES",
+  "PERFORMS", "PRODUCES", "QUALIFIES", "RECEIVES", "REFERENCES", "REFERS_TO", "REFINES",
+  "REPRESENTS", "RESTRICTS", "STRUCTURES", "TAKES_CONCEPTS_FROM", "TAKES_SENTINEL_CONCEPTS_FROM",
+  "TAKES_SENTINEL_VALUES_FROM", "TAKES_SUBSTANTIVE_CONCEPTS_FROM", "TAKES_SUBSTANTIVE_VALUES_FROM",
+  "TAKES_VALUES_FROM", "TO", "USES", "USES_INDEX",
+]

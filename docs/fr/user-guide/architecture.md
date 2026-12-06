@@ -8,92 +8,134 @@
 
 ---
 
-ddigraph convertit des fichiers DDI XML en base de données graphe. Il repose sur trois objectifs :
+ddigraph convertit des fichiers DDI XML en graphe. Il repose sur trois objectifs :
 
+- **Un seul graphe** — chaque variante DDI, et chaque backend, donne le même graphe
 - **Scalabilité** — fonctionne sur des fichiers de toute taille sans manquer de mémoire
-- **Observabilité** — vous pouvez voir ce qui se passe pendant un chargement
-- **Isolation des pannes** — si un enregistrement échoue, les autres réussissent quand même
+- **Observabilité** — vous voyez ce qu'a fait un chargement, et ce qu'il n'a pas pu faire
+
+---
+
+## Le déroulement d'un chargement
+
+Chaque chargement, export, aperçu et backend suit le même chemin. Un
+**frontal** (frontend) lit le fichier comme un flux de **lots** (chunks) :
+l'IR du graphe (représentation intermédiaire). Une **lentille** (lens)
+écrit le flux dans un backend, et sait le relire.
+
+```mermaid
+flowchart LR
+    XML[Fichier DDI XML] --> D{détection}
+    D -->|codeBook| CB[Frontal Codebook]
+    D -->|FragmentInstance| LC[Frontal DDI-L]
+    D -->|espace de noms DDI-CDI| CDI[Frontal DDI-CDI]
+    CB --> IR[Flux de GraphChunk]
+    LC --> IR
+    CDI --> IR
+    IR --> N[Neo4jLens] --> Neo[(Neo4j)]
+    IR --> R[RDFLens] --> TTL[(RDF)]
+    IR --> O[OxigraphLens] --> Oxi[(Oxigraph)]
+    IR --> S[SQLLens] --> SQL[(PostgreSQL ou DuckDB)]
+    IR --> X[Lentilles NetworkX, pandas et mémoire] --> Mem[(En mémoire)]
+    IR --> G[Écrivain Gremlin] --> Grem[(Serveur Gremlin)]
+```
+
+1. `ddigraph.ir.parse()` détecte la variante et choisit son frontal :
+   `ddigraph.ir.codebook`, `ddigraph.ir.lifecycle` ou `ddigraph.ir.cdi`.
+2. Le frontal lit tout le fichier, puis produit des valeurs `GraphChunk`.
+   Le premier lot commence par l'unique nœud Dataset. Viennent ensuite les
+   nœuds dans l'ordre du document, puis les nœuds provisoires, puis les
+   relations. Chaque nœud vient une seule fois, nommé par son
+   [identité](identity.md) et identifié par sa clé `key`. Chaque relation
+   vient après ses deux extrémités.
+3. Chaque référence devient une relation. Celle que le fichier ne peut pas
+   résoudre aboutit à un nœud provisoire, qui note pourquoi.
+4. Une lentille écrit les lots. `ddigraph.load()` emploie
+   `ddigraph.lens.neo4j.Neo4jLens`, qui écrit chaque lot en une seule
+   transaction.
+
+La [spécification de correspondance](#comment-fonctionne-le-schema) décide
+quelles étiquettes, propriétés et types de relations existent. Chaque
+frontal et chaque lentille lisent les mêmes tables : ils concordent donc.
+
+Lire un flux vous-même, sans base de données :
+
+<!-- runnable -->
+
+```python
+from ddigraph import ir, urn
+
+for chunk in ir.parse("survey.xml"):
+    for node in chunk.nodes[:3]:
+        print(node.label, urn.text(node.identity))
+    for rel in chunk.relationships[:3]:
+        print(rel.type, rel.ordinal, rel.resolution)
+```
+
+```text
+Dataset urn:ddigraph:scoped:survey:%3Adataset
+Instrument urn:ddi:test.org:inst1:1.0
+Sequence urn:ddi:test.org:seq1:1.0
+HAS_CONSTRUCT 0 exact
+HAS_CONSTRUCT 0 exact
+REFERENCES_QUESTION None exact
+```
 
 ---
 
 ## Formats DDI pris en charge
 
-ddigraph prend en charge trois familles de formats DDI, chacune avec son propre chargeur :
+ddigraph lit trois familles de formats DDI. Chacune a son frontal, et les
+trois produisent le même genre de flux.
 
-### DDI Codebook (`DDILoader`)
+### DDI Codebook
 
-Le format plus ancien et plus simple. Toutes les métadonnées se connectent à un nœud central
-`Dataset`.
+Le format plus ancien et plus simple. Chaque nœud rejoint un nœud central
+`Dataset`. `ddigraph.ir.codebook` le lit.
 
-```mermaid
-flowchart LR
-    subgraph Input
-        XML[DDI Codebook XML]
-    end
-    subgraph Parser
-        P[lxml.iterparse]<-->Q[asyncio.Queue]
-    end
-    subgraph Writer
-        B[DDIBatch]
-        C[Async Cypher UNWIND]
-    end
-    DB[(Neo4j)]
-    XML --> P --> Q --> B --> C --> DB
-```
+- Un élément muni d'un `ID` a pour portée le jeu de données : le même ID
+  dans deux jeux de données donne deux nœuds.
+- Un élément sans `ID` reçoit une identité dérivée de son parent, de son
+  rôle et de son contenu.
+- Le nœud Dataset est écrit une seule fois, dans le premier lot, et les
+  relations qui franchissent les lots sont gardées.
 
-*Le fichier est lu morceau par morceau (Parser), mis en tampon dans une file d'attente, puis
-écrit dans Neo4j par lots (Writer).*
+### DDI-L FragmentInstance
 
-### DDI-L FragmentInstance (`DDIFragmentLoader`)
+Le format DDI Lifecycle 3.x, plus récent. Chaque `<Fragment>` est une pièce
+de métadonnées réutilisable qui peut référencer d'autres fragments : le
+fichier est déjà un graphe. `ddigraph.ir.lifecycle` le lit.
 
-Le format DDI Lifecycle 3.x plus récent. Chaque `<Fragment>` est une pièce réutilisable de
-métadonnées qui peut référencer d'autres fragments, formant naturellement une structure de graphe.
+- Chaque fragment est une URN DDI : son agence, son ID et sa version.
+- Un élément imbriqué dans un fragment, comme un `Code` dans une
+  `CodeList`, est un nœud à part entière quand il a une identité. Son
+  parent le contient (`CONTAINS`).
+- Les références sont résolues une fois tous les fragments lus, selon la
+  règle `--resolve`.
+- Le nœud Dataset pointe vers le premier niveau du fichier par
+  `HAS_ENTRY_POINT`, et vers chaque `Instrument` et chaque `StudyUnit`.
 
-```mermaid
-flowchart LR
-    subgraph Input
-        XML[FragmentInstance XML]
-    end
-    subgraph Parser
-        P[iterparse streaming]
-        FB[FragmentBatch by type]
-    end
-    subgraph Writer
-        C[Batched UNWIND Cypher]
-    end
-    DB[(Neo4j)]
-    XML --> P --> FB --> C --> DB
-```
+### DDI-CDI 1.0
 
-### DDI-CDI 1.0 (`parse_cdi_batches`)
+DDI Cross-Domain Integration — le plus récent des standards DDI. Il décrit un éventail plus
+large de types de données : concepts, variables, classifications, structures de données et
+processus. `ddigraph.ir.cdi` le lit.
 
-DDI Cross-Domain Integration — le standard DDI le plus récent. Il décrit une plus grande
-variété de types de données : concepts, variables, classifications, structures de données
-et processus.
-
-```mermaid
-flowchart LR
-    subgraph Input
-        XML[DDI-CDI XML]
-    end
-    subgraph Parser
-        P[iterparse streaming]
-        EB[EntityBatch par type]
-    end
-    subgraph Writer
-        C[Batched UNWIND Cypher]
-    end
-    DB[(Neo4j)]
-    XML --> P --> EB --> C --> DB
-```
+- Un objet muni d'un `ddiIdentifier` est une URN DDI. Un objet muni d'un
+  autre identifiant a pour portée le jeu de données. Un objet sans
+  identifiant n'a pas de nœud.
+- Chaque association, comme `Code_denotes_Category`, est une référence.
 
 ### Détection automatique du format
 
-ddigraph peut détecter automatiquement le format de votre fichier. Il lit l'élément XML racine :
+ddigraph détecte le format de votre fichier. Il lit l'élément XML racine :
 
-- `FragmentInstance` → utilise le chargeur lifecycle
-- `codeBook`, `codebook`, `DDIInstance` → utilise le chargeur codebook
-- Espace de noms DDI-CDI ou éléments racines CDI → utilise le chargeur CDI
+- `FragmentInstance` → le frontal DDI-L
+- `codeBook`, `codebook` → le frontal Codebook
+- une racine `Wrapper`, ou l'espace de noms DDI-CDI → le frontal DDI-CDI
+- `DDIInstance` → détecté comme DDI-L (`lifecycle`), et `ddigraph validate` le contrôle
+  avec le schéma DDI-L. Il ne se charge pas : seul un `FragmentInstance` se charge.
+- Toute autre racine → une erreur qui nomme la racine
 
 Vous pouvez aussi appeler `detect_ddi_format("votre_fichier.xml")` en Python, ou laisser la
 CLI choisir automatiquement avec `ddigraph load`.
@@ -104,7 +146,7 @@ CLI choisir automatiquement avec `ddigraph load`.
 
 ### DDI Codebook
 
-Le chargeur Codebook extrait ces catégories de métadonnées en nœuds du graphe :
+Le frontal Codebook extrait ces catégories de métadonnées en nœuds du graphe :
 
 - **Jeux de données et études** — l'étude globale et ses événements de collecte de données
 - **Fichiers et structures** — fichiers de données, enregistrements logiques et structures physiques
@@ -117,9 +159,17 @@ Le chargeur Codebook extrait ces catégories de métadonnées en nœuds du graph
 - **Couverture étendue** — citations, couverture géographique/temporelle, financement,
   instruments de collecte et politiques d'accès
 
+ddigraph dresse une liste d'éléments Codebook sans type de nœud propre,
+comme `<stdyInfo>`, `<location>` et `<dataDscr>`. Chacun d'eux devient un
+nœud `DDIGenericIdentifiable`, qu'il ait un ID ou non. Il en va de même de
+tout autre élément qui a un ID mais pas de type propre. Le nœud garde la
+balise de l'élément dans `element_tag`. La racine `<codeBook>` est la
+seule exception : le nœud Dataset la représente.
+
 ### DDI-L FragmentInstance
 
-Le chargeur FragmentInstance préserve la structure de graphe des fichiers DDI-L 3.x :
+Le frontal DDI-L préserve la structure de graphe des fichiers DDI-L 3.x.
+Quelques-uns de ses types de nœuds :
 
 | Type de nœud | Ce qu'il représente |
 | --------------- | ------------------- |
@@ -144,66 +194,89 @@ Consultez [DDI-L FragmentInstance](fragments.md) pour une couverture détaillée
 
 ### DDI-CDI 1.0
 
-Le chargeur CDI couvre l'ensemble des 210 éléments d'entité concrets de niveau supérieur déclarés
-dans `ddi-cdi.xsd`. Les ~35 types les plus fréquemment référencés utilisent des classes
-d'enregistrement dédiées ; les autres entités passent par `CDIGenericRecord`. Un échantillon
-représentatif des types dédiés par domaine :
+Le frontal DDI-CDI couvre l'ensemble des 210 éléments d'entité concrets de niveau supérieur
+déclarés dans `ddi-cdi.xsd`. 52 d'entre eux correspondent à 32 étiquettes dédiées. Chaque
+étiquette CDI commence par `CDI`, et certaines balises en partagent une : `WideDataSet`,
+`LongDataSet` et `DimensionalDataSet` deviennent toutes `CDIDataSet`, avec leur nature dans
+`dataset_type`. Un échantillon des étiquettes dédiées par domaine :
 
-| Types de nœuds | Domaine |
-| --------------- | ------- |
-| `Concept`, `ConceptualDomain`, `ConceptSystem`, `UnitType`, `Universe`, `Population` | Concepts |
-| `InstanceVariable`, `RepresentedVariable`, `ConceptualVariable` | Variables |
-| `Category`, `Code`, `ClassificationIndex`, `ClassificationItem`, `CodeList`, `StatisticalClassification` | Classifications |
-| `WideDataSet`, `WideDataStructure`, `DataStore`, `LogicalRecord` | Structures de données |
-| `Agent`, `Activity`, `CorrespondenceTable` | Agents et processus |
+| Étiquette | Domaine |
+| ------- | ------- |
+| `CDIConcept`, `CDIConceptSystem`, `CDIUnitType`, `CDIUniverse`, `CDIPopulation` | Concepts |
+| `CDIInstanceVariable`, `CDIRepresentedVariable`, `CDIConceptualVariable`, `CDIValueDomain` | Variables |
+| `CDICategory`, `CDICode`, `CDICodeList`, `CDIClassificationItem`, `CDIStatisticalClassification` | Classifications |
+| `CDIDataSet` (y compris `WideDataSet`), `CDIDataStructure`, `CDIDataStore`, `CDILogicalRecord` | Structures de données |
+| `CDIAgent` (`Individual`, `Organization`, `Machine`), `CDIActivity`, `CDICorrespondenceTable` | Agents et processus |
+
+Les entités sans étiquette dédiée sont enregistrées comme `CDIGenericEntity`, avec la balise
+XSD dans `entity_type`.
 
 ---
 
 ## Configuration
 
-ddigraph lit ses paramètres depuis les variables d'environnement (ou un fichier `.env`).
-Les principaux paramètres sont :
+ddigraph lit ses paramètres depuis des variables d'environnement (ou un fichier `.env`). Les
+principaux paramètres sont :
 
 - **Connexion Neo4j** — URI, nom d'utilisateur, mot de passe, nom de la base de données
-- **Traitement par lots** — `chunk_size` (enregistrements par lot), `queue_maxsize`, `writer_concurrency`
-- **Réessais** — `write_retry_attempts`, `write_retry_base_delay`, `write_retry_jitter`
-- **Analyse** — `strict_parsing` (échouer sur XML invalide), `dry_run`, `replace`
+- **Lots** — `chunk_size`, le nombre de nœuds par lot ; chaque lot est une transaction d'écriture
+- **Analyse** — `strict_parsing` (refuser les erreurs XML et les conflits de clés),
+  `xml_huge_tree`, `dry_run`, `replace`
+- **Amorçage** — `transaction_timeout`, le délai de chaque instruction de schéma
 
-Consultez [Configuration](../reference/configuration.md) pour tous les paramètres disponibles.
+Voir [Configuration](../reference/configuration.md) pour tous les paramètres disponibles.
 
 ---
 
-## Comment fonctionne le schéma
+## Comment fonctionne le schéma {#comment-fonctionne-le-schema}
 
-Tous les types de nœuds, relations et contraintes de base de données sont définis en un seul
-endroit : `ddigraph.schema.definitions`. Cette source unique de vérité est utilisée par les
-chargeurs, l'initialisation du schéma et les adaptateurs.
+Tous les types de nœuds, les propriétés et les relations sont définis à un
+seul endroit : la spécification de correspondance, `ddigraph.mm`, dont les
+fichiers sont dans `src/ddigraph/mm/overlay/`. Les frontaux, les
+lentilles, l'initialisation du schéma et les formes SHACL lisent tous les
+tables qui en sont générées.
+
+<!-- runnable -->
 
 ```python
-from ddigraph.schema import DDISchema
+from ddigraph.ir.lifecycle import REFERENCE_TYPES
+from ddigraph.mm import load_spec
 
-# Générer toutes les requêtes d'index/contraintes
-queries = DDISchema.generate_all_schema_queries(include_fragments=True, include_cdi=True)
+spec = load_spec()  # toutes les étiquettes et tous les types de relations du graphe
+print(len(spec.labels), "labels,", len(spec.relationships), "relationship types")
 
-# Obtenir le type de relation pour un champ de référence DDI-L
-rel_type = DDISchema.get_fragment_relationship_type("ControlConstructReference")
-# Retourne : "HAS_CONSTRUCT"
+# Le type de relation d'un élément de référence DDI-L
+print(REFERENCE_TYPES["ControlConstructReference"])  # HAS_CONSTRUCT
 ```
 
 ### Initialisation du schéma
 
-Exécutez `ddigraph bootstrap` une fois avant votre premier chargement. Cela crée :
+Lancez `ddigraph bootstrap` une fois avant votre premier chargement. Elle
+crée, tous nommés `ddigraph_*` :
 
-- **Contraintes d'unicité** sur les champs d'identité (`id` pour les nœuds Codebook,
-  `fragment_id` pour les nœuds FragmentInstance) — évite les nœuds en double
-- **Index secondaires** sur `name`, `label` et `description` — rend les recherches rapides
+- **Une contrainte d'unicité** sur la clé `key` de chaque `DDINode`. Un
+  chargement fusionne chaque nœud sur sa clé : la contrainte empêche les
+  doublons et rend la fusion rapide.
+- **Des index de plage** sur `urn`, `ddi_id` et `dataset_id` pour chaque
+  nœud, et sur des propriétés comme `name` pour certains types. Le texte
+  libre, comme `label`, `description` ou `question_text`, n'a pas d'index :
+  un index de plage refuse une valeur de plus de 8 Ko environ. Le `name`
+  d'une Category ou d'un QuestionItem n'a pas d'index non plus, car un
+  fichier Codebook le tire d'un libellé ou d'une question. Tout autre
+  `name` de plus de 8 Ko environ fait échouer l'écriture dans Neo4j.
 
-C'est sûr de l'exécuter plusieurs fois. Si l'index ou la contrainte existe déjà, rien ne change.
+Le même schéma sert à toutes les variantes, et l'édition Community suffit.
+On peut le lancer plusieurs fois sans risque : chaque instruction est
+`IF NOT EXISTS`.
 
 ```bash
-ddigraph bootstrap                          # Codebook + DDI-L (par défaut)
-ddigraph bootstrap --no-include-fragments   # Codebook uniquement
+ddigraph bootstrap                          # créer le schéma
+ddigraph bootstrap --dry-run                # afficher les instructions, sans en lancer
+ddigraph bootstrap --drop-legacy --dry-run  # lister aussi le schéma 0.5 qu'elle supprimerait
 ```
+
+Une base chargée par ddigraph 0.5 demande une fois `--drop-legacy`. Voir
+[Passer à la 0.6](../project/upgrading.md).
 
 ---
 
@@ -211,9 +284,9 @@ ddigraph bootstrap --no-include-fragments   # Codebook uniquement
 
 ### Analyse en flux (Streaming)
 
-ddigraph utilise `iterparse` — un analyseur XML en flux qui lit un élément à la fois.
-Après le traitement de chaque élément, il est supprimé de la mémoire. Cela maintient
-l'utilisation de la mémoire constante quelle que soit la taille du fichier.
+ddigraph utilise `iterparse` — un analyseur XML en flux qui lit un élément à la fois. Après le
+traitement de chaque élément, il est supprimé de la mémoire. La consommation mémoire reste
+faible, quelle que soit la taille du fichier.
 
 ```python
 # Chaque élément est traité puis immédiatement supprimé de la mémoire
@@ -224,70 +297,74 @@ for _, elem in etree.iterparse(xml_file, events=("end",)):
         del elem.getparent()[0]
 ```
 
-Sans streaming, un fichier de 5 Go nécessiterait 5 Go de RAM. Avec le streaming, le même
-fichier n'utilise qu'une petite quantité fixe de mémoire.
-
-### Contre-pression (chargeur Codebook)
-
-Une file d'attente se trouve entre l'analyseur et l'écrivain de base de données. Si la base
-de données écrit lentement, la file d'attente se remplit. Une fois pleine, elle met l'analyseur
-en pause jusqu'à ce que l'écrivain rattrape son retard. Cela empêche la mémoire de croître sans
-limite quand l'écriture est plus lente que la lecture.
-
-Pensez-y comme un tampon à un car-wash : si la baie de lavage est pleine, aucune autre voiture
-n'est admise jusqu'à ce qu'une sorte.
+Sans flux, un fichier de 5 Go demanderait 5 Go de mémoire vive. Les
+frontaux ont tout de même besoin d'une petite trace de chaque nœud, comme
+sa clé, et de chaque référence, pour régler les conflits et résoudre les
+références une fois tout le fichier lu. Ils trient ces traces. Chaque tri
+garde en mémoire 16 Mo ou la moitié de la limite de mémoire
+(`--memory-limit`), selon le plus petit, et écrit le reste dans des
+fichiers temporaires. Les tris ne gardent donc qu'un tampon en mémoire,
+quelle que soit la taille du fichier. Une table fait exception : un fichier
+Codebook garde environ 200 octets pour chaque élément de premier niveau
+sans ID. Voir [Gros fichiers](../advanced/bulk-import.md#gros-fichiers).
 
 ### Écritures par lots
 
-Au lieu d'écrire un enregistrement à la fois dans Neo4j, ddigraph regroupe les enregistrements
-en lots et les envoie tous en une seule requête avec la clause Cypher `UNWIND` :
+Au lieu d'écrire les nœuds un par un dans Neo4j, la lentille Neo4j envoie
+chaque lot en quelques requêtes, avec la clause Cypher `UNWIND`. Chaque
+requête fusionne les nœuds d'une étiquette sur leur clé :
 
 ```cypher
-UNWIND $batch AS props
-MERGE (n:Sequence {fragment_id: props.fragment_id})
-SET n += props
+UNWIND $rows AS row
+MERGE (n:DDINode {key: row.key})
+SET n:Sequence, n.identity = row.identity, n.name = row.name
 ```
 
-Cela réduit les allers-retours vers la base de données de 10 à 100 fois. Au lieu de 1 000
-requêtes (une par enregistrement), il peut n'y en avoir que 10 (100 enregistrements chacune).
-
-### E/S asynchrones
-
-- **Chargeur Codebook** — lit et écrit en même temps avec plusieurs tâches d'écriture concurrentes
-- **Chargeur FragmentInstance** — écrit de façon asynchrone pendant que l'analyse se poursuit par lots
+Cela réduit les allers-retours avec la base. Au lieu de 1 000 requêtes (une
+par nœud), il peut y en avoir quelques dizaines. `chunk_size` fixe le
+nombre de nœuds par lot.
 
 ---
 
 ## Tolérance aux pannes
 
-| Fonctionnalité | Ce que ça signifie |
+| Fonctionnalité | Ce que cela signifie |
 |---|---|
-| Initialisation du schéma répétable | Utilise `IF NOT EXISTS` — l'exécuter deux fois ne casse rien |
-| Isolation au niveau du lot | Chaque lot est sa propre transaction — un échec n'affecte pas les autres |
-| Sémantique `MERGE` | Réessayer un lot échoué ne créera pas de nœuds en double |
-| Réessai avec délai progressif | Les erreurs temporaires de Neo4j sont réessayées automatiquement |
-| Validation des entrées | Les mauvaises valeurs de configuration sont détectées au démarrage |
+| Initialisation du schéma rejouable | Utilise `IF NOT EXISTS` — l'exécuter deux fois ne casse rien |
+| Une transaction par lot | Un lot est écrit en entier, ou pas du tout |
+| Contrôle avant écriture | Un lot qui enfreint la spécification de correspondance est refusé avant que sa transaction commence ; les lots précédents restent écrits |
+| `MERGE` sur la clé | Recharger un fichier met ses nœuds à jour ; cela ne crée jamais de doublons |
+| Relances du pilote | Le pilote Neo4j relance la transaction d'un lot en cas d'erreur passagère |
+| Refus avant la première écriture | `--replace`, `--strict-parsing` et `--resolve fail` lisent d'abord tout le fichier : un fichier que ddigraph refuse à la lecture laisse la base telle quelle. Une écriture que Neo4j refuse vient après la purge de `--replace` : le jeu de données est alors purgé et écrit en partie |
+| Validation des entrées | Les mauvaises valeurs de configuration sont détectées au démarrage, pas en plein chargement |
 
 ---
 
 ## Ajouter un backend personnalisé
 
-Le chargeur envoie les données via une interface `GraphWriteAdapter` (un ensemble standard
-de méthodes). Vous pouvez connecter n'importe quelle base de données en écrivant une classe
-qui implémente cette interface.
-Consultez [Adaptateurs personnalisés](adapter.md) pour des exemples.
+Chaque backend lit le même flux de lots. Neo4j, SQL (PostgreSQL et
+DuckDB), RDF, Oxigraph, NetworkX, pandas et la mémoire sont des lentilles ;
+Gremlin a un écrivain, sans lecteur. Pour brancher une
+autre base, écrivez une classe dotée des quatre méthodes d'une lentille. Voir [Adaptateurs personnalisés](adapter.md) pour
+des exemples.
 
 ### Ajouter des types de nœuds personnalisés
 
-Pour ajouter vos propres types de nœuds ou relations :
+Pour ajouter vos propres types de nœuds ou de relations :
 
-1. Étendez `DDISchema` dans `src/ddigraph/schema/definitions/`
-2. Mettez à jour le chargeur approprié pour extraire les nouveaux éléments XML
-3. Régénérez les requêtes d'initialisation depuis le schéma
+1. Ajoutez l'étiquette, ses propriétés ou le type de relation à la
+   spécification de correspondance, dans `src/ddigraph/mm/overlay/` (un
+   fichier TOML par variante).
+2. Lancez `make schemas` pour régénérer `src/ddigraph/schema/_generated/`.
+3. Apprenez au frontal à lire les nouveaux éléments XML, s'il ne le fait
+   pas déjà.
+
+Voir [Contribuer](../project/contributing.md#ajouter-de-nouveaux-types-dentites-ddi).
 
 ---
 
 ## CI/CD
 
-GitHub Actions exécute Ruff (style de code), mypy (vérification des types) et pytest (tests)
-à chaque push et pull request. Cela prévient les régressions et maintient la qualité du code.
+GitHub Actions exécute Ruff (style de code), mypy (vérification de types) et pytest (tests) à
+chaque push et pull request. Cela évite les régressions et maintient une qualité de code
+constante.

@@ -9,6 +9,7 @@ on:
       - "v*"
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   # Lets the docs be deployed on demand. `publish` succeeds exactly once
   # per version -- afterwards detect-release finds the tag and reports
   # should_release=false -- so a docs deploy that fails for its own
@@ -20,14 +21,32 @@ permissions:
   pages: write
   id-token: write
 
+# On a pull request only the dry-run runs; a new push cancels the old one's.
+# Every other run has a group of its own, so no release is ever cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
+  # The release's own gate. ci.yml runs the same suite on every pull request
+  # and push to main, so this runs only when a release, or a docs deploy by
+  # hand, will follow it.
   tests:
     name: Test suite
+    needs: detect-release
+    if: |
+      !cancelled() && (
+        (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v'))
+        || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+        || (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.detect-release.result == 'success' && needs.detect-release.outputs.should_release == 'true')
+        || github.event_name == 'workflow_dispatch'
+      )
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.13", "3.14.4"]
+        python-version: ["3.12", "3.13", "3.14.10", "3.15"]
 
     steps:
       - uses: actions/checkout@v7
@@ -38,27 +57,38 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Cache pip
-        uses: actions/cache@v6
+      # As ci.yml: the versions uv.lock pins, the stand-in for ddigraph-core
+      # from [tool.uv.sources]. pip took 37 minutes to resolve them on 3.15.
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.0
         with:
-          path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('pyproject.toml') }}
-          restore-keys: |
-            ${{ runner.os }}-pip-${{ steps.setup-python.outputs.python-version }}-
+          version: "0.11.32"
+          python-version: ${{ steps.setup-python.outputs.python-version }}
+          activate-environment: true
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e .[dev,docs]
+      - name: Install dependencies from uv.lock
+        run: uv sync --locked --extra dev --extra docs
 
       - name: Validate bundled schemas
         run: python scripts/update_schemas.py --check
+
+      - name: Validate the metamodel
+        run: python scripts/build_metamodel.py --check
+
+      - name: Validate the metamodel reference page
+        run: python scripts/generate_metamodel_docs.py --check
+
+      - name: Validate the curriculum's answer keys
+        run: python scripts/generate_answer_keys.py --check
 
       - name: Validate generated schema definitions
         run: python scripts/generate_schema_definitions.py --check
 
       - name: Validate the served RDF vocabulary
         run: python scripts/generate_vocabulary.py --check
+
+      - name: Validate the Rust engine's tables
+        run: python scripts/generate_rust_tables.py --check
 
       - name: XSD structural relationship coverage (blocking, 100%)
         run: python scripts/xsd_coverage.py --structural --structural-threshold 100
@@ -69,16 +99,18 @@ jobs:
       - name: Ruff format check
         run: ruff format --check .
 
-      - name: Markdownlint
+      - name: Markdown lint
         if: matrix.python-version == '3.12'
-        run: npx --yes markdownlint-cli2@0.18.1 "**/*.md" "!**/site-packages/**" "!**/.venv/**"
+        run: pymarkdown --config .pymarkdown.json scan $(git ls-files '*.md')
 
       - name: Mypy
         run: mypy .
 
-      - name: Pytest + coverage
-        run: pytest --cov=ddigraph --cov-report=term-missing --cov-report=xml
-        timeout-minutes: 5
+      - name: Pytest
+        run: pytest
+        # The suite takes about 270 s on a fast machine; Python 3.12 is the
+        # slowest leg (ci.yml has the numbers).
+        timeout-minutes: 10
 
       - name: Readability gate (docs/en Grade-10)
         if: matrix.python-version == '3.12'
@@ -86,12 +118,17 @@ jobs:
 
       - name: Build docs
         if: matrix.python-version == '3.12'
-        run: mkdocs build --strict
+        run: bash scripts/build_docs.sh
 
+  # Only pbisson44/ddigraph releases: PyPI's Trusted Publisher names it. A
+  # copy, such as the neo4ddi working repository, has no release tags, so
+  # every push to its main would otherwise build and test a release that
+  # PyPI refuses, macOS wheels included.
   detect-release:
     name: Detect version bump
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.repository == 'pbisson44/ddigraph' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       should_release: ${{ steps.check.outputs.should_release }}
       version: ${{ steps.check.outputs.version }}
@@ -115,11 +152,12 @@ jobs:
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           fi
 
+  # The packaging checks a pull request gets; ci.yml runs its tests.
   dry-run:
     name: Build (dry-run)
-    if: github.event_name == 'pull_request'
-    needs: tests
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
@@ -147,21 +185,235 @@ jobs:
       - name: check-manifest
         run: check-manifest
 
-  publish:
-    name: Publish to PyPI
-    # Triggers: GitHub release, pushed v* tag, or a push to main where the
-    # pyproject version doesn't yet have a matching tag. `always()` lets us
-    # ignore detect-release on the non-main triggers where it's skipped.
+  # ddigraph-core, the Rust engine in rust/, is published with ddigraph, at
+  # its version: compiled wheels, its sdist, and the pure-Python stand-in
+  # (rust/fallback) that pip takes where no wheel fits. These jobs run only
+  # when publish will, so a pull request never builds ten wheels.
+  core-pgo:
+    # A profile of the engine at work, for the Linux x86_64 wheels
+    # (scripts/build_core_pgo.sh). If this job fails, those wheels are built
+    # without it, as the others are.
+    name: PGO profile for Linux x86_64
+    needs: detect-release
     if: |
-      always() && needs.tests.result == 'success' && (
-        github.event_name == 'release'
+      !cancelled() && (
+        (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v'))
         || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
         || (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.detect-release.result == 'success' && needs.detect-release.outputs.should_release == 'true')
       )
-    needs: [tests, detect-release]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      rustc: ${{ steps.rustc.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools
+
+      # The wheels that use the profile must be built by this same rustc: a
+      # profile from another LLVM version is refused.
+      - name: Record the rustc version
+        id: rustc
+        run: echo "version=$(rustc --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.11.32"
+
+      # The script puts the engine it builds on PYTHONPATH, ahead of the stand-in.
+      - name: Install ddigraph
+        run: python -m pip install . ./rust/fallback
+
+      - name: Build the profile
+        env:
+          # maturin-action builds with --target; see the script's header.
+          CARGO_BUILD_TARGET: x86_64-unknown-linux-gnu
+          PYTHON: python
+        run: bash scripts/build_core_pgo.sh pgo-out
+
+      - name: Upload the profile
+        uses: actions/upload-artifact@v7
+        with:
+          name: pgo-profile
+          path: pgo-out/pgo.profdata
+          if-no-files-found: error
+
+  core-wheels:
+    name: ddigraph-core wheel for ${{ matrix.os }} ${{ matrix.target }}${{ matrix.abi3t && ' (abi3t)' || '' }}
+    needs: [detect-release, core-pgo]
+    # The wheels do not wait on the profile: without it, they are built plain.
+    if: |
+      !cancelled() && (
+        (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v'))
+        || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+        || (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.detect-release.result == 'success' && needs.detect-release.outputs.should_release == 'true')
+      )
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    # An abi3t wheel needs a free-threaded Python 3.15 on the runner, which may
+    # be missing; its failure does not stop the release.
+    continue-on-error: ${{ matrix.abi3t == true }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # One abi3 wheel per platform serves Python 3.12 to 3.14 (and later
+          # with the GIL).
+          - {os: linux, runner: ubuntu-latest, target: x86_64, python: "3.12", smoke: true, pgo: true}
+          - {os: linux, runner: ubuntu-latest, target: aarch64, python: "3.12", smoke: false}
+          # Both macOS wheels build on an arm64 runner; the x86_64 one is cross-compiled.
+          - {os: macos, runner: macos-latest, target: x86_64, python: "3.12", smoke: false}
+          - {os: macos, runner: macos-latest, target: aarch64, python: "3.12", smoke: true}
+          - {os: windows, runner: windows-latest, target: x64, python: "3.12", smoke: true}
+          # One abi3t wheel (PEP 803) per platform serves Python 3.15 and later,
+          # with or without the GIL.
+          - {os: linux, runner: ubuntu-latest, target: x86_64, python: "3.15t", smoke: true, pgo: true, abi3t: true}
+          - {os: linux, runner: ubuntu-latest, target: aarch64, python: "3.15t", smoke: false, abi3t: true}
+          - {os: macos, runner: macos-latest, target: x86_64, python: "3.15t", smoke: false, abi3t: true}
+          - {os: macos, runner: macos-latest, target: aarch64, python: "3.15t", smoke: true, abi3t: true}
+          - {os: windows, runner: windows-latest, target: x64, python: "3.15t", smoke: true, abi3t: true}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Download the PGO profile
+        if: matrix.pgo && needs.core-pgo.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: pgo-profile
+          path: pgo
+
+      # maturin-action mounts the workspace in its manylinux container at the
+      # same path, and passes RUSTFLAGS on.
+      - name: Use the PGO profile
+        if: matrix.pgo && needs.core-pgo.result == 'success'
+        shell: bash
+        run: echo "RUSTFLAGS=-Cprofile-use=${GITHUB_WORKSPACE}/pgo/pgo.profdata" >> "$GITHUB_ENV"
+
+      - name: Build the wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          working-directory: rust
+          target: ${{ matrix.target }}
+          # manylinux on Linux; maturin-action ignores it elsewhere.
+          manylinux: auto
+          rust-toolchain: ${{ (matrix.pgo && needs.core-pgo.result == 'success') && needs.core-pgo.outputs.rustc || 'stable' }}
+          args: --release --out dist${{ matrix.abi3t && ' --features abi3t -i python3.15t' || '' }}
+
+      - name: Import the wheel
+        if: matrix.smoke
+        shell: bash
+        run: |
+          python -m pip install --no-index --find-links rust/dist ddigraph-core
+          python -c "import ddigraph_core; print(ddigraph_core.__version__)"
+
+      - name: Check that the module runs without the GIL
+        if: matrix.smoke && matrix.abi3t
+        shell: bash
+        run: python -W error -c "import sys, ddigraph_core; assert not sys._is_gil_enabled()"
+
+      - name: Upload the wheel
+        uses: actions/upload-artifact@v7
+        with:
+          name: core-wheel-${{ matrix.os }}-${{ matrix.target }}${{ matrix.abi3t && '-abi3t' || '' }}
+          path: rust/dist/*.whl
+          if-no-files-found: error
+
+  core-sdist:
+    name: ddigraph-core source distribution
+    needs: detect-release
+    if: |
+      !cancelled() && (
+        (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v'))
+        || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+        || (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.detect-release.result == 'success' && needs.detect-release.outputs.should_release == 'true')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the sdist
+        uses: PyO3/maturin-action@v1
+        with:
+          working-directory: rust
+          command: sdist
+          args: --out dist
+
+      - name: Upload the sdist
+        uses: actions/upload-artifact@v7
+        with:
+          name: core-sdist
+          path: rust/dist/*.tar.gz
+          if-no-files-found: error
+
+  core-fallback:
+    name: ddigraph-core stand-in wheel
+    needs: detect-release
+    if: |
+      !cancelled() && (
+        (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v'))
+        || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+        || (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.detect-release.result == 'success' && needs.detect-release.outputs.should_release == 'true')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      # A wheel only: the sdist of ddigraph-core is the real one, from rust/.
+      - name: Build the stand-in wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel rust/fallback --outdir rust/fallback/dist
+
+      - name: Upload the stand-in wheel
+        uses: actions/upload-artifact@v7
+        with:
+          name: core-fallback
+          path: rust/fallback/dist/*.whl
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    # Triggers: GitHub release of a v* tag, pushed v* tag, or a push to main
+    # where the pyproject version doesn't yet have a matching tag. `always()`
+    # lets us ignore detect-release on the non-main triggers where it's skipped.
+    # ddigraph depends on ddigraph-core at its version, so both go up together,
+    # or neither does.
+    if: |
+      always() && needs.tests.result == 'success'
+      && needs.core-wheels.result == 'success' && needs.core-sdist.result == 'success'
+      && needs.core-fallback.result == 'success' && (
+        (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v'))
+        || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+        || (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.detect-release.result == 'success' && needs.detect-release.outputs.should_release == 'true')
+      )
+    needs: [tests, detect-release, core-wheels, core-sdist, core-fallback]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     # OIDC ("Trusted Publishing") replaces the long-lived PYPI_TOKEN
-    # secret. Requires a one-time configuration on PyPI:
+    # secret. Requires a one-time configuration on PyPI, for each of the
+    # projects ddigraph and ddigraph-core: a trusted publisher naming this
+    # repository, this workflow (publish.yml) and the environment pypi.
     # https://docs.pypi.org/trusted-publishers/adding-a-publisher/
     environment:
       name: pypi
@@ -187,7 +439,27 @@ jobs:
           rm -rf dist
           hatch build
 
-      - name: Publish package via OIDC Trusted Publishing
+      # By name, so the PGO profile stays out of dist.
+      - name: Download the ddigraph-core wheels
+        uses: actions/download-artifact@v8
+        with:
+          pattern: core-wheel-*
+          path: dist
+          merge-multiple: true
+
+      - name: Download the ddigraph-core sdist
+        uses: actions/download-artifact@v8
+        with:
+          name: core-sdist
+          path: dist
+
+      - name: Download the ddigraph-core stand-in wheel
+        uses: actions/download-artifact@v8
+        with:
+          name: core-fallback
+          path: dist
+
+      - name: Publish ddigraph and ddigraph-core via OIDC Trusted Publishing
         uses: pypa/gh-action-pypi-publish@v1.14.3
         with:
           # A version can be uploaded to PyPI exactly once. Without this, any
@@ -212,20 +484,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.detect-release.outputs.version }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          # Release notes are the matching CHANGELOG section: everything from
-          # this version's heading up to the next one.
-          awk -v v="## ${VERSION}" '
-            $0 ~ "^" v { found = 1; next }
-            found && /^## [0-9]/ { exit }
-            found { print }
-          ' CHANGELOG.md > release-notes.md
-
-          if [ ! -s release-notes.md ]; then
-            echo "No CHANGELOG section for ${VERSION}; releasing without notes." >&2
-            echo "See CHANGELOG.md for details." > release-notes.md
-          fi
+          # Release notes are the matching CHANGELOG section, cut at a
+          # paragraph to fit GitHub's 125,000-character limit, with a link to
+          # the whole CHANGELOG when cut (tests/test_release_notes.py).
+          python3 scripts/release_notes.py "${VERSION}" "${REPOSITORY}" > release-notes.md
 
           # Tolerate a re-run: creating an existing release is an error, but
           # it is not a failure worth going red over.
@@ -254,12 +519,13 @@ jobs:
     if: |
       always() && needs.tests.result == 'success' && (
         needs.publish.result == 'success'
-        || github.event_name == 'release'
+        || (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v'))
         || github.event_name == 'workflow_dispatch'
       )
     runs-on: ubuntu-latest
-    # `mkdocs gh-deploy` publishes by pushing a commit to the gh-pages
-    # branch, so it needs contents: write. The workflow-level block grants
+    timeout-minutes: 20
+    # ghp-import publishes by pushing a commit to the gh-pages branch, so
+    # it needs contents: write. The workflow-level block grants
     # contents: read plus pages/id-token, which is what the *other* Pages
     # method (actions/deploy-pages with an artifact upload) wants -- this
     # job would inherit it and fail the push with a 403.
@@ -276,7 +542,15 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e .[docs]
+          pip install -e .[docs] ./rust/fallback
 
+      - name: Build docs
+        run: bash scripts/build_docs.sh
+
+      # Replaces the gh-pages branch with site/, plus a .nojekyll file so
+      # that GitHub Pages serves it as it is.
       - name: Deploy to GitHub Pages
-        run: mkdocs gh-deploy --force
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ghp-import --no-jekyll --push --force --message "Deploy the docs for ${GITHUB_SHA}" site

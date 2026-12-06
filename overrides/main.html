@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{#-
+  The bar above the header. A reader can dismiss it (announce.dismiss), and
+  it stays dismissed until its text changes.
+-#}
+{% block announce %}
+  {%- if config.theme.language == "fr" -%}
+    ddigraph 0.6 lit toutes les variantes DDI dans un seul graphe. Vous venez
+    de la 0.5 ? <a href="{{ 'project/upgrading/' | url }}">Passer à la 0.6</a>
+  {%- else -%}
+    ddigraph 0.6 reads every DDI flavor into one graph. Coming from 0.5?
+    <a href="{{ 'project/upgrading/' | url }}">Upgrading to 0.6</a>
+  {%- endif -%}
+{% endblock %}
+{#-
+  Keeps the language selector (partials/alternate.html) on the current page.
+  Instant navigation (navigation.instant) swaps the page but not the header,
+  so after each page the selector's links are set again: each language's
+  base (data-dg-base) plus the page's path, taken from its canonical link.
+  The 404 page has none, so there they link to the home pages.
+-#}
+{% block scripts %}
+  {{ super() }}
+  <script>
+    document$.subscribe(function () {
+      var links = Array.prototype.slice.call(
+        document.querySelectorAll("a.md-select__link[data-dg-base]")
+      )
+      var lang = document.documentElement.getAttribute("lang")
+      var here = links.filter(function (link) { return link.hreflang === lang })[0]
+      var canonical = document.querySelector('link[rel="canonical"]')
+      var page = ""
+      if (here && canonical) {
+        var path = new URL(canonical.href).pathname
+        var base = here.getAttribute("data-dg-base")
+        if (path.indexOf(base) === 0) page = path.slice(base.length)
+      }
+      links.forEach(function (link) {
+        link.href = link.getAttribute("data-dg-base") + page
+      })
+    })
+  </script>
+{% endblock %}

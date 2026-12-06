@@ -1,0 +1,746 @@
+{
+  "description": "Golden vectors for ddigraph.urn. A port of the identity scheme, such as the Rust core, must write every text form and key below, read every text form back to its identity, give every content hash, and sort the versions as listed. tests/test_urn.py checks that these still hold; never regenerate them, since a change here is a key migration.",
+  "key_scheme": "b3-128/1",
+  "text_forms": {
+    "urn": "urn:ddi:{agency}:{id}:{version}",
+    "scoped": "urn:ddigraph:scoped:{dataset}:{local_id}",
+    "derived": "urn:ddigraph:derived:{parent_key}:{role}:{content_hash}:{ordinal}"
+  },
+  "component_encoding": "Every {component} is percent-encoded: each character outside A-Z a-z 0-9 - . _ ~ becomes %XX per UTF-8 byte, with uppercase hex digits; ':' and '%' included. No component is empty. The ordinal is a decimal integer, 0 or more, with no sign and no leading zero. A reader refuses any other form.",
+  "key": "BLAKE3 of the UTF-8 text form, 128-bit (16-byte) output, as 32 lowercase hex.",
+  "identity_json": "Each identity is a JSON object tagged by its 'type' field ('urn', 'scoped' or 'derived'), as msgspec encodes ddigraph.urn.Identity.",
+  "identities": [
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "variable-1",
+        "version": "1.0.0"
+      },
+      "text": "urn:ddi:int.example:variable-1:1.0.0",
+      "key": "c90aa536f426a45bc6f3c0eca5d86826"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "variable-1",
+        "version": "1.10.0"
+      },
+      "text": "urn:ddi:int.example:variable-1:1.10.0",
+      "key": "feb57afb43ef66aafd670faa1f940c3d"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "variable-1",
+        "version": "1.9.0"
+      },
+      "text": "urn:ddi:int.example:variable-1:1.9.0",
+      "key": "a05acb74be5710a35794d450aafb0e40"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "ca.statcan",
+        "id": "QuestionItem_7",
+        "version": "1"
+      },
+      "text": "urn:ddi:ca.statcan:QuestionItem_7:1",
+      "key": "b76183ffd56c53a20b2e29ede87d674a"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "us.ddialliance",
+        "id": "a*b@c$d",
+        "version": "2.0"
+      },
+      "text": "urn:ddi:us.ddialliance:a%2Ab%40c%24d:2.0",
+      "key": "32308aff4355a7a578c540db1d843b80"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "c@1.Z:%/&<'.",
+        "version": "1.0"
+      },
+      "text": "urn:ddi:int.example:c%401.Z%3A%25%2F%26%3C%27.:1.0",
+      "key": "832b073c8ce23cd95ce36855d304b74f"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "a:b",
+        "version": "c"
+      },
+      "text": "urn:ddi:int.example:a%3Ab:c",
+      "key": "a0c8622958c233c4b1958d284314526c"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example:a",
+        "id": "b",
+        "version": "c"
+      },
+      "text": "urn:ddi:int.example%3Aa:b:c",
+      "key": "920f4a863ee8195b716073c9e4d6b38d"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "a",
+        "version": "b:c"
+      },
+      "text": "urn:ddi:int.example:a:b%3Ac",
+      "key": "50b8caed3ad9aa095d3f4e6d6d719262"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "100%",
+        "version": "1"
+      },
+      "text": "urn:ddi:int.example:100%25:1",
+      "key": "384e1b434faca6ddd10f2a3bcfd8b960"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "%41",
+        "version": "1"
+      },
+      "text": "urn:ddi:int.example:%2541:1",
+      "key": "e89f69b31869109bb90d1c422819b706"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "with space",
+        "version": "1"
+      },
+      "text": "urn:ddi:int.example:with%20space:1",
+      "key": "0e01dc09edc5599edc0d77dfa700aa8a"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "tilde~dot.dash-under_",
+        "version": "1"
+      },
+      "text": "urn:ddi:int.example:tilde~dot.dash-under_:1",
+      "key": "848aefb26ef0d3dde74ae81b80040e66"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "slash/hash#query?amp&eq=plus+",
+        "version": "1"
+      },
+      "text": "urn:ddi:int.example:slash%2Fhash%23query%3Famp%26eq%3Dplus%2B:1",
+      "key": "ae4ad20528ec808ffd82598e7e4999b6"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "Ünïcödé",
+        "version": "1"
+      },
+      "text": "urn:ddi:int.example:%C3%9Cn%C3%AFc%C3%B6d%C3%A9:1",
+      "key": "5716143359ba18ba55b9cfb80336c6ef"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "変数",
+        "version": "1"
+      },
+      "text": "urn:ddi:int.example:%E5%A4%89%E6%95%B0:1",
+      "key": "c1ce82f0825cce67c9ad0fd614771665"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "emoji😀",
+        "version": "1"
+      },
+      "text": "urn:ddi:int.example:emoji%F0%9F%98%80:1",
+      "key": "48da7d8452752cf28e28c51e0a43f04b"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "é",
+        "version": "1"
+      },
+      "text": "urn:ddi:int.example:e%CC%81:1",
+      "key": "81f5e8b2ea61bf836397c40c3aec16a9"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "é",
+        "version": "1"
+      },
+      "text": "urn:ddi:int.example:%C3%A9:1",
+      "key": "325732568ad14e797dbf79d3de5905ef"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "tab\tnewline\n",
+        "version": "1"
+      },
+      "text": "urn:ddi:int.example:tab%09newline%0A:1",
+      "key": "01634b80c6c00665fa0b2c9a743d37ae"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "nul\u0000",
+        "version": "1"
+      },
+      "text": "urn:ddi:int.example:nul%00:1",
+      "key": "c88e5bfb50f0ac63933b33145c3435cc"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "int.example",
+        "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxéééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%                                                                ",
+        "version": "1"
+      },
+      "text": "urn:ddi:int.example:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20:1",
+      "key": "88a2dea9d8927c75bd420693ae5fed3c"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "A",
+        "id": "B",
+        "version": "C"
+      },
+      "text": "urn:ddi:A:B:C",
+      "key": "7609edb294a21285c59678a44e715aee"
+    },
+    {
+      "identity": {
+        "type": "urn",
+        "agency": "a",
+        "id": "b",
+        "version": "c"
+      },
+      "text": "urn:ddi:a:b:c",
+      "key": "34691d6b712888dce4b8bcf63b586313"
+    },
+    {
+      "identity": {
+        "type": "scoped",
+        "dataset": "demo",
+        "local_id": "V1"
+      },
+      "text": "urn:ddigraph:scoped:demo:V1",
+      "key": "37e966c55e0fa62c6ede3cb3b783f27f"
+    },
+    {
+      "identity": {
+        "type": "scoped",
+        "dataset": "demo",
+        "local_id": "v1"
+      },
+      "text": "urn:ddigraph:scoped:demo:v1",
+      "key": "11cc71a3e6f0bf3e8a8b5d713098f272"
+    },
+    {
+      "identity": {
+        "type": "scoped",
+        "dataset": "other",
+        "local_id": "V1"
+      },
+      "text": "urn:ddigraph:scoped:other:V1",
+      "key": "1bf6ba730e32cf296d1d10f72c30e328"
+    },
+    {
+      "identity": {
+        "type": "scoped",
+        "dataset": "demo",
+        "local_id": "vg.1"
+      },
+      "text": "urn:ddigraph:scoped:demo:vg.1",
+      "key": "0d78f898ef1dde84f3d0f60669270a27"
+    },
+    {
+      "identity": {
+        "type": "scoped",
+        "dataset": "demo:x",
+        "local_id": "y"
+      },
+      "text": "urn:ddigraph:scoped:demo%3Ax:y",
+      "key": "7b791aa356e7e49226a3f4860057a039"
+    },
+    {
+      "identity": {
+        "type": "scoped",
+        "dataset": "demo",
+        "local_id": "x:y"
+      },
+      "text": "urn:ddigraph:scoped:demo:x%3Ay",
+      "key": "0618e496eda31020a217c95068fa4714"
+    },
+    {
+      "identity": {
+        "type": "scoped",
+        "dataset": "Labour Force Survey",
+        "local_id": "Âge_moyen"
+      },
+      "text": "urn:ddigraph:scoped:Labour%20Force%20Survey:%C3%82ge_moyen",
+      "key": "30c421b71c24cb1e64510889f6444cb2"
+    },
+    {
+      "identity": {
+        "type": "scoped",
+        "dataset": "demo",
+        "local_id": "cs-001"
+      },
+      "text": "urn:ddigraph:scoped:demo:cs-001",
+      "key": "e01f8f2bbca05bef1a3834cd3cf3902b"
+    },
+    {
+      "identity": {
+        "type": "scoped",
+        "dataset": "demo",
+        "local_id": "id with spaces & <markup>"
+      },
+      "text": "urn:ddigraph:scoped:demo:id%20with%20spaces%20%26%20%3Cmarkup%3E",
+      "key": "14fe1725e34bb21518fca00bf3886811"
+    },
+    {
+      "identity": {
+        "type": "scoped",
+        "dataset": "demo",
+        "local_id": "50%"
+      },
+      "text": "urn:ddigraph:scoped:demo:50%25",
+      "key": "7d285c477bae5448c40c6fc03a18bc07"
+    },
+    {
+      "identity": {
+        "type": "scoped",
+        "dataset": "données",
+        "local_id": "中文"
+      },
+      "text": "urn:ddigraph:scoped:donn%C3%A9es:%E4%B8%AD%E6%96%87",
+      "key": "fde2f7e33bc32fb9eec7e8fc6c74d123"
+    },
+    {
+      "identity": {
+        "type": "scoped",
+        "dataset": "demo",
+        "local_id": "·"
+      },
+      "text": "urn:ddigraph:scoped:demo:%C2%B7",
+      "key": "78a3df3a73545bb52cbf102e2dc50f0b"
+    },
+    {
+      "identity": {
+        "type": "scoped",
+        "dataset": "demo",
+        "local_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxéééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%                                                                "
+      },
+      "text": "urn:ddigraph:scoped:demo:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20",
+      "key": "a9e2f60ae80ed07567fd3f0236218901"
+    },
+    {
+      "identity": {
+        "type": "scoped",
+        "dataset": "~",
+        "local_id": "-"
+      },
+      "text": "urn:ddigraph:scoped:~:-",
+      "key": "971ae792cdea50234b0959757c359de8"
+    },
+    {
+      "identity": {
+        "type": "derived",
+        "parent_key": "c90aa536f426a45bc6f3c0eca5d86826",
+        "role": "universe",
+        "content_hash": "6e1c846a647c146907515ed6b27a3088",
+        "ordinal": 0
+      },
+      "text": "urn:ddigraph:derived:c90aa536f426a45bc6f3c0eca5d86826:universe:6e1c846a647c146907515ed6b27a3088:0",
+      "key": "c5f9f47e21cfda7e3264940ff471f96c"
+    },
+    {
+      "identity": {
+        "type": "derived",
+        "parent_key": "c90aa536f426a45bc6f3c0eca5d86826",
+        "role": "universe",
+        "content_hash": "6e1c846a647c146907515ed6b27a3088",
+        "ordinal": 1
+      },
+      "text": "urn:ddigraph:derived:c90aa536f426a45bc6f3c0eca5d86826:universe:6e1c846a647c146907515ed6b27a3088:1",
+      "key": "2e2732e61622d3d967409b583e0785d6"
+    },
+    {
+      "identity": {
+        "type": "derived",
+        "parent_key": "c90aa536f426a45bc6f3c0eca5d86826",
+        "role": "universe",
+        "content_hash": "7dc1171086873e5a90c1f1fcc2f760ec",
+        "ordinal": 0
+      },
+      "text": "urn:ddigraph:derived:c90aa536f426a45bc6f3c0eca5d86826:universe:7dc1171086873e5a90c1f1fcc2f760ec:0",
+      "key": "39085ab5c9113410c1c268ab8e07dfe1"
+    },
+    {
+      "identity": {
+        "type": "derived",
+        "parent_key": "c90aa536f426a45bc6f3c0eca5d86826",
+        "role": "category",
+        "content_hash": "d72484b1b529d39b75f4da53e5262d11",
+        "ordinal": 0
+      },
+      "text": "urn:ddigraph:derived:c90aa536f426a45bc6f3c0eca5d86826:category:d72484b1b529d39b75f4da53e5262d11:0",
+      "key": "c0b4aee681daf031adf5cfc94bf9ecf7"
+    },
+    {
+      "identity": {
+        "type": "derived",
+        "parent_key": "c90aa536f426a45bc6f3c0eca5d86826",
+        "role": "category",
+        "content_hash": "547fa7f1ce1e6f281368eb7919268897",
+        "ordinal": 0
+      },
+      "text": "urn:ddigraph:derived:c90aa536f426a45bc6f3c0eca5d86826:category:547fa7f1ce1e6f281368eb7919268897:0",
+      "key": "1f54b3c88621103ce78a2d61913ed08c"
+    },
+    {
+      "identity": {
+        "type": "derived",
+        "parent_key": "c90aa536f426a45bc6f3c0eca5d86826",
+        "role": "question",
+        "content_hash": "bbe6a9f5a0146a1f4d0381e9b0ed1ac2",
+        "ordinal": 0
+      },
+      "text": "urn:ddigraph:derived:c90aa536f426a45bc6f3c0eca5d86826:question:bbe6a9f5a0146a1f4d0381e9b0ed1ac2:0",
+      "key": "c463fa3533b52cae5ff5c3a55db68828"
+    },
+    {
+      "identity": {
+        "type": "derived",
+        "parent_key": "c90aa536f426a45bc6f3c0eca5d86826",
+        "role": "role:with:colons",
+        "content_hash": "hash%",
+        "ordinal": 2
+      },
+      "text": "urn:ddigraph:derived:c90aa536f426a45bc6f3c0eca5d86826:role%3Awith%3Acolons:hash%25:2",
+      "key": "d9d68bd97bf16c285dc495ed67c52b9d"
+    },
+    {
+      "identity": {
+        "type": "derived",
+        "parent_key": "c90aa536f426a45bc6f3c0eca5d86826",
+        "role": "rôle",
+        "content_hash": "h",
+        "ordinal": 10
+      },
+      "text": "urn:ddigraph:derived:c90aa536f426a45bc6f3c0eca5d86826:r%C3%B4le:h:10",
+      "key": "2930290a1bb6d5b46a75dd3d431931a1"
+    },
+    {
+      "identity": {
+        "type": "derived",
+        "parent_key": "c90aa536f426a45bc6f3c0eca5d86826",
+        "role": "r",
+        "content_hash": "h",
+        "ordinal": 4294967296
+      },
+      "text": "urn:ddigraph:derived:c90aa536f426a45bc6f3c0eca5d86826:r:h:4294967296",
+      "key": "2b8dfe0f00958e6bd769c0ff1b0d8063"
+    },
+    {
+      "identity": {
+        "type": "derived",
+        "parent_key": "c90aa536f426a45bc6f3c0eca5d86826",
+        "role": "r",
+        "content_hash": "h",
+        "ordinal": 18446744073709551615
+      },
+      "text": "urn:ddigraph:derived:c90aa536f426a45bc6f3c0eca5d86826:r:h:18446744073709551615",
+      "key": "134494102943a60729f0bd1267e51dcb"
+    },
+    {
+      "identity": {
+        "type": "derived",
+        "parent_key": "not-a-key",
+        "role": "universe",
+        "content_hash": "h",
+        "ordinal": 0
+      },
+      "text": "urn:ddigraph:derived:not-a-key:universe:h:0",
+      "key": "b66cf3c2d56b4dc26a4fa7c6469d59d3"
+    },
+    {
+      "identity": {
+        "type": "derived",
+        "parent_key": "c90aa536f426a45bc6f3c0eca5d86826",
+        "role": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxéééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%                                                                ",
+        "content_hash": "h",
+        "ordinal": 0
+      },
+      "text": "urn:ddigraph:derived:c90aa536f426a45bc6f3c0eca5d86826:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%3A%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%25%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20:h:0",
+      "key": "a2d731e7bbfee476dd73ece40df6e6f8"
+    },
+    {
+      "identity": {
+        "type": "derived",
+        "parent_key": "37e966c55e0fa62c6ede3cb3b783f27f",
+        "role": "catgry",
+        "content_hash": "b52f9f387895ffbd1df3cf057d16c3be",
+        "ordinal": 3
+      },
+      "text": "urn:ddigraph:derived:37e966c55e0fa62c6ede3cb3b783f27f:catgry:b52f9f387895ffbd1df3cf057d16c3be:3",
+      "key": "8ad93c697d0abdc031bb3f57f681d6bd"
+    }
+  ],
+  "content_hash": {
+    "encoding": "MessagePack of one map, as msgspec.msgpack.encode(map, order='sorted') writes it. Properties whose value is null or an empty list are dropped. Map keys are sorted by code point (UTF-8 byte order). A language-tagged Text is the map {'lang': lang or nil, 'value': value}. Lists keep their order. Integers take their smallest MessagePack form; floats are float64. The hash is BLAKE3 of those bytes, 128-bit output, as 32 lowercase hex.",
+    "properties_json": "In 'properties' below, a JSON object value stands for a Text: {'value': ..., 'lang': ...}. 'msgpack' is the canonical encoding, in hex.",
+    "vectors": [
+      {
+        "properties": {},
+        "msgpack": "80",
+        "content_hash": "bbe6a9f5a0146a1f4d0381e9b0ed1ac2"
+      },
+      {
+        "properties": {
+          "label": "Adults"
+        },
+        "msgpack": "81a56c6162656ca64164756c7473",
+        "content_hash": "6e1c846a647c146907515ed6b27a3088"
+      },
+      {
+        "properties": {
+          "b": 1,
+          "a": 2
+        },
+        "msgpack": "82a16102a16201",
+        "content_hash": "482f87cd1398bb85be885265f4c9ef30"
+      },
+      {
+        "properties": {
+          "a": 2,
+          "b": 1
+        },
+        "msgpack": "82a16102a16201",
+        "content_hash": "482f87cd1398bb85be885265f4c9ef30"
+      },
+      {
+        "properties": {
+          "label": "Adults",
+          "missing": null,
+          "empty": []
+        },
+        "msgpack": "81a56c6162656ca64164756c7473",
+        "content_hash": "6e1c846a647c146907515ed6b27a3088"
+      },
+      {
+        "properties": {
+          "label": {
+            "value": "Yes",
+            "lang": "en"
+          }
+        },
+        "msgpack": "81a56c6162656c82a46c616e67a2656ea576616c7565a3596573",
+        "content_hash": "2b227f2642d21339b12aeb6f50d0d9a4"
+      },
+      {
+        "properties": {
+          "label": {
+            "value": "Yes",
+            "lang": null
+          }
+        },
+        "msgpack": "81a56c6162656c82a46c616e67c0a576616c7565a3596573",
+        "content_hash": "b68777bd5b477a53d5ac0d29daa336d0"
+      },
+      {
+        "properties": {
+          "label": "Yes"
+        },
+        "msgpack": "81a56c6162656ca3596573",
+        "content_hash": "8f39f8ec7662a51f8ff4845e15296861"
+      },
+      {
+        "properties": {
+          "codes": [
+            "2",
+            "1"
+          ]
+        },
+        "msgpack": "81a5636f64657392a132a131",
+        "content_hash": "901ae8c1f0ebe6c9d71a9651e0edac87"
+      },
+      {
+        "properties": {
+          "codes": [
+            "1",
+            "2"
+          ]
+        },
+        "msgpack": "81a5636f64657392a131a132",
+        "content_hash": "0f3a60858a4cd80b29c730ec7fee1c1c"
+      },
+      {
+        "properties": {
+          "labels": [
+            {
+              "value": "Yes",
+              "lang": "en"
+            },
+            {
+              "value": "Oui",
+              "lang": "fr"
+            }
+          ]
+        },
+        "msgpack": "81a66c6162656c739282a46c616e67a2656ea576616c7565a359657382a46c616e67a26672a576616c7565a34f7569",
+        "content_hash": "80bf62a722c4fe4fb9041aef333656e2"
+      },
+      {
+        "properties": {
+          "n": 1,
+          "x": 1.5,
+          "flag": true,
+          "neg": -7,
+          "big": 1099511627776
+        },
+        "msgpack": "85a3626967cf0000010000000000a4666c6167c3a16e01a36e6567f9a178cb3ff8000000000000",
+        "content_hash": "c73ede6161c0a3f643daae7a2f5f636b"
+      },
+      {
+        "properties": {
+          "é": "accent",
+          "z": "last ascii",
+          "Z": "upper",
+          "😀": "astral"
+        },
+        "msgpack": "84a15aa57570706572a17aaa6c617374206173636969a2c3a9a6616363656e74a4f09f9880a661737472616c",
+        "content_hash": "dae9b199a447a8a1b7490ef589ab9033"
+      }
+    ]
+  },
+  "version_order": {
+    "rule": "As ddigraph.urn.version_key sorts. A version splits on '.' and '-'; '_' is not a separator. A part of ASCII digits is a number and compares by value, however long, ignoring leading zeros. Any other part is text and compares by code point, which is UTF-8 byte order. At one position a number sorts before text, and a version whose parts start another's sorts first. 'groups' lists versions lowest first: versions in one group sort as equal, and below every version in a later group.",
+    "groups": [
+      [
+        "0",
+        "00"
+      ],
+      [
+        "0.1"
+      ],
+      [
+        "1",
+        "01"
+      ],
+      [
+        "1.0",
+        "1-0",
+        "1.00"
+      ],
+      [
+        "1.0.0"
+      ],
+      [
+        "1.0.1"
+      ],
+      [
+        "1.0-beta"
+      ],
+      [
+        "1.7",
+        "1.007",
+        "1.0000000000000000000000000000000000000000000007"
+      ],
+      [
+        "1.9",
+        "1-9"
+      ],
+      [
+        "1.9.0"
+      ],
+      [
+        "1.10"
+      ],
+      [
+        "1.10.0"
+      ],
+      [
+        "1.99999999999999999999999999999999999999999"
+      ],
+      [
+        "1.100000000000000000000000000000000000000000"
+      ],
+      [
+        "1."
+      ],
+      [
+        "1.B"
+      ],
+      [
+        "1._"
+      ],
+      [
+        "1.a"
+      ],
+      [
+        "1.b"
+      ],
+      [
+        "1.é"
+      ],
+      [
+        "1.١"
+      ],
+      [
+        "1.😀"
+      ],
+      [
+        "2"
+      ],
+      [
+        "10"
+      ],
+      [
+        ""
+      ],
+      [
+        "1_10"
+      ],
+      [
+        "1_9"
+      ],
+      [
+        "a"
+      ]
+    ]
+  }
+}

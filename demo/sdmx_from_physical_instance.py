@@ -14,7 +14,7 @@ Outputs (written next to this script):
     LFS_provenance.ttl   — PROV-O provenance graph
 
 Requirements:
-    pip install "sdmx1>=2.26"   # rdflib and lxml are already in project deps
+    pip install "ddigraph[sdmx,rdf]"   # sdmx1, and rdflib from the rdf extra
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ try:
     from rdflib import Graph, Literal, Namespace, URIRef
     from rdflib.namespace import PROV, RDF, RDFS, XSD
 except ImportError:
-    print("Error: rdflib required. Run: pip install rdflib")
+    print('Error: rdflib required. Run: pip install "ddigraph[rdf]"')
     sys.exit(1)
 
 try:
@@ -355,7 +355,7 @@ def parse_ireland_survey(
 # ── SDMX 3.0 DSD builder ─────────────────────────────────────────────────────
 
 
-def build_sdmx_xml(
+def build_sdmx_xml(  # noqa: C901 - known debt, see the quality page
     unique_vars: dict[str, VariableInfo],
     combined_cls: dict[str, CodeListInfo],
     cl_sdmx_ids: dict[str, str],
@@ -795,8 +795,8 @@ def print_search_examples(unique_vars: dict[str, VariableInfo]) -> None:
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 
-def main() -> None:
-    demo_dir = Path(__file__).parent
+def main() -> None:  # noqa: C901 - known debt, see the quality page
+    demo_dir = Path(__file__).resolve().parent
     lfs_path = demo_dir / "LFS.xml"
     survey_path = demo_dir / "Ireland_LabourSurvey.xml"
     dsd_path = demo_dir / "LFS_DSD.xml"
@@ -896,7 +896,7 @@ def main() -> None:
             f"DSD '{dsd_obj.id}' parsed successfully ✓" if dsd_obj else "StructureMessage loaded"
         )
         print(f"    sdmx1   : {label}")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - the read-back is reported, not required
         print(f"    sdmx1   : {str(exc)[:120]}")
 
     # ── Phase 5: PROV-O provenance ────────────────────────────────────────────

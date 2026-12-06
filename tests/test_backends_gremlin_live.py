@@ -45,31 +45,28 @@ def g() -> Iterator[Any]:
 @pytest.mark.parametrize("fixture", ["codebook_sample", "fragment_instance", "cdi_sample"])
 def test_a_fixture_loads_completely_and_idempotently(g: Any, fixture: str) -> None:
     from ddigraph.backends.gremlin import write_gremlin
-    from ddigraph.graph.view import iter_graph, node_key
+    from ddigraph.graph.view import iter_graph
 
     path = FIXTURES / f"{fixture}.xml"
-    nodes = {(n.label, node_key(n)) for c in iter_graph(path) for n in c.nodes}
-    edges = {
-        (r.start.label, node_key(r.start), r.type, r.end.label, node_key(r.end))
-        for c in iter_graph(path)
-        for r in c.relationships
-    }
+    nodes = [n for c in iter_graph(path) for n in c.nodes]
+    edges = [r for c in iter_graph(path) for r in c.relationships]
+    members = len(nodes) - 1  # an IN_DATASET edge from every node but the Dataset node
 
     first = write_gremlin(g, path, batch_size=7)
     assert first.skipped == 0
     assert g.V().count().next() == len(nodes)
-    assert g.E().count().next() == len(edges)
+    assert g.E().count().next() == len(edges) + members
 
     write_gremlin(g, path, batch_size=7)
     assert g.V().count().next() == len(nodes), "reloading must not duplicate vertices"
-    assert g.E().count().next() == len(edges), "reloading must not duplicate edges"
+    assert g.E().count().next() == len(edges) + members, "reloading must not duplicate edges"
 
 
 def test_edges_join_the_right_vertices(g: Any) -> None:
     from gremlin_python.process.graph_traversal import __
 
     from ddigraph.backends.gremlin import KEY_PROPERTY, write_gremlin
-    from ddigraph.graph.view import iter_graph, node_key
+    from ddigraph.graph.view import iter_graph
 
     path = FIXTURES / "fragment_instance.xml"
     write_gremlin(g, path)
@@ -78,10 +75,10 @@ def test_edges_join_the_right_vertices(g: Any) -> None:
         for rel in chunk.relationships:
             found = (
                 g.V()
-                .has(rel.start.label, KEY_PROPERTY, node_key(rel.start))
+                .has(KEY_PROPERTY, rel.start)
                 .out_e(rel.type)
                 .in_v()
-                .has(rel.end.label, KEY_PROPERTY, node_key(rel.end))
+                .has(KEY_PROPERTY, rel.end)
                 .count()
                 .next()
             )

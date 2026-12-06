@@ -1,69 +1,56 @@
-"""Tests for the XSD-driven DDI-L lifecycle schema generator output.
+"""The DDI-L frontend's tables against the XSD-derived ``_generated/lifecycle.py`` and the spec.
 
-Verifies that ``src/ddigraph/schema/_generated/lifecycle.py`` (produced by
-``scripts/generate_schema_definitions.py``) is a structural superset of
-the hand-written DDI-L literals currently consumed by the runtime. This
-bridge lets a later commit collapse ``fragment_loader.py`` and
-``DDIFragmentParser`` onto the generated tables without losing coverage
-of any tag the runtime relies on.
+``ddigraph.ir.lifecycle`` names a relationship type for some ``*Reference``
+elements, and says where some labels keep their name; every other reference
+and label follows a rule. These tests check that each entry names something
+the bundled XSDs declare and the spec has, so no table entry goes stale.
 """
 
 from __future__ import annotations
 
+from ddigraph.ir import lifecycle
 from ddigraph.schema._generated.lifecycle import (
     FRAGMENT_GENERATED_ENTITIES,
     FRAGMENT_GENERATED_REFERENCES,
 )
-from ddigraph.schema.definitions import DDISchema
+from ddigraph.schema._generated.model import LABELS, RELATIONSHIPS
 
-# Runtime labels and reference keys that diverge from the XSDs. These
-# are the items the override file (``schema_overrides.toml``) will
-# carry once Step B lands. Each entry needs a short justification:
-#
-# * ``Collection``: declared in ``archive.xsd`` but its ``CollectionType``
-#   does not extend Maintainable / Versionable / Identifiable. The runtime
-#   treats it as an honorary identifiable.
-# * ``DevelopmentActivity``: declared as ``abstract="true"`` in the XSD
-#   (a substitution-group head); the runtime persists it anyway.
-# * ``ExternalURLReference``: synthetic edge the runtime emits for typed
-#   external references that have no dedicated XSD element.
-_RUNTIME_ONLY_IDENTIFIABLES: frozenset[str] = frozenset({"Collection", "DevelopmentActivity"})
-_RUNTIME_ONLY_REFERENCES: frozenset[str] = frozenset({"ExternalURLReference"})
+_XSD_REFERENCES = {ref.tag for ref in FRAGMENT_GENERATED_REFERENCES}
+_LIFECYCLE_TYPES = {rel.type for rel in RELATIONSHIPS if rel.start == ("lifecycle",)}
+
+# Spec labels that are no concrete XSD identifiable. ``Collection``'s type
+# extends none of the three base types, ``DevelopmentActivity`` is an
+# abstract substitution-group head, and ``Identifiable`` labels a stub whose
+# TypeOfObject the spec has no label for.
+_NOT_IN_THE_XSD = frozenset({"Collection", "DevelopmentActivity", "Identifiable"})
 
 
-def test_every_runtime_fragment_label_has_an_xsd_identifiable() -> None:
-    """Every ``FragmentNode.label`` must map to a concrete XSD identifiable.
-
-    Runtime labels are the bare element name (e.g. ``"Concept"``,
-    ``"Variable"``, ``"StudyUnit"``) and must each appear in the
-    XSD-derived list, except for the small documented allow-list of
-    runtime-only identifiables.
-    """
+def test_every_spec_label_is_an_xsd_identifiable() -> None:
     generated = {entity.name for entity in FRAGMENT_GENERATED_ENTITIES}
-    missing = sorted(
-        node.label
-        for node in DDISchema.FRAGMENT_NODES
-        if node.label not in generated and node.label not in _RUNTIME_ONLY_IDENTIFIABLES
-    )
-    assert not missing, (
-        f"runtime FRAGMENT_NODES labels missing from generated XSD entities: {missing}"
-    )
+    assert set(LABELS["lifecycle"]) - generated == _NOT_IN_THE_XSD
 
 
-def test_every_runtime_reference_type_exists_in_generated() -> None:
-    """Every key in ``FRAGMENT_RELATIONSHIP_TYPES`` must be an XSD reference element.
+def test_every_reference_of_the_xsds_has_a_type_the_spec_has() -> None:
+    """All but TOPLEVEL, which no fragment holds.
 
-    Exception: a small allow-list of runtime-only references documented
-    in ``_RUNTIME_ONLY_REFERENCES`` is carried via overrides.
+    A ``TopLevelReference`` is a FragmentInstance child: the frontend reads it
+    as the Dataset's ``HAS_ENTRY_POINT``.
     """
-    generated = {ref.tag for ref in FRAGMENT_GENERATED_REFERENCES}
-    runtime_keys = set(DDISchema.FRAGMENT_RELATIONSHIP_TYPES)
-    missing = sorted(
-        tag for tag in runtime_keys if tag not in generated and tag not in _RUNTIME_ONLY_REFERENCES
-    )
-    assert not missing, (
-        f"runtime FRAGMENT_RELATIONSHIP_TYPES keys missing from generated XSD references: {missing}"
-    )
+    assert set(lifecycle.REFERENCE_TYPES) == _XSD_REFERENCES | {"ExternalURLReference"}
+    assert set(lifecycle.REFERENCE_TYPES.values()) - _LIFECYCLE_TYPES == {"TOPLEVEL"}
+
+
+def test_a_reference_is_named_by_its_tag_unless_the_table_names_it() -> None:
+    assert set(lifecycle._REFERENCE_NAMES) - _XSD_REFERENCES == {"ExternalURLReference"}
+    assert lifecycle.REFERENCE_TYPES["ArchiveReference"] == "ARCHIVE"
+    assert lifecycle.REFERENCE_TYPES["CodeListReference"] == "USES_CODELIST"
+
+
+def test_the_name_tables_name_spec_labels() -> None:
+    labels = set(LABELS["lifecycle"])
+    assert lifecycle._CONSTRUCT_NAMED <= labels
+    assert lifecycle._NAME_ONLY <= labels
+    assert not lifecycle._CONSTRUCT_NAMED & lifecycle._NAME_ONLY
 
 
 def test_identifiable_kind_classification_is_consistent() -> None:
@@ -76,21 +63,3 @@ def test_identifiable_kind_classification_is_consistent() -> None:
             duplicates.append(f"{entity.name}: {previous} vs {entity.kind}")
         seen[entity.name] = entity.kind
     assert not duplicates, f"identifiable kind disagreement: {duplicates}"
-
-
-def test_runtime_reference_coverage_is_complete() -> None:
-    """The runtime relationship map covers every XSD-declared ``*Reference``.
-
-    Plan step D wired ``FRAGMENT_RELATIONSHIP_TYPES`` through
-    ``fragment_relationships()`` in ``schema/_overrides/_loader.py``.
-    Every XSD-declared ``*Reference`` element now produces a runtime
-    rel_type; the previous 64/282 gap is closed.
-
-    The runtime dict can be one entry larger than the XSD set thanks to
-    the synthetic ``ExternalURLReference`` runtime edge documented in
-    the override file.
-    """
-    runtime = set(DDISchema.FRAGMENT_RELATIONSHIP_TYPES)
-    generated = {ref.tag for ref in FRAGMENT_GENERATED_REFERENCES}
-    missing = sorted(generated - runtime)
-    assert not missing, f"runtime dropped XSD-declared references: {missing}"

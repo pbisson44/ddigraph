@@ -1,260 +1,183 @@
+---
+description: >-
+  Utiliser les métadonnées DDI avec des modèles de langage : par où
+  commencer dans le cours Apprendre, et des recettes Neo4j testées pour la
+  recherche, la recherche vectorielle et les contrôles de qualité.
+---
+
 # Préparation pour l'IA
 
-Le chargement des métadonnées DDI-L (Data Documentation Initiative Lifecycle) dans Neo4j
-transforme des archives XML statiques en un graphe de connaissances interrogeable : un format
-qui ouvre de puissantes capacités d'IA et d'apprentissage automatique.
+Un modèle de langage sait à quoi ressemblent les enquêtes en général. Il ne
+sait pas ce que *votre* enquête a demandé : cela se trouve dans vos
+métadonnées DDI. Le travail consiste à placer ces faits devant le modèle, et
+un graphe facilite la tâche, car les liens entre questions, listes de codes
+et flux y sont explicites.
 
-## Pourquoi la structure en graphe est importante pour l'IA
+## Commencer par le cours
 
-Les fichiers DDI-L traditionnels sont des documents XML profondément imbriqués. Bien que
-complets, ce format pose des défis pour les systèmes d'IA :
+Deux modules du [programme de formation](../curriculum/index.md) couvrent ce sujet de bout
+en bout. Leurs exercices ne demandent ni base de données ni clé d'API. Chaque
+exemple est exécuté en CI, sauf les deux qui appellent un modèle.
 
-| Format XML | Format graphe |
-| ------------ | -------------- |
-| Analyse séquentielle requise | Traversée directe des relations |
-| Connexions implicites via les ID | Relations typées explicites |
-| Difficile d'interroger les motifs | Correspondance de motifs native |
-| Contexte enfoui dans la hiérarchie | Contexte visible dans la structure |
+- [Module 14 : Ancrer un modèle](../curriculum/module-14-grounding-a-model.md) construit un
+  « dossier d'ancrage » compact et factuel à partir d'un fichier DDI, puis ne
+  récupère que la partie du graphe utile à une question.
+- [Module 15 : Des outils sur le graphe](../curriculum/module-15-tools-over-the-graph.md)
+  donne au modèle un outil à appeler plutôt qu'un mur de contexte, et
+  explique quand chaque approche convient.
 
-Lorsque DDI-L est chargé dans Neo4j, la structure en graphe inhérente des instruments
-d'enquête devient explicite et traversable.
+Les deux leçons s'appuient sur `ddigraph.iter_graph()`, le flux à partir
+duquel s'écrit chaque backend : elles valent donc pour tous les backends. La
+suite de cette page reprend les mêmes idées en Cypher, pour des données
+déjà chargées dans Neo4j.
 
-## Capacités clés pour l'IA
+## Recettes Neo4j
 
-### 1. Génération augmentée par récupération (RAG)
+Elles s'exécutent sur un graphe chargé par `ddigraph load` à partir d'un
+fichier DDI-L. Les valeurs comme `$urn` sont des paramètres de requête ;
+dans Neo4j Browser, définissez-les avec `:param urn => 'urn:ddi:...'`. La
+propriété `urn` d'un nœud DDI-L contient son URN DDI. `ddigraph bootstrap`
+l'indexe sur le label `DDINode`, que porte chaque nœud : les recettes
+cherchent donc `:QuestionItem:DDINode` pour utiliser cet index.
 
-Neo4j permet la recherche sémantique sur les métadonnées d'enquête pour les pipelines RAG :
+### Retrouver une question et ses réponses
+
+Première étape habituelle de la recherche : trouver des questions par leur
+texte et ramener leurs options de réponse, pour que le modèle les cite au
+lieu de les deviner. Un code qui a un ID propre est un nœud entre la liste
+de codes et sa catégorie, et `[:CONTAINS*0..1]` couvre ce cas comme l'autre
+([modèle des relations](../user-guide/relationships.md)).
 
 ```cypher
-// Find questions related to a concept
-MATCH (q:QuestionItem)-[:USES_CODELIST]->(cl:CodeList)
-WHERE q.question_text CONTAINS 'employment'
-RETURN q.name, q.question_text, cl.name
+MATCH (q:QuestionItem)
+WHERE toLower(q.question_text) CONTAINS toLower($search_term)
+OPTIONAL MATCH (q)-[:USES_CODELIST]->(:CodeList)
+               -[:CONTAINS*0..1]->()-[:HAS_CATEGORY]->(cat:Category)
+RETURN q.name, q.question_text, collect(cat.label) AS answer_options
 ```
 
-Cela permet aux LLM de fonder leurs réponses sur la structure réelle de l'enquête plutôt que
-d'halluciner le contenu des questions ou les options de réponse.
+### La place d'une question dans le flux
 
-### 2. Réponses aux questions contextuelles
-
-La structure en graphe préserve le contexte du flux de l'enquête que les représentations
-plates perdent :
+La séquence qui contient une question indique au modèle ce qui la précède
+et ce qui la suit. Chaque relation `HAS_CONSTRUCT` a un `ordinal` : la liste
+vient donc dans l'ordre du questionnaire.
 
 ```cypher
-// Get full context for a question: what comes before, after, and why
-MATCH path = (prev)-[:HAS_CONSTRUCT]->(seq:Sequence)-[:HAS_CONSTRUCT]->(qc:QuestionConstruct)
-WHERE qc.fragment_id = $question_id
-MATCH (qc)-[:ASKS_QUESTION]->(q:QuestionItem)
-OPTIONAL MATCH (q)-[:USES_CODELIST]->(cl:CodeList)-[:HAS_CATEGORY]->(cat:Category)
-RETURN path, q, collect(cat.category_label) AS response_options
+MATCH (seq:Sequence)-[:HAS_CONSTRUCT]->(qc:QuestionConstruct)
+      -[:REFERENCES_QUESTION]->(q:QuestionItem:DDINode {urn: $urn})
+MATCH (seq)-[h:HAS_CONSTRUCT]->(sibling)
+WITH seq, sibling ORDER BY h.ordinal
+RETURN seq.urn AS section, collect(sibling.urn) AS constructs_in_section
 ```
 
-Un assistant IA peut désormais expliquer non seulement ce que demande une question, mais aussi
-sa position dans le flux de l'instrument et les réponses disponibles.
+### Comparer les deux branches d'une condition
 
-### 3. Compréhension des instruments d'enquête
-
-Les LLM peuvent raisonner sur la logique de l'enquête grâce aux requêtes sur le graphe :
+`COUNT { }` compte les occurrences d'un motif. (L'ancienne forme
+`size((a)-->())` a été retirée dans Neo4j 5.)
 
 ```cypher
-// Analyze conditional branching
-MATCH (ite:IfThenElse)-[:THEN]->(then_seq:Sequence)
-MATCH (ite)-[:ELSE]->(else_seq:Sequence)
+MATCH (ite:IfThenElse)-[:THEN]->(then_branch)
+OPTIONAL MATCH (ite)-[:ELSE]->(else_branch)
 RETURN ite.condition,
-       size((then_seq)-[:HAS_CONSTRUCT]->()) AS then_path_length,
-       size((else_seq)-[:HAS_CONSTRUCT]->()) AS else_path_length
+       COUNT { (then_branch)-[:HAS_CONSTRUCT]->() } AS then_length,
+       COUNT { (else_branch)-[:HAS_CONSTRUCT]->() } AS else_length
 ```
 
-Cela permet à l'IA de comprendre les motifs de saut, la logique de filtre et le routage des
-répondants.
+### Un voisinage comme contexte
 
-### 4. Plongements de graphes de connaissances
-
-La structure en graphe permet la génération de plongements (embeddings) pour :
-
-- **Similarité des questions** : Trouver des questions sémantiquement liées entre les enquêtes
-- **Comparaison d'instruments** : Identifier les différences structurelles entre les versions
-  d'enquête
-- **Regroupement de concepts** : Grouper les questions par concepts sous-jacents
-
-```python
-# Example: Generate embeddings from graph structure
-from neo4j import GraphDatabase
-from sentence_transformers import SentenceTransformer
-
-model = SentenceTransformer("all-MiniLM-L6-v2")
-
-with driver.session() as session:
-    questions = session.run("""
-        MATCH (q:QuestionItem)
-        RETURN q.fragment_id AS id, q.question_text AS text
-    """)
-    for q in questions:
-        embedding = model.encode(q["text"])
-        session.run(
-            """
-            MATCH (q:QuestionItem {fragment_id: $id})
-            SET q.embedding = $embedding
-        """,
-            id=q["id"],
-            embedding=embedding.tolist(),
-        )
-```
-
-### 5. Flux de travail agentiques
-
-Les agents IA peuvent naviguer dans le graphe de l'enquête pour accomplir des tâches
-complexes :
-
-- **Documentation d'enquête** : Générer des descriptions lisibles du flux de l'instrument
-- **Assurance qualité** : Identifier les questions orphelines ou les branches inaccessibles
-- **Aide à la traduction** : Trouver tous les éléments textuels nécessitant une localisation
-- **Harmonisation** : Mettre en correspondance les questions entre les enquêtes avec des
-  concepts communs
-
-## Motifs d'IA natifs au graphe
-
-### Recherche vectorielle + graphe
-
-Combiner la similarité sémantique avec des contraintes structurelles :
+Sérialisez ce sous-graphe dans l'invite pour donner au modèle la structure
+autour d'une question. Les relations `IN_DATASET` disent seulement de quel
+fichier vient un nœud : le motif les laisse donc de côté.
 
 ```cypher
-// Find similar questions within the same survey section
-MATCH (target:QuestionItem {fragment_id: $id})
-MATCH (target)<-[:ASKS_QUESTION]-(qc:QuestionConstruct)<-[:HAS_CONSTRUCT]-(seq:Sequence)
-MATCH (seq)-[:HAS_CONSTRUCT]->(other_qc:QuestionConstruct)-[:ASKS_QUESTION]->(similar:QuestionItem)
+MATCH path = (q:QuestionItem:DDINode {urn: $urn})-[*1..2]-()
+WHERE NONE(r IN relationships(path) WHERE type(r) = 'IN_DATASET')
+RETURN path
+LIMIT 50
+```
+
+### Contrôles de qualité
+
+Questions dont la réponse est un code mais qui ne nomment aucune liste de
+codes. Un nœud provisoire (`:Unresolved`) représente une question que le
+fichier ne fait que citer : les nœuds provisoires sont donc exclus.
+
+```cypher
+MATCH (q:QuestionItem)
+WHERE q.response_type = 'code' AND NOT q:Unresolved
+  AND NOT (q)-[:USES_CODELIST]->()
+RETURN q.name, q.question_text
+```
+
+Séquences et construits de question qu'aucun chemin n'atteint. Un nœud
+Dataset pointe vers les points de départ du fichier par `HAS_ENTRY_POINT` :
+ceux-là sont donc exclus. Un schéma de construits de contrôle liste aussi
+ses construits par `HAS_CONSTRUCT` : ses relations ne comptent donc pas. Les
+parenthèses comptent : `AND` est prioritaire sur `OR`.
+
+```cypher
+MATCH (c)
+WHERE (c:Sequence OR c:QuestionConstruct)
+  AND NOT EXISTS {
+    MATCH (parent)-[:HAS_CONSTRUCT|THEN|ELSE|ELSE_IF|WHILE|UNTIL]->(c)
+    WHERE NOT parent:ControlConstructScheme
+  }
+  AND NOT (:Dataset)-[:HAS_ENTRY_POINT]->(c)
+RETURN CASE WHEN c:Sequence THEN 'Sequence' ELSE 'QuestionConstruct' END AS type,
+       c.urn AS unreachable
+```
+
+## Recherche vectorielle dans Neo4j
+
+ddigraph ne calcule pas de plongements. Calculez-les avec le modèle de votre
+choix et stockez-les sur les nœuds dans une propriété de type liste, par
+exemple `q.embedding`. Un simple rechargement les conserve : il ne fixe que
+les propriétés qui appartiennent à ddigraph. Deux cas diffèrent :
+
+- Un chargement avec `--replace`, ou un `load --store` qui réécrit tout le
+  jeu de données, supprime d'abord les nœuds du jeu. Recalculez les
+  plongements ensuite.
+- `ddigraph bootstrap --drop-legacy` supprime tout index dont le nom ne
+  commence pas par `ddigraph_`, celui-ci compris. Recréez l'index ensuite.
+
+Créez ensuite un index vectoriel ; il faut Neo4j 5.13 ou plus récent :
+
+```cypher
+CREATE VECTOR INDEX question_embeddings IF NOT EXISTS
+FOR (q:QuestionItem) ON q.embedding
+OPTIONS {indexConfig: {
+  `vector.dimensions`: 384,
+  `vector.similarity_function`: 'cosine'
+}}
+```
+
+Interrogez l'index, puis servez-vous du graphe pour ne garder que les
+questions de la même section que celle de départ :
+
+```cypher
+MATCH (target:QuestionItem:DDINode {urn: $urn})
+CALL db.index.vector.queryNodes('question_embeddings', 20, target.embedding)
+YIELD node AS similar, score
 WHERE similar <> target
-RETURN similar.name, similar.question_text,
-       gds.similarity.cosine(target.embedding, similar.embedding) AS similarity
-ORDER BY similarity DESC
+  AND EXISTS {
+    MATCH (target)<-[:REFERENCES_QUESTION]-(:QuestionConstruct)
+          <-[:HAS_CONSTRUCT]-(seq:Sequence)
+          -[:HAS_CONSTRUCT]->(:QuestionConstruct)-[:REFERENCES_QUESTION]->(similar)
+  }
+RETURN similar.name, similar.question_text, score
+ORDER BY score DESC
 LIMIT 5
 ```
 
-### Fenêtres de contexte du graphe
-
-Extraire des sous-graphes comme contexte pour les prompts des LLM :
-
-```cypher
-// Get 2-hop neighborhood for context
-MATCH (q:QuestionItem {fragment_id: $id})
-MATCH path = (q)-[*1..2]-(related)
-RETURN path
-```
-
-Ce sous-graphe riche en contexte peut être sérialisé et inclus dans les prompts, offrant aux
-LLM une conscience structurelle impossible avec la récupération de documents plats.
-
-### Chaînes de raisonnement
-
-Les chemins du graphe permettent un raisonnement en plusieurs étapes :
-
-```cypher
-// Trace how a respondent reaches a specific question
-MATCH path = (entry:EntryPoint)-[:HAS_CONSTRUCT*]->(qc:QuestionConstruct)
-WHERE (qc)-[:ASKS_QUESTION]->(:QuestionItem {fragment_id: $target})
-RETURN [node IN nodes(path) | labels(node)[0]] AS node_types,
-       length(path) AS steps
-```
-
-## Applications pratiques
-
-### Chatbots d'enquête
-
-Construire des interfaces conversationnelles qui comprennent la structure de l'enquête :
-
-```bash
-Utilisateur : "Quelles questions viennent après la section emploi ?"
-Bot : [Interroge le graphe pour les séquences suivant les construits liés à l'emploi]
-      "Après les questions sur l'emploi, les répondants répondent à 5 questions sur
-       la satisfaction au travail, puis sont orientés selon leur statut d'emploi..."
-```
-
-### Documentation automatisée
-
-Générer de la documentation à partir de la structure du graphe :
-
-```python
-def describe_instrument(instrument_id: str) -> str:
-    """Generate natural language description of survey instrument."""
-    with driver.session() as session:
-        structure = session.run(
-            """
-            MATCH (i:Instrument {fragment_id: $id})-[:HAS_CONSTRUCT]->(seq:Sequence)
-            MATCH (seq)-[:HAS_CONSTRUCT]->(c)
-            RETURN seq.name AS section, labels(c)[0] AS type, count(*) AS count
-            ORDER BY section
-        """,
-            id=instrument_id,
-        )
-        # Feed to LLM for natural language generation
-        return llm.generate(structure.data())
-```
-
-### Validation de la qualité
-
-Validation des instruments d'enquête assistée par l'IA :
-
-```cypher
-// Find questions without response options
-MATCH (q:QuestionItem)
-WHERE NOT (q)-[:USES_CODELIST]->()
-RETURN q.name, q.question_text AS potentially_missing_codelist
-
-// Find unreachable constructs
-MATCH (c)
-WHERE c:Sequence OR c:QuestionConstruct
-AND NOT ()-[:HAS_CONSTRUCT|THEN|ELSE]->(c)
-AND NOT c:EntryPoint
-RETURN labels(c)[0] AS type, c.fragment_id AS orphaned
-```
-
-## D'archive à actif IA
-
-La transformation de DDI-L XML vers un graphe Neo4j représente un changement fondamental :
-
-| Perspective d'archive | Perspective prête pour l'IA |
-| -------------------- | --------------------------- |
-| Format de stockage | Représentation des connaissances |
-| Documentation | Structure interrogeable |
-| Catalogue de métadonnées | Substrat de raisonnement |
-| Référence statique | Source de contexte dynamique |
-
-En chargeant DDI-L dans Neo4j, les métadonnées d'enquête deviennent un participant de premier
-plan dans les pipelines d'IA -- non pas simplement des données à récupérer, mais une structure
-sur laquelle raisonner.
-
-## Pour commencer
-
-1. Chargez vos fichiers DDI-L :
-
-   ```bash
-   ddigraph bootstrap
-   ddigraph load instrument.xml
-   ```
-
-2. Ajoutez des plongements pour la recherche sémantique (optionnel) :
-
-   ```cypher
-   // After generating embeddings externally
-   CALL db.index.vector.createNodeIndex(
-     'question_embeddings', 'QuestionItem', 'embedding', 384, 'cosine'
-   )
-   ```
-
-3. Interrogez pour les applications d'IA :
-
-   ```cypher
-   // RAG context retrieval
-   MATCH (q:QuestionItem)
-   WHERE q.question_text CONTAINS $search_term
-   MATCH path = (q)<-[:ASKS_QUESTION]-(:QuestionConstruct)<-[:HAS_CONSTRUCT]-(s:Sequence)
-   RETURN q, s, path
-   ```
+Pour comparer deux nœuds directement, sans index, utilisez la fonction
+intégrée `vector.similarity.cosine(a.embedding, b.embedding)`. Elle demande
+Neo4j 5.18 ou plus récent, et aucun plugin.
 
 ## Pour aller plus loin
 
-- [Neo4j Graph Data Science](https://neo4j.com/docs/graph-data-science/current/)
-- [Spécification DDI Lifecycle](https://ddialliance.org/Specification/DDI-Lifecycle/3.3/)
-- [Intégration LangChain Neo4j](https://python.langchain.com/docs/integrations/graphs/neo4j_cypher)
-- [Architecture](../user-guide/architecture.md) - Conception et composants de ddigraph
-- [Relations](../user-guide/relationships.md) - Schéma du graphe et types de relations
+- [Le programme, modules 14 et 15](../curriculum/module-14-grounding-a-model.md) : la version
+  indépendante du backend de cette page, testée en CI
+- [Index vectoriels Neo4j](https://neo4j.com/docs/cypher-manual/current/indexes/semantic-indexes/vector-indexes/)
+- [DDI Lifecycle 3.3](https://ddialliance.org/Specification/DDI-Lifecycle/3.3/)
+- [Modèle des relations](../user-guide/relationships.md) : tous les types de
+  nœuds et de relations

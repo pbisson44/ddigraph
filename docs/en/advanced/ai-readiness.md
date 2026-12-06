@@ -1,255 +1,180 @@
-# AI Readiness: DDI-L in Neo4j
+---
+description: >-
+  Using DDI metadata with language models: where to start in the Learn
+  course, and tested Neo4j recipes for retrieval, vector search and quality
+  checks.
+---
 
-DDI-L (Data Documentation Initiative Lifecycle) metadata starts as a static XML archive.
-Load it into Neo4j and it becomes a knowledge graph you can query. That shift unlocks
-strong AI and machine learning use cases.
+# AI Readiness
 
-## Why Graph Structure Matters for AI
+A language model knows what surveys usually look like. It does not know
+what *your* survey asked. That lives in your DDI metadata. The job is to
+put those facts in front of the model, and a graph makes that easier,
+because the links between questions, code lists and the flow are explicit.
 
-Traditional DDI-L files are deeply nested XML documents. They are thorough, but the format
-is hard for AI systems to use:
+## Start with the course
 
-| XML Format | Graph Format |
-| ------------ | -------------- |
-| Sequential parsing required | Direct relationship traversal |
-| Implicit connections via IDs | Explicit typed relationships |
-| Difficult to query patterns | Native pattern matching |
-| Context buried in hierarchy | Context visible in structure |
+Two modules of the [training curriculum](../curriculum/index.md) cover this from end to
+end. Their exercises need no database and no API key. Every example runs in
+CI except the two that call a model.
 
-Survey instruments already have a graph shape. Load DDI-L into Neo4j and that shape
-becomes explicit. You can then walk it directly.
+- [Module 14: Ground a model](../curriculum/module-14-grounding-a-model.md) builds a
+  compact, factual "grounding pack" from a DDI file. It then retrieves only
+  the part of the graph a question needs.
+- [Module 15: Tools over the graph](../curriculum/module-15-tools-over-the-graph.md)
+  gives the model a tool to call instead of a wall of context. It also
+  explains when each approach fits.
 
-## Key AI-Ready Capabilities
+Both lessons work on `ddigraph.iter_graph()`, the stream every backend is
+written from, so they apply to any backend. The rest of this page shows the
+same ideas as Cypher, for data you have already loaded into Neo4j.
 
-### 1. Retrieval-Augmented Generation (RAG)
+## Neo4j recipes
 
-Neo4j lets you run meaning-based search over survey metadata for RAG pipelines.
-RAG means the model fetches real data first, then writes its answer from it:
+These run against a graph loaded by `ddigraph load` from a DDI-L file.
+Values such as `$urn` are query parameters; in Neo4j Browser, set them with
+`:param urn => 'urn:ddi:...'`. A DDI-L node's `urn` property holds its DDI
+URN. `ddigraph bootstrap` indexes it on the `DDINode` label, which every node
+has, so the recipes match `:QuestionItem:DDINode` to use that index.
+
+### Retrieve a question with its answers
+
+The usual first step of retrieval: find questions by their text, and bring
+back their answer options, so the model quotes them instead of guessing.
+A code with an ID of its own is a node between the code list and its
+category, and `[:CONTAINS*0..1]` covers that case and the one without
+([relationship model](../user-guide/relationships.md)).
 
 ```cypher
-// Find questions related to a concept
-MATCH (q:QuestionItem)-[:USES_CODELIST]->(cl:CodeList)
-WHERE q.question_text CONTAINS 'employment'
-RETURN q.name, q.question_text, cl.name
+MATCH (q:QuestionItem)
+WHERE toLower(q.question_text) CONTAINS toLower($search_term)
+OPTIONAL MATCH (q)-[:USES_CODELIST]->(:CodeList)
+               -[:CONTAINS*0..1]->()-[:HAS_CATEGORY]->(cat:Category)
+RETURN q.name, q.question_text, collect(cat.label) AS answer_options
 ```
 
-This lets LLMs base answers on the real survey structure. They no longer have to guess at
-question text or response options.
+### Where a question sits in the flow
 
-### 2. Context-Aware Question Answering
-
-A flat file loses survey flow context. The graph keeps it:
+The sequence that holds a question tells the model what comes before and
+after it. Each `HAS_CONSTRUCT` edge has an `ordinal`, so the list comes in
+questionnaire order.
 
 ```cypher
-// Get full context for a question: what comes before, after, and why
-MATCH path = (prev)-[:HAS_CONSTRUCT]->(seq:Sequence)-[:HAS_CONSTRUCT]->(qc:QuestionConstruct)
-WHERE qc.fragment_id = $question_id
-MATCH (qc)-[:ASKS_QUESTION]->(q:QuestionItem)
-OPTIONAL MATCH (q)-[:USES_CODELIST]->(cl:CodeList)-[:HAS_CATEGORY]->(cat:Category)
-RETURN path, q, collect(cat.category_label) AS response_options
+MATCH (seq:Sequence)-[:HAS_CONSTRUCT]->(qc:QuestionConstruct)
+      -[:REFERENCES_QUESTION]->(q:QuestionItem:DDINode {urn: $urn})
+MATCH (seq)-[h:HAS_CONSTRUCT]->(sibling)
+WITH seq, sibling ORDER BY h.ordinal
+RETURN seq.urn AS section, collect(sibling.urn) AS constructs_in_section
 ```
 
-An AI assistant can now do more than say what a question asks. It can also explain where the
-question sits in the flow and what answers are allowed.
+### Compare the two branches of a condition
 
-### 3. Survey Instrument Understanding
-
-LLMs can reason about survey logic by running graph queries:
+`COUNT { }` counts a pattern. (The older `size((a)-->())` form was removed
+in Neo4j 5.)
 
 ```cypher
-// Analyze conditional branching
-MATCH (ite:IfThenElse)-[:THEN]->(then_seq:Sequence)
-MATCH (ite)-[:ELSE]->(else_seq:Sequence)
+MATCH (ite:IfThenElse)-[:THEN]->(then_branch)
+OPTIONAL MATCH (ite)-[:ELSE]->(else_branch)
 RETURN ite.condition,
-       size((then_seq)-[:HAS_CONSTRUCT]->()) AS then_path_length,
-       size((else_seq)-[:HAS_CONSTRUCT]->()) AS else_path_length
+       COUNT { (then_branch)-[:HAS_CONSTRUCT]->() } AS then_length,
+       COUNT { (else_branch)-[:HAS_CONSTRUCT]->() } AS else_length
 ```
 
-This lets AI follow skip patterns, filter logic, and how respondents are routed.
+### A neighbourhood as context
 
-### 4. Knowledge Graph Embeddings
-
-Graph structure helps you build embeddings for:
-
-- **Question similarity**: Find questions with close meaning across surveys
-- **Instrument comparison**: Spot structural differences between survey versions
-- **Concept clustering**: Group questions by the concepts behind them
-
-```python
-# Example: Generate embeddings from graph structure
-from neo4j import GraphDatabase
-from sentence_transformers import SentenceTransformer
-
-model = SentenceTransformer("all-MiniLM-L6-v2")
-
-with driver.session() as session:
-    questions = session.run("""
-        MATCH (q:QuestionItem)
-        RETURN q.fragment_id AS id, q.question_text AS text
-    """)
-    for q in questions:
-        embedding = model.encode(q["text"])
-        session.run(
-            """
-            MATCH (q:QuestionItem {fragment_id: $id})
-            SET q.embedding = $embedding
-        """,
-            id=q["id"],
-            embedding=embedding.tolist(),
-        )
-```
-
-### 5. Agentic Workflows
-
-AI agents can walk the survey graph to do hard tasks:
-
-- **Survey documentation**: Write plain descriptions of instrument flow
-- **Quality assurance**: Find orphaned questions or branches you cannot reach
-- **Translation assistance**: Find every text element that needs localization
-- **Harmonization**: Map questions across surveys to shared concepts
-
-## Graph-Native AI Patterns
-
-### Vector + Graph Search
-
-Mix meaning-based similarity with structural limits:
+Serialize this subgraph into the prompt to give the model the structure
+around one question. The `IN_DATASET` edges only say which file a node came
+from, so the pattern leaves them out.
 
 ```cypher
-// Find similar questions within the same survey section
-MATCH (target:QuestionItem {fragment_id: $id})
-MATCH (target)<-[:ASKS_QUESTION]-(qc:QuestionConstruct)<-[:HAS_CONSTRUCT]-(seq:Sequence)
-MATCH (seq)-[:HAS_CONSTRUCT]->(other_qc:QuestionConstruct)-[:ASKS_QUESTION]->(similar:QuestionItem)
+MATCH path = (q:QuestionItem:DDINode {urn: $urn})-[*1..2]-()
+WHERE NONE(r IN relationships(path) WHERE type(r) = 'IN_DATASET')
+RETURN path
+LIMIT 50
+```
+
+### Quality checks
+
+Questions that take a code as the answer but name no code list. A stub
+(`:Unresolved`) stands for a question the file only refers to, so stubs are
+left out:
+
+```cypher
+MATCH (q:QuestionItem)
+WHERE q.response_type = 'code' AND NOT q:Unresolved
+  AND NOT (q)-[:USES_CODELIST]->()
+RETURN q.name, q.question_text
+```
+
+Sequences and question constructs that nothing reaches. A Dataset node
+points at the file's starting points with `HAS_ENTRY_POINT`, so those are
+left out. A control construct scheme lists its constructs with
+`HAS_CONSTRUCT` too, so its edges do not count. The parentheses matter:
+`AND` binds tighter than `OR`.
+
+```cypher
+MATCH (c)
+WHERE (c:Sequence OR c:QuestionConstruct)
+  AND NOT EXISTS {
+    MATCH (parent)-[:HAS_CONSTRUCT|THEN|ELSE|ELSE_IF|WHILE|UNTIL]->(c)
+    WHERE NOT parent:ControlConstructScheme
+  }
+  AND NOT (:Dataset)-[:HAS_ENTRY_POINT]->(c)
+RETURN CASE WHEN c:Sequence THEN 'Sequence' ELSE 'QuestionConstruct' END AS type,
+       c.urn AS unreachable
+```
+
+## Vector search in Neo4j
+
+ddigraph does not compute embeddings. Compute them with any model, and
+store them on the nodes as a list property, for example `q.embedding`.
+A plain reload keeps them: it sets only the properties ddigraph owns. Two
+cases are different:
+
+- A load with `--replace`, or a `load --store` that rewrites the whole
+  dataset, deletes the dataset's nodes first. Compute the embeddings again
+  after it.
+- `ddigraph bootstrap --drop-legacy` drops every index whose name does not
+  start with `ddigraph_`, this one too. Create the index again after it.
+
+Then create a vector index. This needs Neo4j 5.13 or later:
+
+```cypher
+CREATE VECTOR INDEX question_embeddings IF NOT EXISTS
+FOR (q:QuestionItem) ON q.embedding
+OPTIONS {indexConfig: {
+  `vector.dimensions`: 384,
+  `vector.similarity_function`: 'cosine'
+}}
+```
+
+Search the index, then use the graph to keep only questions in the same
+section as the one you started from:
+
+```cypher
+MATCH (target:QuestionItem:DDINode {urn: $urn})
+CALL db.index.vector.queryNodes('question_embeddings', 20, target.embedding)
+YIELD node AS similar, score
 WHERE similar <> target
-RETURN similar.name, similar.question_text,
-       gds.similarity.cosine(target.embedding, similar.embedding) AS similarity
-ORDER BY similarity DESC
+  AND EXISTS {
+    MATCH (target)<-[:REFERENCES_QUESTION]-(:QuestionConstruct)
+          <-[:HAS_CONSTRUCT]-(seq:Sequence)
+          -[:HAS_CONSTRUCT]->(:QuestionConstruct)-[:REFERENCES_QUESTION]->(similar)
+  }
+RETURN similar.name, similar.question_text, score
+ORDER BY score DESC
 LIMIT 5
 ```
 
-### Graph Context Windows
+To compare two nodes directly, without an index, use the built-in
+`vector.similarity.cosine(a.embedding, b.embedding)`. It needs Neo4j 5.18
+or later, and no plugin.
 
-Pull out subgraphs as context for LLM prompts:
+## Further reading
 
-```cypher
-// Get 2-hop neighborhood for context
-MATCH (q:QuestionItem {fragment_id: $id})
-MATCH path = (q)-[*1..2]-(related)
-RETURN path
-```
-
-You can serialize this subgraph and add it to prompts. It gives LLMs a sense of structure
-that flat document retrieval cannot.
-
-### Reasoning Chains
-
-Graph paths support step-by-step reasoning:
-
-```cypher
-// Trace how a respondent reaches a specific question
-MATCH path = (entry:EntryPoint)-[:HAS_CONSTRUCT*]->(qc:QuestionConstruct)
-WHERE (qc)-[:ASKS_QUESTION]->(:QuestionItem {fragment_id: $target})
-RETURN [node IN nodes(path) | labels(node)[0]] AS node_types,
-       length(path) AS steps
-```
-
-## Practical Applications
-
-### Survey Chatbots
-
-Build chat interfaces that know the survey structure:
-
-```bash
-User: "What questions come after the employment section?"
-Bot: [Queries graph for sequences following employment-related constructs]
-     "After the employment questions, respondents answer 5 questions about
-      job satisfaction, then branch based on employment status..."
-```
-
-### Automated Documentation
-
-Generate documentation from graph structure:
-
-```python
-def describe_instrument(instrument_id: str) -> str:
-    """Generate natural language description of survey instrument."""
-    with driver.session() as session:
-        structure = session.run(
-            """
-            MATCH (i:Instrument {fragment_id: $id})-[:HAS_CONSTRUCT]->(seq:Sequence)
-            MATCH (seq)-[:HAS_CONSTRUCT]->(c)
-            RETURN seq.name AS section, labels(c)[0] AS type, count(*) AS count
-            ORDER BY section
-        """,
-            id=instrument_id,
-        )
-        # Feed to LLM for natural language generation
-        return llm.generate(structure.data())
-```
-
-### Quality Validation
-
-AI-powered validation of survey instruments:
-
-```cypher
-// Find questions without response options
-MATCH (q:QuestionItem)
-WHERE NOT (q)-[:USES_CODELIST]->()
-RETURN q.name, q.question_text AS potentially_missing_codelist
-
-// Find unreachable constructs
-MATCH (c)
-WHERE c:Sequence OR c:QuestionConstruct
-AND NOT ()-[:HAS_CONSTRUCT|THEN|ELSE]->(c)
-AND NOT c:EntryPoint
-RETURN labels(c)[0] AS type, c.fragment_id AS orphaned
-```
-
-## From Archive to AI Asset
-
-Moving from DDI-L XML to a Neo4j graph is a basic shift:
-
-| Archive Perspective | AI-Ready Perspective |
-| -------------------- | --------------------- |
-| Storage format | Knowledge representation |
-| Documentation | Queryable structure |
-| Metadata catalog | Reasoning substrate |
-| Static reference | Dynamic context source |
-
-Load DDI-L into Neo4j and survey metadata becomes a first-class part of AI pipelines. It is
-no longer just data to fetch. It is structure the model can reason over.
-
-## Getting Started
-
-1. Load your DDI-L files:
-
-   ```bash
-   ddigraph bootstrap
-   ddigraph load instrument.xml
-   ```
-
-2. Add embeddings for semantic search (optional):
-
-   ```cypher
-   // After generating embeddings externally
-   CALL db.index.vector.createNodeIndex(
-     'question_embeddings', 'QuestionItem', 'embedding', 384, 'cosine'
-   )
-   ```
-
-3. Query for AI applications:
-
-   ```cypher
-   // RAG context retrieval
-   MATCH (q:QuestionItem)
-   WHERE q.question_text CONTAINS $search_term
-   MATCH path = (q)<-[:ASKS_QUESTION]-(:QuestionConstruct)<-[:HAS_CONSTRUCT]-(s:Sequence)
-   RETURN q, s, path
-   ```
-
-## Further Reading
-
-- [Neo4j Graph Data Science](https://neo4j.com/docs/graph-data-science/current/)
-- [DDI Lifecycle Specification](https://ddialliance.org/Specification/DDI-Lifecycle/3.3/)
-- [LangChain Neo4j Integration](https://python.langchain.com/docs/integrations/graphs/neo4j_cypher)
-- [Architecture](../user-guide/architecture.md) - ddigraph design and components
-- [Relationships](../user-guide/relationships.md) - Graph schema and relationship types
+- [The curriculum, Modules 14 and 15](../curriculum/module-14-grounding-a-model.md): the
+  backend-neutral version of this page, tested in CI
+- [Neo4j vector indexes](https://neo4j.com/docs/cypher-manual/current/indexes/semantic-indexes/vector-indexes/)
+- [DDI Lifecycle 3.3](https://ddialliance.org/Specification/DDI-Lifecycle/3.3/)
+- [Relationship Model](../user-guide/relationships.md): every node and
+  relationship type

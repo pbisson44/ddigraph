@@ -21,8 +21,8 @@ statistical classifications. Code lists and categories map onto SKOS itself.
 Those alignments are hand-curated below and are the reason an exported graph
 can join to anything else in the linked-data world.
 
-**Mint one project namespace for the rest.** DISCO defines 16 classes;
-``DDISchema`` carries roughly 250 node labels. Everything without a standard
+**Mint one project namespace for the rest.** DISCO defines 16 classes; the
+mapping spec has about 270 node labels. Everything without a standard
 equivalent gets a term under :data:`DDIGRAPH`, versioned independently of
 the package (see :data:`VOCABULARY_VERSION`) because a namespace that
 changed every release would recreate the problem this module exists to solve.
@@ -33,8 +33,31 @@ changed every release would recreate the problem this module exists to solve.
 ``skos:ConceptScheme``. A reader cannot recover the original label from the
 standard type alone, so :func:`class_iris` returns *both* the standard class
 and the project-namespace class. Interop consumers read the former and
-ignore the latter; :mod:`ddigraph.rdf.reader` reads the latter and
-round-trips exactly. This is why lossless round-tripping is possible at all.
+ignore the latter; the RDF lens (:mod:`ddigraph.lens.rdf`) reads the latter
+and round-trips exactly.
+
+**A CDI node also carries its DDI-CDI class.** The class of a CDI label is
+the ``owl:Class`` of the bundled DDI-CDI 1.0 ontology whose local name is the
+label without its ``CDI`` prefix, so a ``CDICategory`` is a ``cdi:Category``.
+A label only the experimental ``cdi11`` flavor has takes its class from the
+DDI-CDI 1.1 ontology, which keeps the 1.0 namespace: a ``CDISegment`` is a
+``cdi:Segment``.
+Every element the label holds is of that class or of a subclass of it: a
+``CDIDataStructure`` holds a ``WideDataStructure``, say. The table
+(:data:`~ddigraph.rdf._cdi_classes.CDI_CLASSES`) is generated from the
+ontology by ``scripts/generate_vocabulary.py``; ``CDIGenericEntity`` has no
+class, since its elements are of many.
+
+**Relationships are written the same way.** Each is written under its
+project predicate (:func:`project_predicate_iri`), which the RDF lens reads.
+Where a published predicate exists (:func:`predicate_iri`), the lens also
+writes the published triple, turned round where the published predicate runs
+the other way (:func:`is_inverted_predicate`). The vocabulary document
+(``scripts/generate_vocabulary.py``) declares the project term a subproperty
+of the published one, or its inverse, so the two always agree. A few types
+align only from one start label (:func:`start_predicate_iri`): a concept
+map's ``HAS_SOURCE`` is ``xkos:sourceConcept``, while a correspondence
+table's is its source level. The document declares nothing for those.
 
 No ``rdflib`` import appears here on purpose: these are plain strings, so the
 tables can be imported and tested from a base install.
@@ -42,9 +65,11 @@ tables can be imported and tested from a base install.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping
+from types import MappingProxyType
 
-from ddigraph.schema.definitions import DDISchema
+from ddigraph.ir.lifecycle import REFERENCE_TYPES
+from ddigraph.rdf._cdi_classes import CDI, CDI_CLASSES
 
 # The vocabulary version is NOT the package version. Consumers key their
 # queries on these IRIs; bumping the namespace every minor release would
@@ -83,16 +108,11 @@ PREFIXES: dict[str, str] = {
     "dcat": DCAT,
     "foaf": FOAF,
     "prov": PROV,
+    "cdi": CDI,
     "owl": OWL,
     "rdfs": RDFS,
     "xsd": XSD,
 }
-
-# Fallback IRI stem for subjects whose record carries no DDI URN and where
-# the caller supplied no --base-uri. A URN-style identifier is used rather
-# than inventing an http:// domain nobody owns -- the mistake the old demo
-# namespaces made. Callers publishing data should pass their own base.
-DEFAULT_BASE_URI = "urn:ddigraph:"
 
 # ---------------------------------------------------------------------------
 # Class alignment
@@ -200,7 +220,6 @@ _STANDARD_PROPERTIES: dict[str, str] = {
     "question_text": DISCO + "questionText",
     "start_date": DISCO + "startDate",
     "end_date": DISCO + "endDate",
-    "external_references": SKOS + "exactMatch",
 }
 
 # ---------------------------------------------------------------------------
@@ -224,10 +243,15 @@ _STANDARD_PREDICATES: dict[str, str] = {
     "IN_SCHEME": SKOS + "inScheme",
     # Container -> member edges. SKOS models this from the member's side:
     # ``skos:inScheme`` is the property a concept carries, and ``skos:member``
-    # belongs to ``skos:Collection``, not ``skos:ConceptScheme``. These are
-    # therefore emitted with subject and object swapped -- see
+    # belongs to ``skos:Collection``, not ``skos:ConceptScheme``. So the
+    # project term of each is the inverse of the published one -- see
     # :func:`is_inverted_predicate`.
-    "HAS_CATEGORY": SKOS + "inScheme",
+    #
+    # HAS_CATEGORY is not among them. A DDI-L Code with an ID of its own is a
+    # node, so the edge starts at the Code, not at its code list, and
+    # ``hasCategory`` is the inverse of ``skos:inScheme`` only when it starts
+    # at a code list. The RDF lens writes the category's ``skos:inScheme``
+    # itself, to the code list either way (:mod:`ddigraph.lens.rdf`).
     "HAS_CODE": SKOS + "inScheme",
     "HAS_CONCEPT": SKOS + "inScheme",
     "HAS_CLASSIFICATION_ITEM": SKOS + "inScheme",
@@ -244,8 +268,23 @@ _STANDARD_PREDICATES: dict[str, str] = {
 # graph points container -> member; SKOS wants member -> container. And
 # IS_PREDECESSOR_OF is xkos:follows read from the other end.
 _INVERTED_PREDICATES: frozenset[str] = frozenset(
-    {"HAS_CATEGORY", "HAS_CODE", "HAS_CONCEPT", "HAS_CLASSIFICATION_ITEM", "IS_PREDECESSOR_OF"}
+    {"HAS_CODE", "HAS_CONCEPT", "HAS_CLASSIFICATION_ITEM", "IS_PREDECESSOR_OF"}
 )
+
+#: The published predicate of a relationship type from one start label, for
+#: a type that aligns from that label only. DDI-CDI names both ends of many
+#: classes HAS_SOURCE and HAS_TARGET: a correspondence table's source is a
+#: level and an agent relationship's is an agent. Only a concept map's ends
+#: are the concepts XKOS links (:func:`start_predicate_iri`).
+START_PREDICATES: Mapping[tuple[str, str], str] = MappingProxyType(
+    {
+        ("CDIConceptMap", "HAS_SOURCE"): XKOS + "sourceConcept",
+        ("CDIConceptMap", "HAS_TARGET"): XKOS + "targetConcept",
+    }
+)
+
+#: The relationship types :data:`START_PREDICATES` aligns from some label.
+START_PREDICATE_TYPES: frozenset[str] = frozenset(rel_type for _label, rel_type in START_PREDICATES)
 
 
 def to_lower_camel(name: str) -> str:
@@ -282,7 +321,7 @@ def to_lower_camel(name: str) -> str:
 def _lifecycle_terms() -> dict[str, str]:
     """Recover word boundaries for single-word lifecycle relationship types.
 
-    ``FRAGMENT_RELATIONSHIP_TYPES`` defaults an uncurated ``*Reference`` tag
+    :data:`~ddigraph.ir.lifecycle.REFERENCE_TYPES` defaults an uncurated ``*Reference`` tag
     to ``tag.replace("Reference", "").upper()``, which flattens
     ``AgencyOrganizationReference`` to ``AGENCYORGANIZATION``. Camel-casing
     that yields ``agencyorganization`` -- correct but unreadable, and it
@@ -294,7 +333,7 @@ def _lifecycle_terms() -> dict[str, str]:
     so the choice is deterministic across runs.
     """
     candidates: dict[str, set[str]] = {}
-    for tag, rel_type in DDISchema.FRAGMENT_RELATIONSHIP_TYPES.items():
+    for tag, rel_type in REFERENCE_TYPES.items():
         if "_" in rel_type:
             # A curated name: the rel type is the deliberate wording and
             # already camel-cases well (ASKS_QUESTION -> asksQuestion).
@@ -306,18 +345,6 @@ def _lifecycle_terms() -> dict[str, str]:
 
 
 _LIFECYCLE_TERMS: dict[str, str] = _lifecycle_terms()
-
-
-def _all_relationship_types() -> frozenset[str]:
-    """Every relationship type any DDI flavor can produce."""
-    from ddigraph.ingest.cdi_loader import _CDI_RELATIONSHIP_MAP
-    from ddigraph.schema.ddi_graph import DDI_RELATIONSHIPS
-
-    return frozenset(
-        set(DDISchema.FRAGMENT_RELATIONSHIP_TYPES.values())
-        | {rel.type for rel in DDI_RELATIONSHIPS}
-        | {entry[0] for entry in _CDI_RELATIONSHIP_MAP.values()}
-    )
 
 
 def project_predicate_iri(rel_type: str) -> str:
@@ -336,42 +363,6 @@ def project_predicate_iri(rel_type: str) -> str:
     return DDIGRAPH + term
 
 
-def _ambiguous_predicates() -> frozenset[str]:
-    """Return published predicates that more than one relationship type uses.
-
-    Three of them, covering nine of 369 relationship types:
-    ``disco:question`` (from ``ASKED_AS``, ``ASKS_QUESTION`` and
-    ``USES_QUESTION_ITEM``), ``skos:inScheme`` (from ``HAS_CATEGORY``,
-    ``HAS_CODE``, ``HAS_CONCEPT`` and ``IN_SCHEME``, which also disagree on
-    direction) and ``dcterms:isPartOf`` (from ``IN_DATASET`` and
-    ``PART_OF``).
-
-    Alignment is what makes the output interoperable, but for these the
-    original relationship type cannot be recovered from the triple. The
-    writer emits a project-namespace companion alongside them so the reader
-    can, exactly as every node carries a project ``rdf:type`` beside its
-    standard one. The other published predicates are one-to-one and need no
-    companion, which keeps the extra triples to the cases that need them.
-    """
-    grouped: dict[str, set[str]] = {}
-    for rel_type in _all_relationship_types():
-        grouped.setdefault(predicate_iri(rel_type), set()).add(rel_type)
-    return frozenset(iri for iri, types in grouped.items() if len(types) > 1)
-
-
-def is_ambiguous_predicate(iri: str) -> bool:
-    """Return True when a predicate cannot identify its relationship type.
-
-    Args:
-        iri: A predicate IRI.
-
-    Returns:
-        True when the writer emits a project-namespace companion for it and
-        the reader should therefore ignore this triple as a duplicate.
-    """
-    return iri in _AMBIGUOUS_PREDICATES
-
-
 def label_for_class_iri(iri: str) -> str | None:
     """Recover a graph label from a project-namespace class IRI.
 
@@ -380,66 +371,19 @@ def label_for_class_iri(iri: str) -> str | None:
 
     Returns:
         The label, or ``None`` when the IRI is not a project class -- which
-        is how the reader ignores the standard ``rdf:type`` alongside it.
+        is how the RDF lens ignores the standard ``rdf:type`` alongside it.
     """
     if iri.startswith(DDIGRAPH):
         return iri[len(DDIGRAPH) :]
     return None
 
 
-def relationship_type_for(iri: str) -> str | None:
-    """Recover a relationship type from a predicate IRI.
-
-    Args:
-        iri: A predicate IRI.
-
-    Returns:
-        The relationship type, or ``None`` when the predicate names no
-        relationship this vocabulary emits.
-    """
-    return _REVERSE_PREDICATES.get(iri)
-
-
-def property_field_for(iri: str) -> str | None:
-    """Recover a record attribute from a property predicate IRI.
-
-    Falls back to reversing the ``lowerCamelCase`` rule for project-namespace
-    predicates, so properties parsed out of DDI-L fragments -- whose names
-    are not enumerable from the schema -- still round-trip.
-
-    Args:
-        iri: A predicate IRI.
-
-    Returns:
-        The record attribute name, or ``None`` when the IRI is unknown and
-        outside the project namespace.
-    """
-    known = _REVERSE_PROPERTIES.get(iri)
-    if known is not None:
-        return known
-    if iri.startswith(DDIGRAPH):
-        return _to_snake(iri[len(DDIGRAPH) :])
-    return None
-
-
-def _to_snake(name: str) -> str:
-    """Invert :func:`to_lower_camel` for ``snake_case`` inputs."""
-    out: list[str] = []
-    for char in name:
-        if char.isupper():
-            out.append("_")
-            out.append(char.lower())
-        else:
-            out.append(char)
-    return "".join(out)
-
-
 def project_class_iri(label: str) -> str:
     """Return the project-namespace class IRI for a graph label.
 
     This is the identity type: it is emitted for every node regardless of
-    whether a standard alignment also exists, and it is what the reader keys
-    on to reconstruct the original label.
+    whether a standard alignment also exists, and it is what the RDF lens
+    reads the label back from.
 
     Args:
         label: A graph node label, e.g. ``"QuestionItem"``.
@@ -470,25 +414,27 @@ def class_iris(label: str) -> tuple[str, ...]:
         label: A graph node label.
 
     Returns:
-        ``(standard_iri, project_iri)`` when an alignment exists, otherwise
-        ``(project_iri,)``. The project IRI is always present and always
-        last, so round-tripping never depends on the alignment table.
+        The standard class when an alignment exists, then the DDI-CDI class
+        of a CDI label that has one, then the project class. The project IRI
+        is always present and always last, so round-tripping never depends
+        on the alignment tables.
     """
-    standard = standard_class_iri(label)
-    project = project_class_iri(label)
-    return (standard, project) if standard else (project,)
+    found = (standard_class_iri(label), CDI_CLASSES.get(label), project_class_iri(label))
+    return tuple(iri for iri in found if iri)
 
 
 def predicate_iri(rel_type: str) -> str:
-    """Return the RDF predicate for a graph relationship type.
+    """Return the published predicate a relationship type aligns with.
+
+    The RDF lens writes this triple beside the :func:`project_predicate_iri`
+    one; the vocabulary document relates the two terms.
 
     Args:
         rel_type: A relationship type such as ``"USES_CODELIST"``.
 
     Returns:
-        A published-vocabulary predicate where one is curated, otherwise a
-        ``lowerCamelCase`` term under :data:`DDIGRAPH` -- the convention the
-        documentation always claimed and no code previously implemented.
+        A published-vocabulary predicate where one is curated, otherwise the
+        project predicate.
     """
     standard = _STANDARD_PREDICATES.get(rel_type)
     if standard:
@@ -498,22 +444,51 @@ def predicate_iri(rel_type: str) -> str:
 
 
 def is_inverted_predicate(rel_type: str) -> bool:
-    """Return True when the RDF triple runs opposite to the graph edge.
+    """Return True when the published predicate runs opposite to the graph edge.
 
     The graph models controlled vocabularies container-first
-    (``CodeList -HAS_CATEGORY-> Category``) because that is how the XML nests.
+    (``CDICodeList -HAS_CODE-> CDICode``) because that is how the XML nests.
     SKOS models them member-first: a concept carries ``skos:inScheme``, and
     ``skos:member`` belongs to ``skos:Collection`` rather than
-    ``skos:ConceptScheme``. Emitting the graph direction verbatim would
-    produce SKOS that validators and tooling reject.
+    ``skos:ConceptScheme``.
 
     Args:
-        rel_type: A relationship type such as ``"HAS_CATEGORY"``.
+        rel_type: A relationship type such as ``"HAS_CODE"``.
 
     Returns:
-        True when the writer should swap subject and object.
+        True when the project term is the ``owl:inverseOf`` of
+        :func:`predicate_iri`, not a subproperty of it.
     """
     return rel_type in _INVERTED_PREDICATES
+
+
+def start_predicate_iri(rel_type: str, start_labels: Iterable[str]) -> str | None:
+    """Return the published predicate of an edge that aligns only from its start's label.
+
+    The RDF lens writes it beside the :func:`project_predicate_iri` triple,
+    in the graph's direction. :func:`predicate_iri` gives nothing for the
+    type, since the alignment does not hold from every start.
+
+    >>> start_predicate_iri("HAS_SOURCE", ["CDIConceptMap"]) == XKOS + "sourceConcept"
+    True
+    >>> start_predicate_iri("HAS_SOURCE", ["CDICorrespondenceTable"]) is None
+    True
+
+    Args:
+        rel_type: A relationship type such as ``"HAS_SOURCE"``.
+        start_labels: The labels of the edge's start node.
+
+    Returns:
+        The published predicate (:data:`START_PREDICATES`), or None when the
+        type does not align from any of the labels.
+    """
+    if rel_type not in START_PREDICATE_TYPES:
+        return None
+    for label in start_labels:
+        found = START_PREDICATES.get((label, rel_type))
+        if found:
+            return found
+    return None
 
 
 def property_iri(field: str, *, skos_typed: bool = False) -> str:
@@ -553,112 +528,11 @@ def is_skos_typed(label: str) -> bool:
     return bool(standard and standard.startswith(SKOS))
 
 
-def subject_iri(
-    label: str,
-    identity: str | Sequence[str],
-    *,
-    urn: str | None = None,
-    base: str | None = None,
-) -> str:
-    """Mint a stable subject IRI for a graph node.
-
-    A DDI URN is preferred whenever the record carries one: it is already a
-    globally unique, agency-scoped identifier, so reusing it keeps exported
-    data joinable to anything else describing the same object. Note that
-    ``demo/load_rdf.py`` flattened colons out of the URN, destroying exactly
-    that property; this does not.
-
-    Args:
-        label: The node's graph label, used to scope minted IRIs.
-        identity: The node's identity value, or the ordered parts of a
-            composite identity. A composite is never treated as a URN, since
-            no single part identifies the node on its own.
-        urn: The record's DDI URN when present.
-        base: IRI stem for records with no URN. Defaults to
-            :data:`DEFAULT_BASE_URI`.
-
-    Returns:
-        An absolute IRI.
-    """
-    if urn and urn.startswith("urn:"):
-        return urn
-
-    if isinstance(identity, str):
-        parts = [identity]
-    else:
-        parts = [str(part) for part in identity]
-
-    if len(parts) == 1 and parts[0].startswith("urn:"):
-        # DDI-L identity *is* the URN: ``make_node_key`` returns it verbatim
-        # when present. Deriving the IRI from identity alone is what keeps a
-        # relationship endpoint -- which carries no properties, only a label
-        # and an identity -- on the same IRI as the full node.
-        return parts[0]
-
-    stem = base or DEFAULT_BASE_URI
-    if not stem.endswith(("/", "#", ":")):
-        stem += "/"
-    separator = ":" if stem.endswith(":") else ""
-    local = ".".join(_escape(part) for part in parts)
-    return f"{stem}{label}{separator or '/'}{local}"
-
-
-def _escape(value: str) -> str:
-    """Percent-escape the characters that cannot appear bare in an IRI."""
-    out = []
-    for char in str(value):
-        if char.isalnum() or char in "-._~:":
-            out.append(char)
-        else:
-            out.append("%" + format(ord(char), "02X"))
-    return "".join(out)
-
-
-def _reverse_predicates() -> dict[str, str]:
-    """Build predicate IRI -> relationship type.
-
-    Project predicates are registered first and are always unique. An
-    unambiguous published predicate is registered too, so a graph written
-    before its companion existed -- or by hand -- still reads back.
-    """
-    reverse: dict[str, str] = {}
-    for rel_type in sorted(_all_relationship_types()):
-        reverse.setdefault(project_predicate_iri(rel_type), rel_type)
-    for rel_type in sorted(_all_relationship_types()):
-        iri = predicate_iri(rel_type)
-        if iri not in _AMBIGUOUS_PREDICATES:
-            reverse.setdefault(iri, rel_type)
-    return reverse
-
-
-def _reverse_properties() -> dict[str, str]:
-    """Build property predicate IRI -> record attribute.
-
-    ``_STANDARD_PROPERTIES`` is not injective: ``name`` and ``title`` both
-    map to ``dcterms:title``. Insertion order decides, so ``name`` wins --
-    DDI records carry it far more often -- and the choice is stable because
-    the declaration order is.
-    """
-    reverse: dict[str, str] = {
-        RDFS + "label": "label",
-        SKOS + "prefLabel": "label",
-        SKOS + "definition": "description",
-    }
-    for field, iri in _STANDARD_PROPERTIES.items():
-        reverse.setdefault(iri, field)
-    return reverse
-
-
-_AMBIGUOUS_PREDICATES: frozenset[str] = _ambiguous_predicates()
-_REVERSE_PREDICATES: dict[str, str] = _reverse_predicates()
-_REVERSE_PROPERTIES: dict[str, str] = _reverse_properties()
-
-
 __all__ = [
+    "CDI",
     "CONCEPT_LABELS",
     "DCTERMS",
     "DDIGRAPH",
-    "DEFAULT_BASE_URI",
     "DISCO",
     "FOAF",
     "OWL",
@@ -669,21 +543,20 @@ __all__ = [
     "SCHEME_LABELS",
     "SH",
     "SKOS",
+    "START_PREDICATES",
+    "START_PREDICATE_TYPES",
     "VOCABULARY_VERSION",
     "XKOS",
     "XSD",
     "class_iris",
-    "is_ambiguous_predicate",
     "is_inverted_predicate",
     "is_skos_typed",
     "label_for_class_iri",
     "predicate_iri",
     "project_class_iri",
     "project_predicate_iri",
-    "property_field_for",
     "property_iri",
-    "relationship_type_for",
     "standard_class_iri",
-    "subject_iri",
+    "start_predicate_iri",
     "to_lower_camel",
 ]

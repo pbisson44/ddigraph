@@ -1,9 +1,20 @@
 # Sommaire exécutif
 
+!!! note "Une page de plaidoyer, pas une référence"
+    Cette page présente ddigraph aux décideurs. Ses exemples sont
+    illustratifs : les sorties et les chiffres montrés ne sont pas des
+    mesures. Les sections SDMX et IA décrivent des modèles que vous
+    construisez au-dessus de ddigraph. ddigraph charge le côté DDI ; il ne
+    crée pas de nœuds SDMX et n'appelle aucun modèle de langage. Pour un
+    exemple détaillé du modèle SDMX, voyez
+    [Interopérabilité des standards](../advanced/interoperability.md). Pour
+    du code IA testé, voyez les modules [14](../curriculum/module-14-grounding-a-model.md)
+    et [15](../curriculum/module-15-tools-over-the-graph.md) du cours.
+
 **ddigraph** est un paquet Python qui transforme les métadonnées DDI (Data Documentation Initiative) d'archives XML statiques en un **graphe de connaissances interrogeable** dans Neo4j. Cela permet aux organisations de :
 
 - **Comprendre** les instruments d'enquête complexes grâce à l'exploration visuelle
-- **Intégrer** de manière transparente avec d'autres normes internationales comme SDMX
+- **Relier** les métadonnées à d'autres normes internationales comme SDMX, avec des requêtes de correspondance que vous maîtrisez
 - **Exploiter** l'IA et l'apprentissage automatique pour la découverte de métadonnées
 - **Mettre à l'échelle** les opérations de métadonnées au-delà de la documentation manuelle
 
@@ -25,13 +36,21 @@ Les métadonnées d'enquête vivent aujourd'hui dans des fichiers XML qui sont :
 ddigraph convertit ceci :
 
 ```xml
-<!-- 148 Ko de XML imbriqué -->
+<!-- Un fragment parmi des milliers dans un vrai instrument -->
 <Fragment>
-  <QuestionItem>
-    <QuestionReference>
-      <ID>q-001</ID>
-    </QuestionReference>
-  </QuestionItem>
+  <d:QuestionConstruct>
+    <r:URN>urn:ddi:example.org:qc-001:1</r:URN>
+    <r:Agency>example.org</r:Agency>
+    <r:ID>qc-001</r:ID>
+    <r:Version>1</r:Version>
+    <r:QuestionReference>
+      <r:URN>urn:ddi:example.org:q-001:1</r:URN>
+      <r:Agency>example.org</r:Agency>
+      <r:ID>q-001</r:ID>
+      <r:Version>1</r:Version>
+      <r:TypeOfObject>QuestionItem</r:TypeOfObject>
+    </r:QuestionReference>
+  </d:QuestionConstruct>
 </Fragment>
 ```
 
@@ -40,7 +59,7 @@ En ceci :
 ```cypher
 // Requête simple et visuelle
 MATCH (q:QuestionItem)-[:USES_CODELIST]->(cl:CodeList)
-WHERE cl.name = 'Age Groups'
+WHERE cl.label = 'Age Groups'
 RETURN q.question_text
 ```
 
@@ -52,7 +71,7 @@ RETURN q.question_text
 
 **Avant** : Les analystes parcourent manuellement le XML pour trouver quelles questions utilisent une liste de codes spécifique.
 
-- Temps : 2 à 4 heures par requête
+- Lent : chaque nouvelle question demande un nouveau passage dans les fichiers
 - Sujet aux erreurs : Facile de manquer des références dans les structures imbriquées
 - Limité : Ne peut répondre qu'aux questions explicitement prévues
 
@@ -64,8 +83,8 @@ MATCH (q:QuestionItem)-[:USES_CODELIST]->(cl:CodeList {name: 'Employment Status'
 RETURN q.question_text, q.name
 ```
 
-- Temps : < 1 seconde
-- Complet : Retourne toutes les relations automatiquement
+- Rapide : une fois le fichier chargé, une requête répond directement
+- Complet : Suit chaque référence, pas seulement celles dont on se souvient
 - Flexible : Peut explorer des connexions inattendues
 
 **Impact métier** : Révisions de questionnaires plus rapides, réduction des erreurs de collecte de données, amélioration de la qualité des enquêtes.
@@ -99,9 +118,9 @@ RETURN q.question_text, q.name
 // Qu'est-ce qui sera affecté si nous changeons cette liste de codes ?
 MATCH (cl:CodeList {name: 'Industry Codes'})
 MATCH (cl)<-[:USES_CODELIST]-(q:QuestionItem)
-MATCH (q)<-[:ASKS_QUESTION]-(qc:QuestionConstruct)
+MATCH (q)<-[:REFERENCES_QUESTION]-(qc:QuestionConstruct)
 MATCH (qc)<-[:HAS_CONSTRUCT*]-(seq:Sequence)
-RETURN DISTINCT seq.name AS sections_affectees, 
+RETURN DISTINCT seq.name AS sections_affectees,
        count(q) AS nombre_questions
 ```
 
@@ -111,26 +130,26 @@ RETURN DISTINCT seq.name AS sections_affectees,
 
 **Avant** : La documentation de l'enquête est rédigée manuellement et devient rapidement obsolète.
 
-**Après** : La documentation est générée à partir du graphe, toujours synchronisée avec la structure réelle.
+**Après** : La documentation est générée à partir du graphe ; elle correspond donc à la structure telle que chargée la dernière fois.
 
 ```python
 # Générer une documentation en langage naturel
-def document_survey(instrument_id):
+def document_survey(instrument_urn):
     results = session.run(
         """
-        MATCH (i:Instrument {id: $id})-[:HAS_CONSTRUCT]->(seq:Sequence)
+        MATCH (i:Instrument {urn: $urn})-[:HAS_CONSTRUCT]->(seq:Sequence)
         MATCH (seq)-[:HAS_CONSTRUCT]->(c)
-        RETURN seq.name, labels(c)[0], count(*) as count
+        RETURN seq.name, [l IN labels(c) WHERE l <> 'DDINode'][0], count(*) as count
         ORDER BY seq.name
     """,
-        id=instrument_id,
+        urn=instrument_urn,
     )
 
     # Alimenter le LLM pour la génération en langage naturel
     return generate_documentation(results)
 ```
 
-**Résultat** : « L'Enquête sur la population active comprend 5 sections : Démographie (8 questions), Emploi (12 questions)... »
+**Exemple de résultat** (illustratif) : « L'Enquête sur la population active comprend 5 sections : Démographie (8 questions), Emploi (12 questions)... »
 
 **Impact métier** : Documentation toujours à jour, effort manuel réduit, formatage cohérent.
 
@@ -142,19 +161,27 @@ def document_survey(instrument_id):
 
 Les organisations doivent communiquer des données aux organismes internationaux (Eurostat, OCDE, ONU) en utilisant le format SDMX (Statistical Data and Metadata eXchange). La mise en correspondance des métadonnées DDI avec la structure SDMX est généralement :
 
+- **Manuelle** : les variables sont associées aux dimensions à la main, dans un tableur
+- **Non documentée** : la raison de chaque correspondance se perd
+- **Fragile** : un changement d'un côté ou de l'autre la casse sans avertissement
+
 ### La solution graphe
 
-ddigraph rend l'intégration DDI-SDMX **explicite et interrogeable** :
+Une fois les deux normes dans un même graphe, la correspondance peut être
+**explicite et interrogeable**. ddigraph charge le côté DDI. Vous chargez la
+structure SDMX et écrivez la requête de correspondance, par exemple :
+
+<!-- cypher: illustrative -->
 
 ```cypher
-// Mise en correspondance automatique via des identifiants partagés
+// Associer les variables aux dimensions qui portent leur nom
 MATCH (v:Variable)
-WHERE v.user_id IS NOT NULL
-MATCH (d:Dimension {id: v.user_id})
+WHERE v.name IS NOT NULL
+MATCH (d:SDMXDimension {sdmx_id: v.name})
 MERGE (v)-[m:MAPS_TO_DIMENSION]->(d)
-SET m.match_type = 'user_id',
+SET m.match_type = 'name',
     m.confidence = 1.0,
-    m.mapped_on = datetime()
+    m.matched_on = datetime()
 ```
 
 **Ce que cela signifie** :
@@ -179,31 +206,34 @@ SET m.match_type = 'user_id',
 **Approche ddigraph** :
 
 1. Charger les métadonnées DDI : `ddigraph load survey.xml`
-2. Charger la structure SDMX dans le même graphe
-3. Exécuter la requête de mise en correspondance automatique
+2. Charger la structure SDMX dans le même graphe, avec votre propre Cypher
+   (le script `demo/load_sdmx_lfs.py` du dépôt en est un exemple)
+3. Exécuter la requête de mise en correspondance
 4. Examiner et valider les correspondances visuellement
 
 **Impact métier** :
 
-- Configuration **plus rapide** des rapports internationaux
-- **Zéro maintenance** car les correspondances se mettent à jour automatiquement
+- **Mise en place plus rapide** : la correspondance est une requête, pas un tableur
+- **Facile à relancer** : quand un côté change, rechargez-le et relancez la requête
 - **Auditabilité complète** de quelles variables correspondent où et pourquoi
 - **Réduction des erreurs** de transcription manuelle
 
 ### Rapports d'alignement
 
-Générer des rapports d'alignement complets :
+Générer des rapports d'alignement :
+
+<!-- cypher: illustrative -->
 
 ```cypher
 // Afficher la couverture des correspondances
 MATCH (v:Variable)
-OPTIONAL MATCH (v)-[:MAPS_TO_DIMENSION]->(d:Dimension)
+OPTIONAL MATCH (v)-[:MAPS_TO_DIMENSION]->(d:SDMXDimension)
 WITH count(v) as total, count(d) as mapped
-RETURN total, mapped, 
+RETURN total, mapped,
        round(100.0 * mapped / total) AS couverture_pct
 ```
 
-**Résultat** : « Couverture : 87 % des variables mises en correspondance (1 400 sur 1 609) »
+**Exemple de résultat** (illustratif) : « Couverture : 87 % des variables mises en correspondance (1 400 sur 1 609) »
 
 ---
 
@@ -227,10 +257,10 @@ Les fichiers XML traditionnels ne sont **pas prêts pour l'IA** :
 
 **Cas d'utilisation** : Les parties prenantes posent des questions sur la conception de l'enquête en langage naturel.
 
-```bash
+```text
 Utilisateur : « Quelles questions viennent après la section emploi ? »
 Bot : [Interroge le graphe pour les séquences suivant les construits d'emploi]
-     « Après les questions sur l'emploi, les répondants répondent à 5 questions 
+     « Après les questions sur l'emploi, les répondants répondent à 5 questions
       sur la satisfaction au travail, puis bifurquent selon le statut d'emploi... »
 ```
 
@@ -254,7 +284,7 @@ def answer_question(user_query):
         """
         MATCH (q:QuestionItem)
         WHERE q.question_text CONTAINS $keywords
-        MATCH path = (q)<-[:ASKS_QUESTION]-(:QuestionConstruct)
+        MATCH path = (q)<-[:REFERENCES_QUESTION]-(:QuestionConstruct)
                         <-[:HAS_CONSTRUCT]-(seq:Sequence)
         RETURN q.question_text, seq.name, path
     """,
@@ -285,14 +315,14 @@ def answer_question(user_query):
 MATCH (q:QuestionItem)
 WHERE NOT (q)-[:USES_CODELIST]->()
   AND q.response_type = 'code'
-RETURN q.name, q.question_text AS liste_codes_potentiellement_manquante
+RETURN q.name, q.question_text AS liste_codes_potentiellement_manquante;
 
 // Trouver les construits inaccessibles (code mort dans l'enquête)
 MATCH (c)
 WHERE (c:Sequence OR c:QuestionConstruct)
-  AND NOT ()-[:HAS_CONSTRUCT|THEN|ELSE]->(c)
-  AND NOT c:EntryPoint
-RETURN labels(c)[0] AS type, c.name AS construit_orphelin
+  AND NOT ()-[:HAS_CONSTRUCT|THEN|ELSE|ELSE_IF|WHILE|UNTIL]->(c)
+  AND NOT (:Dataset)-[:HAS_ENTRY_POINT]->(c)
+RETURN [l IN labels(c) WHERE l <> 'DDINode'][0] AS type, c.urn AS construit_orphelin;
 ```
 
 **Amélioration IA** : Entraîner des modèles d'apprentissage automatique pour prédire les problèmes courants basés sur les motifs du graphe.
@@ -312,17 +342,17 @@ model = SentenceTransformer("all-MiniLM-L6-v2")
 with driver.session() as session:
     questions = session.run("""
         MATCH (q:QuestionItem)
-        RETURN q.fragment_id AS id, q.question_text AS text
+        RETURN q.key AS key, q.question_text AS text
     """)
 
     for q in questions:
         embedding = model.encode(q["text"])
         session.run(
             """
-            MATCH (q:QuestionItem {fragment_id: $id})
+            MATCH (q:DDINode {key: $key})
             SET q.embedding = $embedding
         """,
-            id=q["id"],
+            key=q["key"],
             embedding=embedding.tolist(),
         )
 ```
@@ -331,11 +361,11 @@ with driver.session() as session:
 
 ```cypher
 // Trouver les questions sémantiquement similaires à « Quel est votre âge ? »
-MATCH (target:QuestionItem {fragment_id: 'q-age'})
+MATCH (target:QuestionItem {ddi_id: 'q-age'})
 MATCH (similar:QuestionItem)
 WHERE similar <> target
-WITH similar, 
-     gds.similarity.cosine(target.embedding, similar.embedding) AS similarity
+WITH similar,
+     vector.similarity.cosine(target.embedding, similar.embedding) AS similarity
 WHERE similarity > 0.8
 RETURN similar.question_text, similarity
 ORDER BY similarity DESC
@@ -365,7 +395,7 @@ LIMIT 5
 | Courbe d'apprentissage | Requêtes pré-construites, outils visuels, documentation |
 | Complexité de l'infrastructure | Utiliser Neo4j Aura géré, Docker pour le développement |
 | Migration des données | Déploiement incrémental, garder le XML comme source de vérité |
-| Intégration d'outils | Le patron adaptateur supporte l'export vers CSV/JSON/pandas |
+| Intégration d'outils | Les lentilles exportent vers CSV, JSON, RDF, NetworkX et pandas |
 
 ### Risques organisationnels
 
@@ -395,23 +425,23 @@ LIMIT 5
 
 | Caractéristique | Scripts personnalisés | ddigraph |
 | --------- | ---------------- | --------- |
-| Maintenance | Les scripts cassent avec les changements de schéma | Schéma déclaratif, s'adapte automatiquement |
+| Maintenance | Chaque script gère seul les changements de DDI | Une seule spécification de correspondance, partagée par tous les backends |
 | Réutilisabilité | Scripts à usage unique | Bibliothèque de requêtes pour tous les usages |
-| Performance | Re-analyser le fichier à chaque fois | Interroger le graphe en millisecondes |
+| Performance | Re-analyser le fichier à chaque fois | Charger une fois, puis interroger le graphe |
 | Collaboration | Revues de code | Exploration visuelle |
 
-**Verdict** : ddigraph élimine la dette technique des scripts d'analyse fragiles.
+**Verdict** : ddigraph remplace les scripts d'analyse ponctuels par des requêtes partagées.
 
 ### vs. Documentation manuelle
 
 | Caractéristique | Documents Word/Excel | ddigraph |
 | --------- | ----------------- | --------- |
-| Précision | Obsolète immédiatement | Reflète toujours la structure actuelle |
+| Précision | Obsolète immédiatement | Reflète le fichier tel que chargé la dernière fois |
 | Découverte | Limitée aux chemins documentés | Explorer n'importe quelle relation |
-| Mises à jour | Édition manuelle | Automatique à partir des données |
+| Mises à jour | Édition manuelle | Recharger le fichier |
 | Intégration | Copier-coller | Accès API/requête |
 
-**Verdict** : Les données graphe sont auto-documentées et toujours à jour.
+**Verdict** : Le graphe est à jour au dernier chargement, et recharger tient en une commande.
 
 ---
 
@@ -423,12 +453,12 @@ LIMIT 5
   - **R** : ddigraph exporte vers CSV/JSON/pandas pour l'intégration avec n'importe quel outil. Le graphe complète, ne remplace pas.
 
 - **Q** : Que faire si Neo4j devient un goulot d'étranglement ?
-  - **R** : Neo4j peut gérer des milliards de noeuds. Les volumes de métadonnées actuels sont minuscules en comparaison.
+  - **R** : Neo4j gère des graphes bien plus grands que des métadonnées d'enquête. Un grand instrument compte quelques dizaines de milliers de nœuds.
 
 ### Pour les gestionnaires non techniques
 
 - **Q** : Le personnel doit-il apprendre la programmation ?
-  - **R** : Non. Navigateur graphe visuel + requêtes pré-construites pour les tâches courantes. Les utilisateurs avancés peuvent apprendre Cypher (plus simple que SQL).
+  - **R** : Non. Navigateur graphe visuel + requêtes pré-construites pour les tâches courantes. Les utilisateurs avancés peuvent apprendre Cypher, que beaucoup trouvent plus simple que SQL pour les données connectées.
 
 ---
 
@@ -439,14 +469,10 @@ Les métadonnées d'enquête ont historiquement été un **centre de coûts** �
 **ddigraph transforme les métadonnées en actif stratégique** en les rendant :
 
 - ✓ **Interrogeables** en temps réel
-- ✓ **Intégrées** avec les normes internationales
+- ✓ **Reliées** aux normes internationales
 - ✓ **Prêtes pour l'IA** pour les capacités modernes
 - ✓ **Évolutives** à travers l'organisation
 
 **L'opportunité** : Les organisations qui traitent les métadonnées comme une infrastructure obtiennent des avantages compétitifs en qualité des données, conformité et efficacité opérationnelle.
 
 **Le choix** : Continuer avec des processus manuels, ou exploiter la technologie graphe moderne pour travailler plus intelligemment.
-
----
-
-**Merci. Des questions ?**

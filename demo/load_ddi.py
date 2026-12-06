@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Load DDI XML into Neo4j with auto-detection of format.
+"""Load a DDI XML file into Neo4j: detect its flavor, bootstrap, load, count.
 
 Usage:
-    python load_ddi.py                     # Load Ireland_LabourSurvey.xml
+    python load_ddi.py                     # Load Ireland_LFS_Series.xml
     python load_ddi.py path/to/file.xml    # Load a specific file
 
-Requires a .env file in this folder with Neo4j credentials:
+Requires a .env file in this folder with Neo4j credentials, or the same
+variables in the environment:
     DDIGRAPH_NEO4J_URI=bolt://localhost:7687
     DDIGRAPH_NEO4J_USER=neo4j
     DDIGRAPH_NEO4J_PASSWORD=your-password
@@ -13,91 +14,67 @@ Requires a .env file in this folder with Neo4j credentials:
 
 from __future__ import annotations
 
-import asyncio
 import sys
 from pathlib import Path
 
-from neo4j import AsyncGraphDatabase
+from neo4j import GraphDatabase
 
-from ddigraph import DDIFragmentLoader, DDILoader, detect_ddi_format
+import ddigraph
 from ddigraph.config import Settings
-from ddigraph.graph.bootstrap import ensure_schema
 
 
-async def main() -> None:
-    # Determine file to load
-    demo_dir = Path(__file__).parent
-    if len(sys.argv) > 1:
-        ddi_path = Path(sys.argv[1])
-    else:
-        ddi_path = demo_dir / "Ireland_LFS_Series.xml"
-
+def main() -> None:
+    demo_dir = Path(__file__).resolve().parent
+    ddi_path = Path(sys.argv[1]) if len(sys.argv) > 1 else demo_dir / "Ireland_LFS_Series.xml"
     if not ddi_path.exists():
         print(f"Error: File not found: {ddi_path}")
         sys.exit(1)
 
-    # Load settings from .env
     env_file = demo_dir / ".env"
     settings = Settings(_env_file=env_file) if env_file.exists() else Settings()
 
-    # Detect format
-    ddi_format = detect_ddi_format(ddi_path)
     print(f"File: {ddi_path.name}")
-    print(f"Format: {ddi_format}")
+    print(f"Format: {ddigraph.detect(ddi_path)}")
 
-    # Connect to Neo4j
-    driver = AsyncGraphDatabase.driver(
-        settings.neo4j_uri,
-        auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value()),
+    # Create the key constraint and indexes; running it again changes nothing.
+    ddigraph.bootstrap(settings=settings)
+    print("Schema ready")
+
+    print("Loading...")
+    result = ddigraph.load(
+        ddi_path,
+        dataset_id=ddi_path.stem,
+        dataset_name=ddi_path.stem.replace("_", " ").title(),
+        settings=settings,
     )
 
-    try:
-        await driver.verify_connectivity()
-        print(f"Connected to: {settings.neo4j_uri}")
+    print("\nResults:")
+    print(f"  Dataset: {result.dataset_id}")
+    print(f"  Nodes written: {result.nodes_written} ({result.stubs} stubs)")
+    print(f"  Relationships written: {result.relationships_written}")
+    print(f"  References resolved: {result.resolved} of {result.references}")
+    for reason, count in sorted(result.unresolved.items()):
+        print(f"    unresolved, {reason}: {count}")
+    if result.conflicts:
+        print(f"  Elements dropped for a key already used: {len(result.conflicts)}")
 
-        # Bootstrap schema
-        include_fragments = ddi_format == "lifecycle"
-        await ensure_schema(
-            driver,
-            database=settings.neo4j_database,
-            include_fragments=include_fragments,
+    # Count the dataset's nodes by label: every node it holds has an IN_DATASET edge.
+    auth = (settings.neo4j_user, settings.neo4j_password.get_secret_value())
+    with GraphDatabase.driver(settings.neo4j_uri, auth=auth) as driver:
+        records, _, _ = driver.execute_query(
+            """
+            MATCH (n:DDINode)-[:IN_DATASET]->(:Dataset {dataset_id: $dataset_id})
+            UNWIND [label IN labels(n) WHERE NOT label IN ['DDINode', 'Unresolved']] AS label
+            RETURN label, count(*) AS count
+            ORDER BY count DESC, label
+            """,
+            dataset_id=result.dataset_id,
+            database_=settings.neo4j_database,
         )
-        print("Schema ready")
-
-        # Load data
-        print("Loading...")
-        result: dict[str, int]
-        if ddi_format == "lifecycle":
-            fragment_loader = DDIFragmentLoader(driver, settings=settings)
-            result = await fragment_loader.load(ddi_path)
-        else:
-            codebook_loader = DDILoader(driver, settings=settings)
-            result = await codebook_loader.load(
-                ddi_path,
-                dataset_id=ddi_path.stem,
-                dataset_name=ddi_path.stem.replace("_", " ").title(),
-            )
-
-        # Print results. The loader's totals mix node-type counts with
-        # processing meta-stats ("relationships", "batches"); keep the latter
-        # out of the node listing so they aren't reported as node labels.
-        meta_keys = {"relationships", "batches"}
-        print("\nResults:")
-        for key, count in sorted(result.items()):
-            if count > 0 and key not in meta_keys:
-                print(f"  {key}: {count}")
-        print(f"  Relationships (edges): {result.get('relationships', 0)}")
-        print(f"  Batches processed: {result.get('batches', 0)}")
-        # Verify total nodes
-        async with driver.session(database=settings.neo4j_database) as session:
-            record = await session.run("MATCH (n) RETURN count(n) AS count")
-            data = await record.single()
-            total = data["count"] if data else 0
-        print(f"\nTotal nodes in database: {total}")
-
-    finally:
-        await driver.close()
+    print("\nNodes in the dataset, by label:")
+    for record in records:
+        print(f"  {record['label']}: {record['count']}")
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
