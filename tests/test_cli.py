@@ -1099,6 +1099,7 @@ def test_subcommand_surface_is_the_documented_verbs() -> None:
         "version",
         "export",
         "shapes",
+        "dcat-ap",
         "preview",
         "validate",
         "serve",

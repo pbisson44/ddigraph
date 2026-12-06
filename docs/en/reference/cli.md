@@ -21,6 +21,7 @@ Codebook, DDI-L FragmentInstance, and DDI-CDI files.
 | `load` | Stream a DDI or RDF file into Neo4j (auto-detects format) |
 | `export` | Write a DDI file as RDF, JSON, CSV, Arrow, or the files `neo4j-admin` imports. No database needed |
 | `shapes` | Write SHACL shapes for the DDI vocabulary |
+| `dcat-ap` | Write a DCAT-AP 3.0.1 catalogue record of the studies in DDI files (needs the `rdf` extra). No database needed |
 | `preview` | Summarise what is in a DDI file. No database needed |
 | `validate` | Check a DDI file against its official XSD, or an RDF file against the SHACL shapes |
 | `detect` | Detect the DDI format of a file without loading it |
@@ -184,6 +185,29 @@ of either flavor.
 | `--flavor` | Write the shapes of one flavor only: `codebook`, `lifecycle`, `cdi`, or an [experimental flavor](#experimental-flavors), `lifecycle4` or `cdi11` (default: the three stable flavors) |
 | `--format` | `turtle`, `ntriples`, `jsonld` or `rdfxml` (default: `turtle`) |
 | `--json` | Print the result summary as JSON |
+
+## DCAT-AP Records
+
+`dcat-ap` writes one DCAT-AP 3.0.1 catalogue for data portals. Each study
+in the files becomes a `dcat:Dataset`, and each data file a
+`dcat:Distribution`. What DDI does not hold, such as the publisher, the
+licence and the themes, comes from a TOML settings file. See
+[DCAT-AP Records](../user-guide/dcat-ap.md).
+
+```bash
+ddigraph dcat-ap survey.xml -c catalogue.toml -o record.ttl --validate
+```
+
+| Option | Description |
+| -------- | ------------- |
+| `xml_path` | One or more DDI files, of any flavor |
+| `-c`, `--catalogue` | The TOML settings file (required) |
+| `-o`, `--output` | Output file for the record (required) |
+| `--format` | `turtle`, `ntriples`, `jsonld` or `rdfxml` (default: `turtle`) |
+| `--validate` | Check the record against the bundled DCAT-AP 3.0.1 SHACL shapes (needs `[shacl]`), and exit 1 if it does not conform |
+| `--json` | Print the result summary as JSON |
+| `--memory-limit MB` | Memory the parse may use for sorting (default: 256) |
+| `--engine {auto,lxml,rust}` | Which code reads the file (default: `auto`) |
 
 ## Previewing a File
 
@@ -471,7 +495,9 @@ survey.xml: only FragmentInstance documents can be loaded; this file's root elem
 ```
 
 `export` and `preview` refuse it the same way. Save the content as a
-FragmentInstance, then load that file.
+FragmentInstance, then load that file. For DDI 3.3, ddi-l's
+`ddi to-fragment` does it: see
+[Use ddigraph with ddi-l and ddi2sdmx](../user-guide/sister-packages.md#load-a-ddiinstance).
 
 ### Untrusted and large files
 

@@ -232,6 +232,14 @@ read at all: it is a hash (BLAKE3) of the text form. Each part of the text
 form is **percent-encoded**: a space becomes `%20` and a colon `%3A`. So
 two different identities never share a text form.
 
+!!! note "This rule is proved"
+    "Never" is a strong word, so this rule has a proof, not only tests.
+    Tests try many identities. A proof covers every one. The proof is
+    written in Lean, a language for checking proofs by computer. It shows
+    that if two identities have the same text form, they are the same
+    identity. [Proofs](../advanced/proofs.md) says what is proved, and
+    what the proof leaves out.
+
 A derived identity shows its parts. In the survey's Codebook file, the
 concept "Demographic characteristics" has no ID, so it is named by the
 variable that holds it:

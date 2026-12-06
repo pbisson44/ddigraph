@@ -239,6 +239,15 @@ partie de la forme texte est **encodée en pourcentage** : une espace
 devient `%20` et un deux-points `%3A`. Deux identités différentes n'ont
 donc jamais la même forme texte.
 
+!!! note "Cette règle est prouvée"
+    « Jamais » est un mot fort, alors cette règle a une preuve, pas
+    seulement des tests. Les tests essaient beaucoup d'identités. Une
+    preuve les couvre toutes. La preuve est écrite en Lean, un langage
+    pour vérifier des preuves par ordinateur. Elle montre que si deux
+    identités ont la même forme texte, c'est la même identité.
+    [Preuves](../advanced/proofs.md) dit ce qui est prouvé, et ce que la
+    preuve laisse de côté.
+
 Une identité dérivée montre ses parties. Dans le fichier Codebook de
 l'enquête, le concept « Demographic characteristics » n'a pas d'ID : il
 est donc nommé par la variable qui le contient.

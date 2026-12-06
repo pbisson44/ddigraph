@@ -15,6 +15,10 @@ datasets of the [store](../user-guide/store.md), and scores each pair with
 [Splink](https://moj-analytical-services.github.io/splink/). A pair with its
 score is a **candidate**.
 
+[Module 24](../curriculum/module-24-match-scores.md) of the training
+curriculum teaches it step by step: how to read a score, and how to choose
+a threshold.
+
 ## A candidate is not a fact
 
 A candidate is a guess. The score says how likely the guess is, not that it

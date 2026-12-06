@@ -157,7 +157,7 @@ print(ddigraph.__version__)
 
 ```text
 True
-0.6.0
+0.6.1
 ```
 
 `sys.version_info` compares as a tuple, so `(3, 14, 0) >= (3, 12)` is
@@ -5760,5 +5760,190 @@ relationships of another. A is wrong: you can send `null` yourself,
 and it reads HEAD as it is at that moment. A ticket is no secret
 either: Flight checks no client, which is why it listens on
 `127.0.0.1` alone.
+
+## [Module 24: Find the same variable in two datasets](module-24-match-scores.md)
+
+### Exercises
+
+**Exercise 1 (O1, O2).**
+
+```bash
+ddigraph store add tests/fixtures/lfs_codebook.xml
+ddigraph store add tests/fixtures/lfs_lifecycle.xml
+ddigraph match lfs_codebook lfs_lifecycle --out first.jsonl
+ddigraph match lfs_codebook lfs_lifecycle --out second.jsonl
+cmp first.jsonl second.jsonl && echo "same file"
+```
+
+```text
+Generation 1 of dataset 'lfs_codebook': 80 nodes, 48 relationships
+Generation 1 of dataset 'lfs_lifecycle': 87 nodes, 108 relationships
+7 candidates between 'lfs_codebook' and 'lfs_lifecycle' in first.jsonl
+7 candidates between 'lfs_codebook' and 'lfs_lifecycle' in second.jsonl
+same file
+```
+
+The two files describe the same survey, but their nodes have different
+identities: a Codebook ID is scoped to its dataset, and a DDI-L item
+has a URN. So the graph holds two nodes for each variable, and `match`
+finds the seven pairs. The same seed, on the same generations, gives
+the same file: `cmp` prints nothing when two files are equal.
+
+**Exercise 2 (O3).**
+
+```python
+from ddigraph import ir
+from ddigraph.match import candidates
+from ddigraph.store import Store
+
+store = Store("ddigraph-store")
+for dataset in ("lfs_codebook", "lfs_lifecycle"):
+    path = f"tests/fixtures/{dataset}.xml"
+    store.write(dataset, ir.parse(path, dataset_id=dataset), memory_limit=64 * 2**20)
+
+names = {}
+for dataset in ("lfs_codebook", "lfs_lifecycle"):
+    for chunk in store.read(dataset):
+        for node in chunk.nodes:
+            if node.label == "Variable":
+                names[node.key] = node.properties["name"].value
+
+found = candidates(store, "lfs_codebook", "lfs_lifecycle")
+for candidate in sorted(found, key=lambda c: (-c.score, names[c.start])):
+    print(f"{candidate.score:.2f}  {names[candidate.start]:8} {names[candidate.end]}")
+```
+
+```text
+0.77  AGE      AGE
+0.77  AGEGRP   AGEGRP
+0.77  EDUC     EDUC
+0.77  HOURS    HOURS
+0.77  ILOSTAT  ILOSTAT
+0.77  REGION   REGION
+0.77  SEX      SEX
+```
+
+Splink learns how often other pairs agree from the data itself. Here,
+every variable has an exact twin, so more of the pairs it picks at
+random agree. Agreement looks less rare, so it counts for less, and
+the same kind of pair scores lower. That is why you compare the scores
+of one run with each other, not with the scores of another run.
+
+**Exercise 3 (O4).**
+
+Any threshold above 0.02 and up to 0.07 works, such as 0.05:
+
+```bash
+cp tests/fixtures/lfs_codebook.xml lfs_q3.xml
+python - <<'EOF'
+from pathlib import Path
+
+text = Path("lfs_q3.xml").read_text(encoding="utf-8")
+text = text.replace("third quarter", "fourth quarter")
+text = text.replace('name="SEX"', 'name="GENDER"')
+text = text.replace("Sex of the person", "Gender of the person")
+text = text.replace('name="HOURS"', 'name="HRSMAIN"')
+text = text.replace("Highest level of education", "Highest certificate, diploma or degree")
+text = text.replace("<labl>Age group</labl>", "<labl>Age group of the person</labl>")
+Path("lfs_q4.xml").write_text(text, encoding="utf-8")
+EOF
+ddigraph store add lfs_q3.xml > /dev/null
+ddigraph store add lfs_q4.xml > /dev/null
+ddigraph match lfs_q3 lfs_q4 --threshold 0.05 --out candidates.jsonl
+```
+
+```text
+6 candidates between 'lfs_q3' and 'lfs_q4' in candidates.jsonl
+```
+
+It keeps the five pairs of section 4 and HOURS with HRSMAIN: six right
+pairs, no wrong one. Only SEX with GENDER is missed. Remember that you
+could pick 0.05 only because you knew the right answer.
+
+**Exercise 4 (O5).**
+
+```python
+from pathlib import Path
+
+from ddigraph import ir
+from ddigraph.match import candidates
+from ddigraph.store import Store
+
+text = Path("tests/fixtures/lfs_codebook.xml").read_text(encoding="utf-8")
+text = text.replace("third quarter", "fourth quarter")
+text = text.replace('name="SEX"', 'name="GENDER"')
+text = text.replace("Sex of the person", "Gender of the person")
+text = text.replace('name="HOURS"', 'name="HRSMAIN"')
+text = text.replace("Highest level of education", "Highest certificate, diploma or degree")
+text = text.replace("<labl>Age group</labl>", "<labl>Age group of the person</labl>")
+text = text.replace('name="REGION"', 'name="PROV"')
+text = text.replace("Region of residence", "Province of residence")
+Path("lfs_q4.xml").write_text(text, encoding="utf-8")
+
+store = Store("ddigraph-store")
+for dataset, path in (("lfs_q3", "tests/fixtures/lfs_codebook.xml"), ("lfs_q4", "lfs_q4.xml")):
+    store.write(dataset, ir.parse(path, dataset_id=dataset), memory_limit=64 * 2**20)
+
+names = {}
+for chunk in store.read("lfs_q3"):
+    for node in chunk.nodes:
+        if node.label == "Variable":
+            names[node.key] = node.properties["name"].value
+
+found = candidates(store, "lfs_q3", "lfs_q4", threshold=0)
+print(sorted({names[c.start] for c in found}))
+```
+
+```text
+['AGE', 'AGEGRP', 'EDUC', 'HOURS', 'ILOSTAT']
+```
+
+REGION and SEX have no candidate at all, even at 0. Blocking never
+compared them: `REGION` and `PROV` share no first three letters, and
+"Region of residence" and "Province of residence" share no first five.
+No threshold brings such a pair back. Only a person who knows the
+survey, or a look at the questions and categories, finds it.
+
+### Quiz
+
+**Question 1 (O1): Two Codebook files each have a variable with the ID `V2`. You load both. How many nodes do the two variables make?**
+
+**B.** A Codebook ID means something only inside its file, so
+ddigraph scopes it to the dataset: `urn:ddigraph:scoped:lfs_q3:V2`
+and `urn:ddigraph:scoped:lfs_q4:V2`. A and C are tempting, but an ID
+or a name alone does not say that two things are the same. That is
+why `ddigraph match` exists.
+
+**Question 2 (O1): `ddigraph match` finds a candidate with a score of 0.95. What does ddigraph do with the two nodes?**
+
+**C.** A candidate is a guess, never a fact, even at 0.95. A person,
+or a rule you trust, decides. Then you record the decision in DDI,
+as B describes, but by hand, in the next file you load.
+
+**Question 3 (O2): Which field of a line of the candidates file tells you which versions of the datasets it was computed from?**
+
+**B.** `generation` holds the HEADs of the two datasets. A is
+tempting, but `model` names Splink's version and its settings, not
+the data. After you add a new generation, run `match` again.
+
+**Question 4 (O3): A pair scores 0.89 in one run, and another pair scores 0.77 in a run on other data. What can you say?**
+
+**B.** Splink learns how often other pairs agree from the data of
+each run, so the same kind of pair can score 0.89 in one and 0.77
+in the other, as Exercise 2 showed. Compare scores within one run.
+C is tempting, but a perfect pair rarely scores 1.
+
+**Question 5 (O4): You lower the threshold from 0.5 to 0. What happens?**
+
+**B.** In section 7, going from 0.5 to 0 kept three more pairs: one
+right, two wrong. D is tempting, but the threshold only filters the
+pairs Splink already compared. Blocking decides which pairs it
+compares.
+
+**Question 6 (O5): The variables `SEX` and `GENDER`, labelled Sex of the person and Gender of the person, get no candidate, even at a threshold of 0. Why?**
+
+**B.** This is blocking. A pair it never compares is never a
+candidate, whatever the threshold. A is tempting, but a threshold of
+0 keeps every pair that was compared, even one that scores 0.
 
 <!-- answer-keys:end -->

@@ -536,6 +536,16 @@ méthodes. La ligne `same graph` est le test le plus important de toute
 lentille : ce que vous relisez doit être ce que vous avez écrit. ddigraph
 l'appelle **PutGet**, et le vérifie pour chaque lentille qu'il fournit.
 
+!!! note "PutGet est prouvé pour la lentille en mémoire"
+    Les tests vérifient PutGet sur beaucoup de graphes. Pour la lentille
+    en mémoire, il y a aussi une preuve, écrite en Lean, un langage pour
+    vérifier des preuves par ordinateur. Elle couvre chaque bloc de nœuds
+    aux clés distinctes, écrit dans une lentille vide. Elle prouve aussi
+    une seconde loi, **GetPut** : réécrivez ce qu'une lecture donne, et
+    rien ne change. La preuve porte sur un modèle de la lentille, pas sur
+    son code Python.
+    [Preuves](../advanced/proofs.md) dit ce que le modèle laisse de côté.
+
 Cette lentille garde chaque jeu de données à part. Une lentille complète
 en fait plus : elle partage un nœud que deux jeux de données contiennent,
 garde une propriété qui ne lui appartient pas, et vérifie le type de

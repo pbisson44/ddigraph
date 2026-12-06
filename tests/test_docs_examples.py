@@ -689,6 +689,8 @@ def _stage_inputs(workdir: Path) -> None:
     clone.mkdir(parents=True)
     for path in _repo_fixtures():
         shutil.copyfile(path, clone / path.name)
+    # The DCAT-AP guide's samples: a settings file and two small studies.
+    shutil.copytree(FIXTURES / "dcat_ap", clone / "dcat_ap")
 
 
 def _env(needs: str = "") -> dict[str, str]:

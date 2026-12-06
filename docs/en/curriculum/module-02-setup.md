@@ -197,7 +197,7 @@ Expected output (a later release prints a higher number):
 <!-- output -->
 
 ```text
-0.6.0
+0.6.1
 ```
 
 Then read one sample file, as in [Module 1](module-01-metadata-as-a-graph.md):
@@ -233,7 +233,7 @@ Expected output:
 <!-- output -->
 
 ```text
-0.6.0
+0.6.1
 codebook
 ```
 
@@ -392,7 +392,7 @@ Expected output:
 
 ```text
 True
-0.6.0
+0.6.1
 ```
 
 ??? success "Answer"
@@ -411,7 +411,7 @@ True
 
     ```text
     True
-    0.6.0
+    0.6.1
     ```
 
     `sys.version_info` compares as a tuple, so `(3, 14, 0) >= (3, 12)` is

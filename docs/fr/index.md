@@ -238,8 +238,9 @@ ddigraph load path/to/survey.xml --dataset-id my-survey
 
     ---
 
-    23 modules en trois niveaux : les bases, le travail avancé, et un
-    parcours pour chaque moteur. Chacun a ses objectifs, ses exercices, un
+    24 modules en quatre niveaux : les bases, le travail avancé, un
+    parcours pour chaque moteur, et des sujets comme l'appariement de deux
+    jeux de données. Chacun a ses objectifs, ses exercices, un
     quiz et des résultats vérifiés, et la CI exécute son code.
 
     - [Vue d'ensemble du cours](curriculum/index.md)

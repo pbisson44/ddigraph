@@ -32,7 +32,7 @@ the [course overview](index.md#suggested-schedules) does.
 | Full-day workshop | 1–7 | 6 h 30 min | 4 h 40 min | All of Tier 1, up to a first load into Neo4j |
 | Three-day intensive | 1–16 | 15 h 50 min, about 5 h 20 min a day | 11 h 40 min | Tiers 1 and 2, with the capstone |
 | Backend day | your pick of 17–23 | up to 7 h 10 min | up to 5 h 20 min | The tracks for the backends you use |
-| Self-paced | 1–23, one module per session | | 17 h | 23 sessions of 30 to 60 min, about 4 to 6 weeks |
+| Self-paced | 1–24, one module per session | | 17 h 45 min | 24 sessions of 30 to 60 min, about 4 to 6 weeks |
 
 ## Using the learning objectives
 
@@ -268,6 +268,15 @@ server, so a class can carry on while you fix one.
 - Arrow Flight is for people who move large tables between programs. Skip
   it for a general audience.
 
+### Module 24: Find the same variable in two datasets
+
+- Before any code, ask the class to pair the two quarters' variables by
+  eye. Then compare their answer with what `match` finds.
+- Spend most of the time on section 7. Ask who in the room would pay for
+  a wrong pair, and who for a missed one, before you pick a threshold.
+- Say it more than once: a candidate is a guess. The decision goes back
+  into DDI, never into a merge.
+
 ## Common mistakes
 
 | Mistake | Module | Fix |
@@ -324,6 +333,10 @@ server, so a class can carry on while you fix one.
 | Shape (SHACL) | Forme (SHACL) |
 | Dataset | Jeu de données |
 | Grounding pack | Dossier d'ancrage |
+| Candidate | Candidat |
+| Score | Score |
+| Threshold | Seuil |
+| Blocking | Blocage |
 
 ## Collecting feedback
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import errno
 import importlib
 import os
@@ -32,6 +33,8 @@ if TYPE_CHECKING:
     from neo4j import Driver
 
     from ddigraph.ir.model import GraphChunk, ParseReport
+    from ddigraph.rdf.dcat_ap import Record
+    from ddigraph.validation import ShapesResult
 
 logger = get_logger(__name__)
 
@@ -588,6 +591,81 @@ def _shapes_command(args: argparse.Namespace, settings: Settings) -> None:
     print(f"Wrote {output}")
     print(f"Flavor: {args.flavor or 'all'}")
     print(f"Triples: {len(graph)}")
+
+
+def _dcat_ap_command(args: argparse.Namespace, settings: Settings) -> None:
+    """Write a DCAT-AP record of the studies in DDI files.
+
+    Needs no Neo4j connection. Prints each dataset with the recommended
+    properties it lacks, and with ``--validate`` the SHACL results; exits 1
+    when ``--validate`` finds the record does not conform.
+    """
+    from ddigraph.exporter import RDF_FORMATS
+
+    try:
+        from ddigraph.rdf.dcat_ap import build_catalogue, load_settings, validate_record
+
+        record_settings = load_settings(args.catalogue)
+        record = build_catalogue(
+            args.xml_paths,
+            record_settings,
+            chunk_size=settings.chunk_size,
+            huge_tree=settings.xml_huge_tree,
+            memory_limit=settings.memory_limit_mb * 2**20,
+            engine=settings.engine,
+        )
+        result = validate_record(record.graph) if args.validate else None
+    # ValueError: bad settings, an unreadable file or two datasets with one name.
+    # ImportError: a missing extra. OSError: an unreadable settings file.
+    except (ImportError, OSError, ValueError) as exc:
+        raise SystemExit(str(exc)) from exc
+
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    record.graph.serialize(
+        destination=str(output), format=RDF_FORMATS[args.format], encoding="utf-8"
+    )
+
+    if getattr(args, "json_output", False):
+        payload: dict[str, object] = {
+            "path": str(output),
+            "triples": len(record.graph),
+            "datasets": [dataclasses.asdict(report) for report in record.datasets],
+            "unmatched": list(record.unmatched),
+        }
+        if result is not None:
+            payload["valid"] = result.valid
+            payload["issues"] = [dataclasses.asdict(issue) for issue in result.issues]
+        print(orjson.dumps(payload).decode())
+    else:
+        _print_dcat_ap(output, record, result)
+    if result is not None and not result.valid:
+        raise SystemExit(1)
+
+
+def _print_dcat_ap(output: Path, record: Record, result: ShapesResult | None) -> None:
+    """Print what ``ddigraph dcat-ap`` wrote, dataset by dataset."""
+    print(f"Wrote {output}")
+    print(f"Datasets: {len(record.datasets)}  Triples: {len(record.graph)}")
+    for report in record.datasets:
+        print(f"- {report.name}: {report.title}")
+        print(f"  {report.iri}  distributions: {report.distributions}")
+        if report.missing_mandatory:
+            print(f"  Missing, mandatory: {', '.join(report.missing_mandatory)}")
+        if report.missing:
+            print(f"  Missing, recommended: {', '.join(report.missing)}")
+        if report.skipped_files:
+            print(f"  Left out, no access URL: {', '.join(report.skipped_files)}")
+    for name in record.unmatched:
+        print(f'Warning: [datasets."{name}"] names no dataset', file=sys.stderr)
+    if result is None:
+        return
+    if result.valid:
+        print("Conforms to DCAT-AP 3.0.1")
+        return
+    print(f"Does not conform to DCAT-AP 3.0.1: {result.total} result(s)")
+    for issue in result.issues:
+        print(f"  {issue}")
 
 
 def _preflight_validate(args: argparse.Namespace, settings: Settings) -> None:
@@ -1520,6 +1598,57 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit the result summary as JSON",
     )
     shapes_parser.set_defaults(handler=_shapes_command)
+
+    # dcat-ap command -- a catalogue record of the studies, for data portals.
+    dcat_parser = subcommands.add_parser(
+        "dcat-ap",
+        help=(
+            "Write a DCAT-AP 3.0.1 catalogue record of the studies in DDI files, for data "
+            "portals (needs the [rdf] extra; --validate needs [shacl])"
+        ),
+    )
+    dcat_parser.add_argument(
+        "xml_paths",
+        nargs="+",
+        type=_resolve_xml_path,
+        metavar="xml_path",
+        help="DDI Codebook, DDI-L FragmentInstance or DDI-CDI files, one dataset or more each",
+    )
+    dcat_parser.add_argument(
+        "-c",
+        "--catalogue",
+        required=True,
+        help="TOML settings file: the catalogue, dataset defaults and per-dataset overrides",
+    )
+    dcat_parser.add_argument(
+        "-o",
+        "--output",
+        required=True,
+        help="Output file for the record",
+    )
+    dcat_parser.add_argument(
+        "--format",
+        choices=list(rdf_formats),
+        default="turtle",
+        help="Serialisation of the record (default: turtle)",
+    )
+    dcat_parser.add_argument(
+        "--validate",
+        action="store_true",
+        help=(
+            "Check the record against the DCAT-AP 3.0.1 SHACL shapes, and exit with status 1 "
+            "if it does not conform (the record is still written)"
+        ),
+    )
+    dcat_parser.add_argument(
+        "--json",
+        dest="json_output",
+        action="store_true",
+        help="Emit the result summary as JSON",
+    )
+    _add_memory_limit(dcat_parser)
+    _add_engine(dcat_parser)
+    dcat_parser.set_defaults(handler=_dcat_ap_command)
 
     # preview command -- answers "what is actually in this file?" without a
     # database and without an optional extra.

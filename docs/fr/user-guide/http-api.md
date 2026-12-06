@@ -203,7 +203,7 @@ curl http://127.0.0.1:8000/health
 ```
 
 ```json
-{"status": "ok", "version": "0.6.0", "neo4j": "ok"}
+{"status": "ok", "version": "0.6.1", "neo4j": "ok"}
 ```
 
 Il répond toujours 200. `neo4j` vaut `"unreachable"` quand Neo4j ne

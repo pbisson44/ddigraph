@@ -466,6 +466,20 @@ ddigraph store list --store history
 ddigraph store show lfs --store history
 ```
 
+## Match two datasets
+
+Needs the `match` extra. Each candidate is a guess: check it before you
+trust it.
+
+<!-- runnable -->
+
+```bash
+ddigraph store add tests/fixtures/lfs_codebook.xml --store pairs
+ddigraph store add tests/fixtures/lfs_lifecycle.xml --store pairs
+ddigraph match lfs_codebook lfs_lifecycle --store pairs --out candidates.jsonl
+ddigraph match lfs_codebook lfs_lifecycle --store pairs --threshold 0 --out all.jsonl
+```
+
 ## Where each topic is taught
 
 | Topic | Module |
@@ -483,3 +497,4 @@ ddigraph store show lfs --store history
 | Language models | [14](module-14-grounding-a-model.md), [15](module-15-tools-over-the-graph.md) |
 | NetworkX, pandas, SQL, Gremlin | [18](module-18-networkx.md), [19](module-19-pandas.md), [20](module-20-sql.md), [22](module-22-gremlin.md) |
 | The HTTP API and Arrow Flight | [23](module-23-serve-the-graph.md) |
+| Matching two datasets, scores and thresholds | [24](module-24-match-scores.md) |
