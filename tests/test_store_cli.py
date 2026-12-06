@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from collections.abc import Iterator
 from datetime import timedelta
@@ -187,8 +188,10 @@ def test_add_strict_parsing_refuses_what_a_strict_load_refuses(
 
     with pytest.raises(SystemExit, match="3 elements claim the key of an earlier element"):
         _run(capsys, "store", "add", CODEBOOK, "--strict-parsing", "--store", root)
-    # One line naming the file and the line, not lxml's traceback.
-    with pytest.raises(SystemExit, match=rf"^{broken}: not well-formed XML: .*, line \d+"):
+    # One line naming the file and the line, not lxml's traceback. A Windows
+    # path holds backslashes, so it is escaped before it goes in the regex.
+    one_line = rf"^{re.escape(str(broken))}: not well-formed XML: .*, line \d+"
+    with pytest.raises(SystemExit, match=one_line):
         _run(capsys, "store", "add", broken, "--strict-parsing", "--store", root)
 
     assert Store(root).datasets() == []

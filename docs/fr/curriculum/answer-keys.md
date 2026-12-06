@@ -2414,7 +2414,10 @@ versions = "".join(
     text[start:end].replace(version_1, f"<versionIdentifier>{n}</versionIdentifier>")
     for n in range(1, 41)
 )
-Path("all-versions.xml").write_text(text[:start] + versions + text[end:], encoding="utf-8")
+# newline="\n" écrit les mêmes octets sous Windows : la taille est la même
+Path("all-versions.xml").write_text(
+    text[:start] + versions + text[end:], encoding="utf-8", newline="\n"
+)
 
 size = Path("all-versions.xml").stat().st_size
 print(f"Size: {size / 2**20:.1f} MB")

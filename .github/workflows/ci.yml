@@ -26,7 +26,9 @@ jobs:
     name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 25 || 20 }}
+    # Windows: its pytest step (25 minutes) must stop before the job does, so
+    # that a stuck test fails with its log: a cancelled job keeps none.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 40 || 20 }}
     defaults:
       run:
         # Git Bash on Windows, so every step is the same script on both.
@@ -127,11 +129,14 @@ jobs:
 
       - name: Pytest
         if: ${{ !(matrix.python-version == '3.12' && runner.os == 'Linux') }}
-        run: pytest
         # The doc examples each start a Python process, which is several
-        # times slower on Windows. On 5461194 the Linux 3.12 leg took 229 s
-        # and Windows 340 s, for 157 s locally; the suite now takes 268 s.
-        timeout-minutes: ${{ runner.os == 'Windows' && 15 || 10 }}
+        # times slower on Windows: on 2989950 Windows ran the suite in
+        # 1,157 s, for about 430 s locally, after 30 s of setup. Windows lists
+        # its 25 slowest tests, to show why it is slow, and a test still
+        # running after 5 minutes prints its stack (faulthandler_timeout in
+        # pyproject.toml).
+        run: pytest ${{ runner.os == 'Windows' && '--durations=25' || '' }}
+        timeout-minutes: ${{ runner.os == 'Windows' && 25 || 10 }}
 
       - name: Readability gate (docs/en Grade-10)
         if: matrix.python-version == '3.12' && runner.os == 'Linux'

@@ -1,5 +1,6 @@
 import argparse
 import dataclasses
+import errno
 import os
 import subprocess
 import sys
@@ -857,6 +858,44 @@ def test_a_reader_that_closed_the_pipe_ends_the_command_quietly(
     assert "Traceback" not in ran.stderr
     assert "BrokenPipeError" not in ran.stderr
     assert "Broken pipe" not in ran.stderr
+
+
+@pytest.mark.parametrize(
+    ("platform", "error", "closed"),
+    [
+        ("linux", BrokenPipeError(errno.EPIPE, "Broken pipe"), True),
+        ("win32", BrokenPipeError(errno.EPIPE, "Broken pipe"), True),
+        # Windows reports a write to a pipe with no reader as EINVAL, with no file
+        ("win32", OSError(errno.EINVAL, "Invalid argument"), True),
+        ("win32", OSError(errno.EINVAL, "Invalid argument", "C:\\bad?name.xml"), False),
+        ("linux", OSError(errno.EINVAL, "Invalid argument"), False),
+        ("win32", OSError(errno.EACCES, "Permission denied"), False),
+    ],
+    ids=["posix", "windows-epipe", "windows-einval", "windows-bad-path", "linux-einval", "other"],
+)
+def test_only_a_write_to_a_closed_pipe_counts_as_one(
+    platform: str, error: OSError, closed: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """On Windows, ``| head -n 1`` printed an ``OSError: [Errno 22]`` traceback, and exited 120."""
+    monkeypatch.setattr(sys, "platform", platform)
+
+    assert cli._closed_pipe(error) is closed
+
+
+def test_main_reraises_an_error_that_is_not_a_closed_pipe(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    error = OSError(errno.EINVAL, "Invalid argument", "C:\\bad?name.xml")
+
+    def fail(argv: object) -> None:
+        raise error
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(cli, "_main", fail)
+
+    with pytest.raises(OSError) as excinfo:
+        cli.main([])
+    assert excinfo.value is error
 
 
 def test_an_undetectable_load_format_is_a_usage_error(

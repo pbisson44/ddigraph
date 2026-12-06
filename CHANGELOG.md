@@ -687,7 +687,8 @@ something that was wrong, but check them before you upgrade.
   ddigraph-core stand-in ships its LICENSE too.
 - **A closed pipe ends a command quietly.** `ddigraph ... | head -n 1`
   could end in a `BrokenPipeError` traceback. The command now exits with
-  status 1 and prints nothing more, as Python's `signal` docs advise.
+  status 1 and prints nothing more, as Python's `signal` docs advise. So
+  it does on Windows, where the error is an `OSError` with `EINVAL`.
 - **`--strict-parsing` reports a syntax error in one line.** `load` and
   `store add` ended in a traceback on a file that is not well-formed XML,
   since lxml's `XMLSyntaxError` is not a `ValueError`. They now print the

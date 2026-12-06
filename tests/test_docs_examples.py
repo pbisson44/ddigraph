@@ -137,13 +137,19 @@ def _blocks() -> list[tuple[str, str, str, str, str | None]]:
 BLOCKS = _blocks()
 
 
-def _matches(expected: str, actual: str) -> bool:
+def _matches(expected: str, actual: str, *, windows: bool = os.name == "nt") -> bool:
     """Return whether output matches its documented form, with ``...`` for anything.
 
     A line that is only ``...`` stands for any number of lines, none
     included; ``...`` inside a line stands for any text on that line.
     Trailing spaces, and blank lines at the end, are ignored.
+
+    A page shows POSIX paths, such as ``.../tests/fixtures/x.xml``, and
+    Windows prints its own, with backslashes. So on Windows a ``/`` in the
+    page matches either separator. Every other character, a backslash
+    included, still has to match itself.
     """
+    separator = r"[/\\]" if windows else "/"
 
     def lines(text: str) -> list[str]:
         rows = [line.rstrip() for line in text.split("\n")]
@@ -156,7 +162,8 @@ def _matches(expected: str, actual: str) -> bool:
         if line.strip() == "...":
             pattern.append(r"(?:[^\n]*\n)*?")
         else:
-            pattern.append(".*".join(re.escape(part) for part in line.split("...")) + r"\n")
+            parts = (re.escape(part).replace("/", separator) for part in line.split("..."))
+            pattern.append(".*".join(parts) + r"\n")
     text = "".join(f"{line}\n" for line in lines(actual))
     return re.fullmatch("".join(pattern), text) is not None
 
@@ -249,7 +256,39 @@ def test_an_output_block_checks_the_block_above_it_at_its_indent() -> None:
     ],
 )
 def test_output_matching(expected: str, actual: str, matches: bool) -> None:
-    assert _matches(expected, actual) is matches
+    assert _matches(expected, actual, windows=False) is matches
+
+
+_PAGE_PATH = "File: .../tests/fixtures/x.xml"
+_WINDOWS_PATH = "File: C:\\Temp\\d1\\tests\\fixtures\\x.xml"
+
+
+@pytest.mark.parametrize(
+    ("expected", "actual", "windows", "matches"),
+    [
+        # A page shows a POSIX path; Windows prints its own
+        (_PAGE_PATH, _WINDOWS_PATH, True, True),
+        (_PAGE_PATH, _WINDOWS_PATH, False, False),
+        ("readable: tests/fixtures/x.xml", "readable: tests\\fixtures\\x.xml", True, True),
+        # Any other backslash still has to match itself
+        ('{"text": "a\\nb"}', '{"text": "a\\nb"}', True, True),
+        ('{"text": "a\\nb"}', '{"text": "a/nb"}', True, False),
+        (_PAGE_PATH, "File: C:\\Temp\\tests\\fixtures\\y.xml", True, False),
+    ],
+    ids=[
+        "windows-path",
+        "posix-strict",
+        "relative",
+        "both-backslash",
+        "backslash-stays",
+        "other-file",
+    ],
+)
+def test_output_matching_reads_a_windows_path_as_the_page_s_posix_one(
+    expected: str, actual: str, windows: bool, matches: bool
+) -> None:
+    """On Windows, 30 curriculum examples printed paths with backslashes."""
+    assert _matches(expected, actual, windows=windows) is matches
 
 
 def test_runnable_reads_a_block_nested_in_an_admonition() -> None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import errno
 import importlib
 import os
 import sys
@@ -1830,7 +1831,8 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     A reader that closes the pipe early, as ``| head -n 1`` does, ends the
     command with status 1 and no traceback, as the "Note on SIGPIPE" in
-    Python's :mod:`signal` docs advises.
+    Python's :mod:`signal` docs advises. On Windows too, where that write
+    fails another way (see :func:`_closed_pipe`).
 
     Args:
         argv: Optional argument vector. When ``None`` (the default), argparse
@@ -1843,12 +1845,33 @@ def main(argv: Sequence[str] | None = None) -> None:
         finally:
             # Flush here, so that a closed pipe fails inside the try.
             sys.stdout.flush()
-    except BrokenPipeError:
+    except OSError as error:
+        if not _closed_pipe(error):
+            raise
         # Python flushes stdout again at exit: send what is left to devnull,
         # so that this flush does not fail too.
         devnull = os.open(os.devnull, os.O_WRONLY)
         os.dup2(devnull, sys.stdout.fileno())
         sys.exit(1)
+
+
+def _closed_pipe(error: OSError) -> bool:
+    """Return whether an error is a write to a pipe whose reader is gone.
+
+    Linux and macOS raise :class:`BrokenPipeError`. Windows raises an
+    ``OSError`` with ``EINVAL`` ("Invalid argument") instead. A bad path
+    raises ``EINVAL`` on Windows too, but names its file, so an ``EINVAL``
+    without a file name is the pipe.
+
+    Args:
+        error: What a write to stdout, or the command, raised.
+
+    Returns:
+        True when the pipe's reader closed it.
+    """
+    if isinstance(error, BrokenPipeError):
+        return True
+    return sys.platform == "win32" and error.errno == errno.EINVAL and error.filename is None
 
 
 def _main(argv: Sequence[str] | None) -> None:

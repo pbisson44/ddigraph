@@ -497,7 +497,10 @@ head = (
     "</titlStmt></citation></stdyDscr>"
     '<fileDscr ID="F1"><fileTxt><fileName>lfs_1996_2025.csv</fileName></fileTxt></fileDscr>'
 )
-Path("big.xml").write_text(f"{head}<dataDscr>{copies}</dataDscr></codeBook>", encoding="utf-8")
+# newline="\n" writes the same bytes on Windows, so the size is the same
+Path("big.xml").write_text(
+    f"{head}<dataDscr>{copies}</dataDscr></codeBook>", encoding="utf-8", newline="\n"
+)
 print(f"big.xml: {Path('big.xml').stat().st_size:,} bytes")
 
 chunks = nodes = relationships = largest = 0
@@ -785,7 +788,10 @@ Default limit: rust
         text[start:end].replace(version_1, f"<versionIdentifier>{n}</versionIdentifier>")
         for n in range(1, 41)
     )
-    Path("all-versions.xml").write_text(text[:start] + versions + text[end:], encoding="utf-8")
+    # newline="\n" writes the same bytes on Windows, so the size is the same
+    Path("all-versions.xml").write_text(
+        text[:start] + versions + text[end:], encoding="utf-8", newline="\n"
+    )
 
     size = Path("all-versions.xml").stat().st_size
     print(f"Size: {size / 2**20:.1f} MB")
