@@ -1,25 +1,29 @@
 [build-system]
-requires = ["hatchling>=1.25"]
+requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
 name = "ddigraph"
-version = "0.5.1"
-description = "DDI to Knowledge Graph toolkit - transform DDI metadata into graph databases (Neo4j, RDF, Gremlin, NetworkX)"
-authors = [{name = "ddigraph maintainers", email = "ddigraph@noreply.github.com"}]
+version = "0.6.0"
+description = "DDI to Knowledge Graph toolkit - transform DDI Codebook, Lifecycle and CDI metadata into graphs (Neo4j, RDF, Gremlin, NetworkX, pandas)"
+authors = [{name = "Philippe Bisson", email = "pbisson44@gmail.com"}]
+maintainers = [{name = "Philippe Bisson"}]
 readme = "README.md"
-license = {file = "LICENSE"}
-requires-python = ">=3.12,<3.15"
+# ddigraph's code is MIT. The wheel also ships the DDI Alliance's XML schemas
+# (schemas/, CC-BY-4.0), with their licence; NOTICE credits them.
+license = "MIT AND CC-BY-4.0"
+license-files = ["LICENSE", "NOTICE", "schemas/license.txt"]
+requires-python = ">=3.12,<3.16"
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
-  "License :: OSI Approved :: MIT License",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Typing :: Typed",
   "Topic :: Database",
   "Topic :: Database :: Front-Ends",
@@ -48,11 +52,20 @@ keywords = [
 # backends (RDF, Gremlin, NetworkX, pandas, SDMX) ship as optional
 # extras below, keeping the base install small.
 dependencies = [
-  "lxml>=5.1",
+  # 6.2.0 fixes GHSA-59qx-3jjv-x996 (an iterparse crash on a malformed entity)
+  # and other security issues; 6.1.3 fixed CVE-2026-41066 (XXE through iterparse).
+  "lxml>=6.2.0",
+  # The IR (ddigraph.ir) and node keys (ddigraph.urn).
+  "blake3>=1.0",
+  "msgspec>=0.19",
   "neo4j>=5.19",
   "orjson>=3.10",
   "pydantic>=2.7",
   "pydantic-settings>=2.13.1",
+  # The Rust engine, at ddigraph's own version: a compiled wheel where one fits,
+  # elsewhere a pure-Python stand-in (rust/fallback), and ddigraph reads every
+  # file with lxml. Nothing is ever compiled at install time.
+  "ddigraph-core==0.6.0",
 ]
 
 [project.scripts]
@@ -75,6 +88,25 @@ gremlin = ["gremlinpython>=3.8.1,<4.0.0"]
 networkx = ["networkx>=3.6.1"]
 pandas = ["pandas>=2.3.3", "openpyxl>=3.1.5"]
 sdmx = ["sdmx1>=2.26"]
+# ``ddigraph serve``: the HTTP API in ``ddigraph.server``.
+api = ["fastapi>=0.115", "uvicorn>=0.32", "python-multipart>=0.0.18"]
+# ``ddigraph export --format arrow``: Arrow IPC files, through pyarrow, imported lazily.
+arrow = ["pyarrow>=23.0"]
+# ``ddigraph.lens.oxigraph``: an Oxigraph RDF store, through pyoxigraph and rdflib, imported lazily.
+oxigraph = ["rdflib>=7.5.0,<8.0.0", "pyoxigraph>=0.5.13"]
+# Hypothesis strategies in ``ddigraph.testing``, for property-based tests.
+testing = ["hypothesis>=6.170.23"]
+# ``ddigraph.sandbox``: the Rust engine as a WebAssembly guest, through wasmtime, imported
+# lazily. 46.0.1 is the first release that charges fuel for each byte memory.copy and
+# memory.fill touch, so fuel stops a guest that loops on them.
+sandbox = ["wasmtime>=46.0.1"]
+# ``ddigraph.lens.sql`` on PostgreSQL, through psycopg 3, imported lazily.
+postgres = ["psycopg[binary]>=3.3.9"]
+# ``ddigraph.lens.sql`` on DuckDB, with duckpgq for SQL/PGQ, imported lazily. duckpgq has no
+# signed build for DuckDB 2 yet.
+duckdb = ["duckdb>=1.5,<2"]
+# ``ddigraph.match``: candidate links between datasets with Splink, on DuckDB, imported lazily.
+match = ["splink>=5,<6", "duckdb>=1.5,<2"]
 all = [
   "rdflib>=7.5.0,<8.0.0",
   "pyshacl>=0.26",
@@ -83,22 +115,38 @@ all = [
   "pandas>=2.3.3",
   "openpyxl>=3.1.5",
   "sdmx1>=2.26",
+  "fastapi>=0.115",
+  "uvicorn>=0.32",
+  "python-multipart>=0.0.18",
+  "pyarrow>=23.0",
+  "pyoxigraph>=0.5.13",
+  "psycopg[binary]>=3.3.9",
+  # DuckDB 1.x has no wheel for Python 3.15, so all leaves it, and Splink,
+  # which needs it, out there. The duckdb and match extras still name it.
+  "duckdb>=1.5,<2; python_version < '3.15'",
+  "splink>=5,<6; python_version < '3.15'",
 ]
 
 dev = [
-  "mypy>=1.10",
-  "ruff>=0.15.10",
+  # Pinned exactly: a new ruff or mypy can change what they report, so they
+  # move by hand (Dependabot skips them), and pre-commit pins the same ruff.
+  "mypy==2.4.1",
+  "ruff==0.17.6",
   "pytest>=8.2",
+  # Gherkin scenarios (tests/bdd/features) for the user-facing behaviour.
+  "pytest-bdd==9.0.1",
+  # Mutation testing (make mutation); [tool.mutmut] sets its scope.
+  "mutmut==3.8.1",
+  # Markdown lint, in Python (.pymarkdown.json). Not on 3.15: its pyjson5 has
+  # no wheel there yet, and the lint runs on 3.12 only.
+  "pymarkdownlnt==0.9.42; python_version < '3.15'",
   "pytest-asyncio>=0.23",
   "pytest-cov>=4.1",
   "psutil>=5.9",
+  # Property-based tests (tests/invariants and the XML hardening tests).
+  "hypothesis>=6.170.23",
   "types-lxml>=2026.2.16",
   "pre-commit>=3.7",
-  # Build-time only: ``scripts/generate_schema_definitions.py`` drives the
-  # XSD -> ``schema/_generated`` codegen with ``xmlschema.XMLSchema11``.
-  # Nothing under ``src/ddigraph/`` imports it and the script is not shipped
-  # in the wheel, so it has no business in the runtime dependency set.
-  "xmlschema>=3.4",
   # The RDF tier is optional at runtime but exercised by the test suite.
   "rdflib>=7.5.0,<8.0.0",
   "pyshacl>=0.26",
@@ -109,6 +157,26 @@ dev = [
   "networkx>=3.6.1",
   "pandas>=2.3.3",
   "gremlinpython>=3.8.1,<4.0.0",
+  # ``export --format arrow`` is tested, not just shipped.
+  "pyarrow>=23.0",
+  # The Oxigraph lens is tested, not just shipped.
+  "pyoxigraph>=0.5.13",
+  # The SQL lens and the candidate layer are tested, not just shipped.
+  "psycopg[binary]>=3.3.9",
+  # Not on 3.15 until DuckDB ships a wheel for it: CI built DuckDB from
+  # source there, 20 to 40 minutes a run. Splink needs DuckDB. Their tests
+  # skip without them, and the 3.12 legs run them.
+  "duckdb>=1.5,<2; python_version < '3.15'",
+  "splink>=5,<6; python_version < '3.15'",
+  # Build-time only: ``scripts/build_metamodel.py`` writes the metamodel as
+  # YAML and the tests read it (``ddigraph.mm.model``, through msgspec.yaml).
+  # The runtime reads the tables generated from it, never the YAML.
+  "pyyaml>=6.0",
+  # The HTTP API is tested in-process; starlette's TestClient needs httpx2.
+  "fastapi>=0.115",
+  "uvicorn>=0.32",
+  "python-multipart>=0.0.18",
+  "httpx2>=2.16",
   # Packaging audit tools used by the CI publish pipeline.
   "build>=1.2",
   "twine>=5.1",
@@ -116,21 +184,25 @@ dev = [
   "check-manifest>=0.50",
 ]
 docs = [
-  "mkdocs>=1.6,<2",
-  "mkdocs-material>=9.5",
-  "mkdocs-static-i18n>=1.2",
+  # The site generator (zensical.toml, zensical.fr.toml), and the tool that
+  # pushes the built site to the gh-pages branch.
+  "zensical>=0.1.4,<0.2",
+  "ghp-import>=2.1",
   "pymdown-extensions>=10.21.2",
   "textstat>=0.7",
 ]
 
 [tool.ruff]
 line-length = 100
-target-version = "py314"
+target-version = "py312"  # match requires-python; py314 lets format emit 3.14-only syntax
 # ``mutmut`` generates a mutated copy of the tree here. It is machine
 # written, deliberately broken, and regenerated on every run.
 extend-exclude = ["mutants"]
 
 [tool.ruff.lint]
+# Preview rules apply only when named below, so preview changes no stable rule.
+preview = true
+explicit-preview-rules = true
 select = [
   "E",
   "F",
@@ -140,6 +212,16 @@ select = [
   "RUF",
   "D",
   "N",
+  # Complexity at most 15 (see [tool.ruff.lint.mccabe]). The functions over it
+  # carry "noqa: C901" and are listed as known debt in docs/en/project/quality.md.
+  "C90",
+  # No blind "except Exception": the few that turn any failure into a reported
+  # result carry "noqa: BLE001" with the reason.
+  "BLE",
+  # A name with a leading _ is internal to ddigraph (PEP 8): modules of the
+  # package may share it, nothing outside may import it. tests/test_naming.py
+  # checks the other half of the rule, that public names are in __all__.
+  "PLC2701",
 ]
 # D100/D104/D105/D107: stop requiring docstrings on every module/package/magic.
 # D203/D213: pick the Google-convention sibling rules.
@@ -162,6 +244,18 @@ ignore = [
   "N811",
 ]
 
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.per-file-ignores]
+# Tests may reach internal names, and their data generators may branch as
+# much as the data they draw; the generators build and read the generated
+# tables in ddigraph.schema._generated.
+"tests/**" = ["PLC2701", "C901", "BLE001"]
+"scripts/generate_rust_tables.py" = ["PLC2701"]
+"scripts/generate_vocabulary.py" = ["PLC2701"]
+"scripts/xsd_coverage.py" = ["PLC2701"]
+
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
@@ -175,8 +269,13 @@ line-ending = "lf"
 known-first-party = ["ddigraph"]
 combine-as-imports = true
 
+# In this repository, ddigraph-core is the pure-Python stand-in, so no one needs
+# Rust; build the engine on request (CONTRIBUTING.md, "The Rust engine").
+[tool.uv.sources]
+ddigraph-core = { path = "rust/fallback" }
+
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.15"
 strict = true
 warn_unreachable = true
 mypy_path = "src"
@@ -202,7 +301,15 @@ module = [
   "pandas.*",
   "gremlin_python",
   "gremlin_python.*",
+  "pyarrow",
+  "pyarrow.*",
 ]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# The duckdb and match extras. They ship type information, but the dev extra
+# leaves them out on Python 3.15, where DuckDB has no wheel yet.
+module = ["duckdb", "duckdb.*", "splink", "splink.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
@@ -213,14 +320,29 @@ module = ["textstat"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-addopts = "-q"
+# ``slow``, ``bench`` and ``curriculum`` tests run only when asked for
+# (``pytest -m slow``), so the default suite stays inside CI's time limit.
+addopts = '-q -m "not slow and not bench and not curriculum"'
+# Only tests/: mutmut leaves a copy of the tree, tests included, in mutants/.
+testpaths = ["tests"]
+# A test still running after 5 minutes prints every thread's stack, so a
+# hang shows its line in the log before CI stops the job.
+faulthandler_timeout = 300
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 markers = [
   "asyncio: mark test as requiring asyncio support",
+  "slow: long property-based or invariant runs; run with -m slow",
+  "live: needs a live Neo4j (DOCS_NEO4J_URI), PostgreSQL (DOCS_POSTGRES_URI) or Gremlin Server (GREMLIN_URL); skips itself otherwise",
+  "bench: benchmarks with time and memory budgets; run with -m bench",
+  "curriculum: the training curriculum's examples; run with -m curriculum, which CI's docs-cypher job does",
 ]
 filterwarnings = [
   # neo4j driver uses deprecated asyncio.iscoroutinefunction (fixed in future neo4j versions)
   "ignore:.*asyncio.iscoroutinefunction.*:DeprecationWarning:neo4j",
+  # rdflib's JSON-LD parser builds a ConjunctiveGraph itself, whatever graph it
+  # parses into, so no caller can avoid this one.
+  "ignore:ConjunctiveGraph is deprecated:DeprecationWarning:rdflib.plugins.parsers.jsonld",
 ]
 
 [tool.coverage.run]
@@ -238,46 +360,50 @@ exclude_lines = [
   "raise NotImplementedError",
   "@abstractmethod",
 ]
-fail_under = 70
+# The suite measures about 98% (branches on). A change that drops below 95 needs tests.
+fail_under = 95
 show_missing = true
 
 [tool.check-manifest]
 # The hatch sdist target intentionally ships only the runtime tree
 # (``src/ddigraph/**``, the bundled XSDs, the LICENSE and README). Tests,
-# demo data, docs, ops scripts, and editor / pre-commit fixtures live in
+# benchmark budgets, demo data, docs, ops scripts, and editor / pre-commit fixtures live in
 # VCS but stay out of the published artefact -- listing them here keeps
 # ``check-manifest`` from flagging the omission as drift.
 ignore = [
   ".github/**",
-  ".markdownlint.json",
-  ".markdownlintignore",
+  ".pymarkdown.json",
   ".pre-commit-config.yaml",
   ".gitignore",
   "CHANGELOG.md",
-  "CLAUDE.md",
-  "CODE_OF_CONDUCT.md",
   "Makefile",
   "SECURITY.md",
-  "mkdocs.yml",
-  "poetry.lock",
   "uv.lock",
-  "audit/**",
+  "zensical.fr.toml",
+  "zensical.toml",
+  "benchmarks/**",
   "demo/**",
   "docs/**",
-  "hooks/**",
-  "plans/**",
+  "overrides/**",
+  # The Lean 4 proofs (experimental), checked by tests/test_proofs.py.
+  "proofs/**",
+  "src/ddigraph/mm/model/**",
+  # The ddigraph-core distribution, built from rust/ with maturin.
+  "rust/**",
   "scripts/**",
   "tests/**",
 ]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ddigraph"]
+# The metamodel is read by the build scripts and the tests only; the runtime
+# reads the tables generated from it.
+exclude = ["src/ddigraph/mm/model/*.yaml"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "schemas" = "ddigraph/schemas"
 "scripts/update_schemas.py" = "ddigraph/scripts/update_schemas.py"
 "src/ddigraph/py.typed" = "ddigraph/py.typed"
-"src/ddigraph/schema/_overrides/schema_overrides.toml" = "ddigraph/schema/_overrides/schema_overrides.toml"
 "LICENSE" = "LICENSE"
 "NOTICE" = "NOTICE"
 "README.md" = "README.md"
@@ -300,30 +426,44 @@ include = [
 # Mutation testing is scoped, not global. The parsers run to thousands of
 # lines and mutating them would take hours for little signal: they are
 # already pinned by byte-equality snapshots and a blocking 100 % XSD
-# coverage gate. What benefits is the 0.5.0 vocabulary and graph tier,
-# where the tests are the only thing between a subtle mapping error and
-# silently wrong RDF.
+# coverage gate. What benefits is where the tests are the only thing
+# between a subtle mistake and a silently wrong graph: the RDF vocabulary
+# and graph tier, node identity, the memory lens, and the query model and
+# its reference evaluator, which every engine's answers are checked against.
 #
-# Run with: make mutation
+# Run with: make mutation (Linux, macOS or WSL), or start the "Mutation
+# testing" workflow by hand. docs/en/project/quality.md records the scores.
 source_paths = ["src/ddigraph"]
 only_mutate = [
   "src/ddigraph/rdf/vocabulary.py",
   "src/ddigraph/rdf/writer.py",
   "src/ddigraph/rdf/reader.py",
-  "src/ddigraph/graph/writer.py",
   "src/ddigraph/graph/view.py",
+  "src/ddigraph/urn/__init__.py",
+  "src/ddigraph/lens/memory.py",
+  "src/ddigraph/query/model.py",
+  "src/ddigraph/query/evaluate.py",
 ]
 # mutmut runs from a copied tree, so anything the suite reads at runtime
 # has to come along: the fixtures, the bundled XSDs, and the overrides
 # TOML the schema tables are built from.
 also_copy = ["tests/", "schemas/", "pyproject.toml"]
-# Only the tests that actually cover the mutated modules. Running all
-# 1400 per mutant would make this unusable.
+# Only the tests that cover the mutated modules; mutmut then runs, for each
+# mutant, the ones that reach its function.
 pytest_add_cli_args_test_selection = [
   "tests/test_rdf_vocabulary.py",
   "tests/test_rdf_export.py",
   "tests/test_rdf_roundtrip.py",
   "tests/test_shacl.py",
   "tests/test_graph_view.py",
-  "tests/test_graph_writer.py",
+  "tests/test_urn.py",
+  "tests/test_lens_memory.py",
+  "tests/test_ir_memory.py",
+  "tests/test_query.py",
+  # The lenses that convert to and from columns through the memory lens's
+  # helpers, and the RDF lens that drives the writer and the reader.
+  "tests/test_lens_networkx.py",
+  "tests/test_lens_pandas.py",
+  "tests/test_lens_sql.py",
+  "tests/test_lens_rdf.py",
 ]

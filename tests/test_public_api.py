@@ -77,6 +77,14 @@ def test_no_private_names_in_dunder_all(module_name: str) -> None:
     assert not private, f"{module_name}.__all__ exports private name(s): {private}"
 
 
+@pytest.mark.parametrize("module_name", _iter_public_modules())
+def test_every_name_in_dunder_all_exists(module_name: str) -> None:
+    """A stale ``__all__`` entry makes ``from module import *`` raise."""
+    module = importlib.import_module(module_name)
+    missing = [name for name in module.__all__ if not hasattr(module, name)]
+    assert not missing, f"{module_name}.__all__ names what it does not define: {missing}"
+
+
 def test_no_exported_name_shadows_a_submodule() -> None:
     """A re-exported function must not share a name with a submodule.
 
@@ -106,23 +114,19 @@ def test_no_exported_name_shadows_a_submodule() -> None:
 def test_private_modules_are_not_referenced_from_docs_or_demos() -> None:
     """User-facing documentation and demos must not import private modules.
 
-    ``ddigraph.schema._generated`` and ``ddigraph.schema._overrides`` exist
-    as internal seams between the XSD generator and the runtime tables;
-    external code (docs examples, demo scripts) should consume the public
-    re-exports under ``ddigraph.schema.definitions`` instead.
+    ``ddigraph.schema._generated`` is the internal seam between the
+    generator and the runtime; external code (docs examples, demo scripts)
+    should use the public API (``ddigraph``, ``ddigraph.ir``,
+    ``ddigraph.lens``, ``ddigraph.mm``) instead.
 
     The ``docs/<lang>/project/`` subtree is exempt: those are
     maintainer-facing design / contributor documents (e.g.
-    ``dsl-design.md``) whose whole purpose is to describe the private
+    ``contributing.md``) whose whole purpose is to describe the private
     internals by name. The guard targets *user-facing* guides
     (getting-started, user-guide, backends, advanced) where naming a
     private module would mislead an end user into importing it.
     """
-    forbidden_substrings = (
-        "ddigraph.schema._generated",
-        "ddigraph.schema._overrides",
-        "ddigraph.ingest._",
-    )
+    forbidden_substrings = ("ddigraph.schema._generated",)
     offenders: list[str] = []
     for tree in (_REPO_ROOT / "docs", _REPO_ROOT / "demo"):
         if not tree.exists():
@@ -147,3 +151,32 @@ def test_top_level_dunder_all_includes_crud_surface() -> None:
     crud = {"load", "aload", "detect", "bootstrap", "abootstrap", "LoadResult"}
     missing = crud - set(ddigraph.__all__)
     assert not missing, f"top-level __all__ dropped CRUD entry points: {missing}"
+
+
+def test_detect_ddi_format_is_the_ir_one() -> None:
+    """``ddigraph.detect_ddi_format`` is the one :func:`ddigraph.ir.parse` uses."""
+    import ddigraph
+    from ddigraph.ir import detect
+
+    assert "detect_ddi_format" in ddigraph.__all__
+    assert ddigraph.detect_ddi_format is detect.detect_ddi_format
+
+
+def test_the_0_5_parser_names_are_gone() -> None:
+    """0.6.0 removed the old parsers and tables, and the power-user names they gave."""
+    import ddigraph
+
+    removed = {
+        "CDIBatch",
+        "CDIBatchStream",
+        "DDIBatch",
+        "DDIFragmentParser",
+        "DDISchema",
+        "Fragment",
+        "FragmentReference",
+        "is_cdi_format",
+        "parse_cdi_batches",
+        "parse_ddi_batches",
+    }
+    assert removed.isdisjoint(ddigraph.__all__)
+    assert [name for name in sorted(removed) if hasattr(ddigraph, name)] == []

@@ -1,0 +1,24 @@
+# The stand-in for ddigraph-core on platforms with no compiled wheel (Alpine,
+# Windows on ARM, PyPy...). It is a pure-Python wheel with the same name and
+# version: pip prefers a compiled wheel that fits and takes this one otherwise,
+# so installing ddigraph never compiles Rust. Importing it raises
+# ModuleNotFoundError, and ddigraph reads every file with lxml.
+# It is published as a wheel only; the sdist is the real one, in rust/.
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ddigraph-core"
+version = "0.6.0"
+description = "Stand-in for ddigraph's Rust engine where no compiled wheel exists"
+authors = [{name = "Philippe Bisson", email = "pbisson44@gmail.com"}]
+maintainers = [{name = "Philippe Bisson"}]
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+# A copy of the repository's LICENSE: a license file must be in this folder.
+license-files = ["LICENSE"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["ddigraph_core"]

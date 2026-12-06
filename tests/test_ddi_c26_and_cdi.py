@@ -1,19 +1,16 @@
-"""Tests for DDI-C 2.6 and DDI-CDI 1.0 schema support."""
+"""DDI-Codebook 2.6 and DDI-CDI 1.0 files read through ``ddigraph.ir.parse``.
+
+These checks came from the tests of ddigraph 0.5's Codebook and CDI parsers:
+each element they read is a node of the IR, with the same values.
+"""
 
 from pathlib import Path
 
 import pytest
 
-from ddigraph.ingest.cdi_loader import (
-    is_cdi_format,
-    parse_cdi_batches,
-)
-from ddigraph.ingest.fragment_loader import detect_ddi_format
-from ddigraph.ingest.loader import (
-    parse_ddi_batches,
-)
-from ddigraph.schema.ddi_graph import DDIIngestGraph
-from ddigraph.schema.definitions import DDISchema
+from ddigraph import ir, urn
+from ddigraph.ir.detect import detect_ddi_format
+from ddigraph.ir.model import GraphChunk, Node, ParseReport, Text, Value
 
 # ============================================================================
 # Fixtures
@@ -145,400 +142,151 @@ def sample_cdi_xml(tmp_path: Path) -> Path:
     return xml
 
 
-# ============================================================================
-# DDI-C 2.6 Parsing Tests
-# ============================================================================
+def _parse(path: Path, chunk_size: int = 500) -> tuple[list[GraphChunk], ParseReport]:
+    report = ParseReport()
+    return list(ir.parse(path, dataset_id="ds1", chunk_size=chunk_size, report=report)), report
 
 
-class TestDDIC26Parsing:
-    """Tests for DDI-C 2.6 element parsing."""
+def _nodes(chunks: list[GraphChunk]) -> list[Node]:
+    return [node for chunk in chunks for node in chunk.nodes]
 
-    def test_ncube_parsing(self, sample_ddi_c26: Path) -> None:
-        """NCube elements are parsed from DDI-C 2.6 XML."""
-        batches = list(parse_ddi_batches(sample_ddi_c26, "ds1", None, 500))
-        assert len(batches) == 1
-        batch = batches[0]
-        assert len(batch.ncubes) == 1
-        assert batch.ncubes[0].ncube_id == "nc1"
-        assert batch.ncubes[0].label == "Income by Age"
 
-    def test_ncube_group_parsing(self, sample_ddi_c26: Path) -> None:
-        """NCubeGroup elements are parsed with nCubeRef references."""
-        batches = list(parse_ddi_batches(sample_ddi_c26, "ds1", None, 500))
-        batch = batches[0]
-        assert len(batch.ncube_groups) == 1
-        assert batch.ncube_groups[0].ncube_group_id == "ncg1"
-        assert "nc1" in batch.ncube_groups[0].ncube_ids
+def _by_id(chunks: list[GraphChunk]) -> dict[str, Node]:
+    return {str(n.properties["ddi_id"]): n for n in _nodes(chunks) if "ddi_id" in n.properties}
 
-    def test_document_description_parsing(self, sample_ddi_c26: Path) -> None:
-        """DocumentDescription elements are parsed from DDI-C 2.6 XML."""
-        batches = list(parse_ddi_batches(sample_ddi_c26, "ds1", None, 500))
-        batch = batches[0]
-        assert len(batch.document_descriptions) == 1
-        assert batch.document_descriptions[0].doc_id == "doc1"
-        assert batch.document_descriptions[0].title == "Codebook Document"
 
-    def test_sample_frame_parsing(self, sample_ddi_c26: Path) -> None:
-        """SampleFrame elements are parsed."""
-        batches = list(parse_ddi_batches(sample_ddi_c26, "ds1", None, 500))
-        batch = batches[0]
-        assert len(batch.sample_frames) == 1
-        assert batch.sample_frames[0].sample_frame_id == "sf1"
-
-    def test_quality_statement_parsing(self, sample_ddi_c26: Path) -> None:
-        """QualityStatement elements are parsed with standard field."""
-        batches = list(parse_ddi_batches(sample_ddi_c26, "ds1", None, 500))
-        batch = batches[0]
-        assert len(batch.quality_statements) == 1
-        assert batch.quality_statements[0].quality_id == "qs1"
-        assert batch.quality_statements[0].standard == "ISO 8000"
-
-    def test_study_authorization_parsing(self, sample_ddi_c26: Path) -> None:
-        """StudyAuthorization elements are parsed."""
-        batches = list(parse_ddi_batches(sample_ddi_c26, "ds1", None, 500))
-        batch = batches[0]
-        assert len(batch.study_authorizations) == 1
-        assert batch.study_authorizations[0].authorization_id == "sa1"
-        assert batch.study_authorizations[0].authorization_statement == "Approved"
-
-    def test_study_development_parsing(self, sample_ddi_c26: Path) -> None:
-        """StudyDevelopment elements are parsed with activity type."""
-        batches = list(parse_ddi_batches(sample_ddi_c26, "ds1", None, 500))
-        batch = batches[0]
-        assert len(batch.study_developments) == 1
-        assert batch.study_developments[0].development_id == "sd1"
-        assert batch.study_developments[0].activity_type == "pilot_testing"
-
-    def test_ex_post_evaluation_parsing(self, sample_ddi_c26: Path) -> None:
-        """ExPostEvaluation elements are parsed with completion date."""
-        batches = list(parse_ddi_batches(sample_ddi_c26, "ds1", None, 500))
-        batch = batches[0]
-        assert len(batch.ex_post_evaluations) == 1
-        assert batch.ex_post_evaluations[0].evaluation_id == "epe1"
-        assert batch.ex_post_evaluations[0].completion_date == "2024-01-01"
-
-    def test_graph_node_labels(self, sample_ddi_c26: Path) -> None:
-        """DDI-C 2.6 records produce correctly labeled graph nodes."""
-        batches = list(parse_ddi_batches(sample_ddi_c26, "ds1", None, 500))
-        graph = DDIIngestGraph.from_ddi_batch(batches[0])
-        labels = {n.label for n in graph.nodes()}
-        for label in (
-            "NCube",
-            "NCubeGroup",
-            "DocumentDescription",
-            "SampleFrame",
-            "QualityStatement",
-            "StudyAuthorization",
-            "StudyDevelopment",
-            "ExPostEvaluation",
-        ):
-            assert label in labels, f"{label} not in node labels"
-
-    def test_graph_in_dataset_relationships(self, sample_ddi_c26: Path) -> None:
-        """DDI-C 2.6 entities have IN_DATASET relationships to the Dataset."""
-        batches = list(parse_ddi_batches(sample_ddi_c26, "ds1", None, 500))
-        graph = DDIIngestGraph.from_ddi_batch(batches[0])
-        in_dataset_labels = set()
-        for rel in graph.relationships():
-            if rel.type == "IN_DATASET" and rel.end.label == "Dataset":
-                in_dataset_labels.add(rel.start.label)
-        for label in (
-            "NCube",
-            "NCubeGroup",
-            "DocumentDescription",
-            "SampleFrame",
-            "QualityStatement",
-            "StudyAuthorization",
-            "StudyDevelopment",
-            "ExPostEvaluation",
-        ):
-            assert label in in_dataset_labels, f"Missing IN_DATASET for {label}"
-
-    def test_ncube_group_groups_relationship(self, sample_ddi_c26: Path) -> None:
-        """NCubeGroup -> NCube GROUPS relationship is built."""
-        batches = list(parse_ddi_batches(sample_ddi_c26, "ds1", None, 500))
-        graph = DDIIngestGraph.from_ddi_batch(batches[0])
-        groups_rels = [
-            r for r in graph.relationships() if r.type == "GROUPS" and r.start.label == "NCubeGroup"
-        ]
-        assert len(groups_rels) == 1
-        assert groups_rels[0].end.label == "NCube"
-
-    def test_total_records_includes_c26(self, sample_ddi_c26: Path) -> None:
-        """DDIBatch.total_records includes DDI-C 2.6 entities."""
-        batches = list(parse_ddi_batches(sample_ddi_c26, "ds1", None, 500))
-        total = batches[0].total_records()
-        # 1 study + 1 ncube + 1 ncube_group + 1 doc_desc + 1 sample_frame
-        # + 1 quality + 1 auth + 1 dev + 1 eval + 1 doc_description org producer
-        assert total >= 9
-
-    def test_as_dict_includes_c26_keys(self, sample_ddi_c26: Path) -> None:
-        """DDIBatch.as_dict includes DDI-C 2.6 keys."""
-        batches = list(parse_ddi_batches(sample_ddi_c26, "ds1", None, 500))
-        d = batches[0].as_dict()
-        for key in (
-            "ncubes",
-            "ncube_groups",
-            "document_descriptions",
-            "sample_frames",
-            "quality_statements",
-            "study_authorizations",
-            "study_developments",
-            "ex_post_evaluations",
-        ):
-            assert key in d, f"Missing key {key} in as_dict"
+def _edges(chunks: list[GraphChunk]) -> set[tuple[str, str, str]]:
+    """Return ``(type, start ID, end ID)`` for each relationship between nodes with IDs."""
+    ids = {n.key: str(n.properties["ddi_id"]) for n in _nodes(chunks) if "ddi_id" in n.properties}
+    return {
+        (rel.type, ids[rel.start], ids[rel.end])
+        for chunk in chunks
+        for rel in chunk.relationships
+        if rel.start in ids and rel.end in ids
+    }
 
 
 # ============================================================================
-# DDI-CDI 1.0 Parsing Tests
+# DDI-C 2.6
 # ============================================================================
 
 
-class TestCDIParsing:
-    """Tests for DDI-CDI 1.0 XML parsing."""
+@pytest.mark.parametrize(
+    ("label", "id_", "name", "value"),
+    [
+        ("NCube", "nc1", "label", Text("Income by Age")),
+        ("NCubeGroup", "ncg1", "label", Text("Demographic Cubes")),
+        ("DocumentDescription", "doc1", "title", Text("Codebook Document")),
+        ("SampleFrame", "sf1", "label", Text("Population Frame 2020")),
+        ("QualityStatement", "qs1", "standard", "ISO 8000"),
+        ("StudyAuthorization", "sa1", "authorization_statement", Text("Approved")),
+        ("StudyDevelopment", "sd1", "activity_type", "pilot_testing"),
+        ("ExPostEvaluation", "epe1", "completion_date", "2024-01-01"),
+    ],
+)
+def test_each_ddi_c26_element_is_a_node(
+    sample_ddi_c26: Path, label: str, id_: str, name: str, value: Value
+) -> None:
+    node = _by_id(_parse(sample_ddi_c26)[0])[id_]
+    assert node.label == label
+    assert node.identity == urn.Scoped("ds1", id_)
+    assert node.properties[name] == value
 
-    def test_cdi_format_detection(self, sample_cdi_xml: Path, sample_ddi_c26: Path) -> None:
-        """CDI format is detected by Wrapper root element."""
-        assert is_cdi_format(sample_cdi_xml) is True
-        assert is_cdi_format(sample_ddi_c26) is False
 
-    def test_detect_ddi_format_cdi(self, sample_cdi_xml: Path) -> None:
-        """detect_ddi_format returns 'cdi' for DDI-CDI files."""
-        assert detect_ddi_format(sample_cdi_xml) == "cdi"
+def test_an_ncube_group_groups_its_ncube(sample_ddi_c26: Path) -> None:
+    assert ("GROUPS", "ncg1", "nc1") in _edges(_parse(sample_ddi_c26)[0])
 
-    def test_detect_ddi_format_codebook(self, sample_ddi_c26: Path) -> None:
-        """detect_ddi_format returns 'codebook' for DDI-C files."""
-        assert detect_ddi_format(sample_ddi_c26) == "codebook"
 
-    def test_concept_parsing(self, sample_cdi_xml: Path) -> None:
-        """CDI Concept entities are parsed."""
-        batches = list(parse_cdi_batches(sample_cdi_xml, chunk_size=500))
-        assert len(batches) >= 1
-        all_concepts = []
-        for batch in batches:
-            all_concepts.extend(batch.concepts)
-        assert len(all_concepts) == 1
-        assert all_concepts[0].cdi_id == "concept-001"
-        assert all_concepts[0].name == "Employment Status"
+def test_a_ddi_c26_file_is_codebook(sample_ddi_c26: Path) -> None:
+    assert detect_ddi_format(sample_ddi_c26) == "codebook"
 
-    def test_agent_parsing(self, sample_cdi_xml: Path) -> None:
-        """CDI Agent entities are parsed with correct agent_type."""
-        batches = list(parse_cdi_batches(sample_cdi_xml, chunk_size=500))
-        all_agents = []
-        for batch in batches:
-            all_agents.extend(batch.agents)
-        assert len(all_agents) == 2
-        types = {a.agent_type for a in all_agents}
-        assert "Organization" in types
-        assert "Individual" in types
 
-    def test_code_and_category_parsing(self, sample_cdi_xml: Path) -> None:
-        """CDI Code and Category entities are parsed."""
-        batches = list(parse_cdi_batches(sample_cdi_xml, chunk_size=500))
-        all_codes = []
-        all_categories = []
-        for batch in batches:
-            all_codes.extend(batch.codes)
-            all_categories.extend(batch.categories)
-        assert len(all_codes) == 1
-        assert all_codes[0].cdi_id == "code-001"
-        assert len(all_categories) == 1
-        assert all_categories[0].cdi_id == "cat-001"
+# ============================================================================
+# DDI-CDI 1.0
+# ============================================================================
 
-    def test_data_structure_parsing(self, sample_cdi_xml: Path) -> None:
-        """CDI DataStructure entities are parsed with structure_type."""
-        batches = list(parse_cdi_batches(sample_cdi_xml, chunk_size=500))
-        all_structures = []
-        for batch in batches:
-            all_structures.extend(batch.data_structures)
-        assert len(all_structures) == 1
-        assert all_structures[0].structure_type == "wide"
 
-    def test_dataset_parsing(self, sample_cdi_xml: Path) -> None:
-        """CDI DataSet entities are parsed with dataset_type."""
-        batches = list(parse_cdi_batches(sample_cdi_xml, chunk_size=500))
-        all_datasets = []
-        for batch in batches:
-            all_datasets.extend(batch.datasets)
-        assert len(all_datasets) == 1
-        assert all_datasets[0].dataset_type == "wide"
+@pytest.mark.parametrize(
+    ("root", "flavor"),
+    [
+        ('<Wrapper xmlns="http://ddi-cdi/1.0"/>', "cdi"),
+        ('<Concept xmlns="http://ddi-cdi/1.0"/>', "cdi"),
+    ],
+)
+def test_a_wrapper_or_a_cdi_namespace_is_cdi(tmp_path: Path, root: str, flavor: str) -> None:
+    path = tmp_path / "root.xml"
+    path.write_text(root, encoding="utf-8")
+    assert detect_ddi_format(path) == flavor
 
-    def test_statistical_classification_parsing(self, sample_cdi_xml: Path) -> None:
-        """CDI StatisticalClassification entities are parsed."""
-        batches = list(parse_cdi_batches(sample_cdi_xml, chunk_size=500))
-        all_classifications = []
-        for batch in batches:
-            all_classifications.extend(batch.statistical_classifications)
-        assert len(all_classifications) == 1
-        assert all_classifications[0].cdi_id == "sc-001"
-        assert all_classifications[0].name == "ISCO-08"
 
-    def test_instance_variable_parsing(self, sample_cdi_xml: Path) -> None:
-        """CDI InstanceVariable entities are parsed."""
-        batches = list(parse_cdi_batches(sample_cdi_xml, chunk_size=500))
-        all_vars = []
-        for batch in batches:
-            all_vars.extend(batch.instance_variables)
-        assert len(all_vars) == 1
-        assert all_vars[0].cdi_id == "iv-001"
-        assert all_vars[0].name == "emp_status"
+@pytest.mark.parametrize(
+    ("label", "id_", "properties"),
+    [
+        ("CDIConcept", "concept-001", {"name": Text("Employment Status")}),
+        ("CDIAgent", "org-001", {"name": Text("Statistics Canada"), "agent_type": "Organization"}),
+        ("CDIAgent", "ind-001", {"agent_type": "Individual"}),
+        ("CDICategory", "cat-001", {"label": Text("Employed")}),
+        ("CDICodeList", "cl-001", {"name": Text("Employment Codes")}),
+        ("CDICode", "code-001", {"name": Text("EMP01"), "value": "1"}),
+        ("CDIStatisticalClassification", "sc-001", {"name": Text("ISCO-08")}),
+        ("CDIInstanceVariable", "iv-001", {"name": Text("emp_status")}),
+        ("CDIDataStructure", "ds-001", {"structure_type": "wide"}),
+        ("CDIDataSet", "dset-001", {"dataset_type": "wide"}),
+    ],
+)
+def test_each_cdi_entity_is_a_node(
+    sample_cdi_xml: Path, label: str, id_: str, properties: dict[str, Value]
+) -> None:
+    node = _by_id(_parse(sample_cdi_xml)[0])[id_]
+    assert node.label == label
+    assert node.identity == urn.Scoped("ds1", id_)
+    assert {name: node.properties.get(name) for name in properties} == properties
 
-    def test_relationships_parsed(self, sample_cdi_xml: Path) -> None:
-        """CDI relationships are extracted from association elements."""
-        batches = list(parse_cdi_batches(sample_cdi_xml, chunk_size=500))
-        all_rels = []
-        for batch in batches:
-            all_rels.extend(batch.relationships)
-        rel_types = {r.rel_type for r in all_rels}
-        # Code_denotes_Category -> DENOTES
-        assert "DENOTES" in rel_types
 
-    def test_is_structured_by_relationship(self, sample_cdi_xml: Path) -> None:
-        """DataSet_isStructuredBy_DataStructure creates IS_STRUCTURED_BY."""
-        batches = list(parse_cdi_batches(sample_cdi_xml, chunk_size=500))
-        all_rels = []
-        for batch in batches:
-            all_rels.extend(batch.relationships)
-        structured_rels = [r for r in all_rels if r.rel_type == "IS_STRUCTURED_BY"]
-        assert len(structured_rels) == 1
-        assert structured_rels[0].source_id == "dset-001"
-        assert structured_rels[0].target_id == "ds-001"
+def test_cdi_associations_are_relationships(sample_cdi_xml: Path) -> None:
+    assert _edges(_parse(sample_cdi_xml)[0]) == {
+        ("HAS_CODE", "cl-001", "code-001"),
+        ("DENOTES", "code-001", "cat-001"),
+        ("IS_STRUCTURED_BY", "dset-001", "ds-001"),
+    }
 
-    def test_batch_as_dict(self, sample_cdi_xml: Path) -> None:
-        """CDI batch serialization produces expected keys."""
-        batches = list(parse_cdi_batches(sample_cdi_xml, chunk_size=500))
-        d = batches[0].as_dict()
-        assert "concepts" in d
-        assert "agents" in d
-        assert "categories" in d
-        assert "codes" in d
-        assert "relationships" in d
-        assert "data_structures" in d
-        assert "datasets" in d
 
-    def test_total_records(self, sample_cdi_xml: Path) -> None:
-        """total_records counts all entity records in the batch."""
-        batches = list(parse_cdi_batches(sample_cdi_xml, chunk_size=500))
-        total = batches[0].total_records()
-        # 1 concept + 2 agents + 1 category + 1 code_list + 1 code
-        # + 1 classification + 1 instance_var + 1 data_structure + 1 dataset = 10
-        assert total == 10
+def test_an_empty_wrapper_holds_only_the_dataset(tmp_path: Path) -> None:
+    xml = tmp_path / "empty_cdi.xml"
+    xml.write_text('<Wrapper xmlns="http://ddi-cdi/1.0"></Wrapper>')
+    assert [node.label for node in _nodes(_parse(xml)[0])] == ["Dataset"]
 
-    def test_empty_cdi_file(self, tmp_path: Path) -> None:
-        """Empty Wrapper produces no batches."""
-        xml = tmp_path / "empty_cdi.xml"
-        xml.write_text('<Wrapper xmlns="http://ddi-cdi/1.0"></Wrapper>')
-        batches = list(parse_cdi_batches(xml, chunk_size=500))
-        assert len(batches) == 0
 
-    def test_chunking(self, tmp_path: Path) -> None:
-        """CDI parser respects chunk_size for batching."""
-        # Generate many entities to trigger multiple batches
-        entities = ""
-        for i in range(15):
-            entities += f"""
+def test_chunks_hold_at_most_chunk_size_nodes(tmp_path: Path) -> None:
+    entities = "".join(
+        f"<Concept><Identifier><StringValue>c-{i:03d}</StringValue></Identifier></Concept>"
+        for i in range(15)
+    )
+    xml = tmp_path / "many_cdi.xml"
+    xml.write_text(f'<Wrapper xmlns="http://ddi-cdi/1.0">{entities}</Wrapper>')
+    chunks, _report = _parse(xml, chunk_size=5)
+    assert len(chunks) > 3
+    assert all(len(chunk.nodes) <= 5 for chunk in chunks)
+    assert len(_nodes(chunks)) == 16
+
+
+def test_a_duplicate_cdi_id_keeps_the_first_and_is_reported(tmp_path: Path) -> None:
+    xml = tmp_path / "dup_cdi.xml"
+    xml.write_text(
+        """
+        <Wrapper xmlns="http://ddi-cdi/1.0">
             <Concept>
-                <Identifier><StringValue>c-{i:03d}</StringValue></Identifier>
-                <ObjectName>Concept {i}</ObjectName>
-            </Concept>"""
-        xml = tmp_path / "many_cdi.xml"
-        xml.write_text(f'<Wrapper xmlns="http://ddi-cdi/1.0">{entities}</Wrapper>')
-        batches = list(parse_cdi_batches(xml, chunk_size=5))
-        assert len(batches) == 3  # 15 entities / 5 per batch
-
-    def test_duplicate_ids_deduped(self, tmp_path: Path) -> None:
-        """Duplicate CDI entity IDs are deduplicated."""
-        xml = tmp_path / "dup_cdi.xml"
-        xml.write_text(
-            """
-            <Wrapper xmlns="http://ddi-cdi/1.0">
-                <Concept>
-                    <Identifier><StringValue>dup-001</StringValue></Identifier>
-                    <ObjectName>First</ObjectName>
-                </Concept>
-                <Concept>
-                    <Identifier><StringValue>dup-001</StringValue></Identifier>
-                    <ObjectName>Duplicate</ObjectName>
-                </Concept>
-            </Wrapper>
-            """
-        )
-        batches = list(parse_cdi_batches(xml, chunk_size=500))
-        all_concepts = []
-        for batch in batches:
-            all_concepts.extend(batch.concepts)
-        assert len(all_concepts) == 1
-        assert all_concepts[0].name == "First"
-
-
-# ============================================================================
-# Schema Definition Tests
-# ============================================================================
-
-
-class TestSchemaDefinitions:
-    """Tests for DDI-C 2.6 and DDI-CDI schema definitions."""
-
-    def test_ddi_c26_node_definitions_in_schema(self) -> None:
-        """DDI-C 2.6 node definitions exist in DDISchema.CODEBOOK_NODES."""
-        labels = {n.label for n in DDISchema.CODEBOOK_NODES}
-        for label in (
-            "NCube",
-            "NCubeGroup",
-            "DocumentDescription",
-            "SampleFrame",
-            "QualityStatement",
-            "StudyAuthorization",
-            "StudyDevelopment",
-            "ExPostEvaluation",
-        ):
-            assert label in labels, f"Missing CODEBOOK_NODES label: {label}"
-
-    def test_cdi_node_definitions_in_schema(self) -> None:
-        """DDI-CDI node definitions exist in DDISchema.CDI_NODES."""
-        labels = {n.label for n in DDISchema.CDI_NODES}
-        for label in (
-            "CDIConcept",
-            "CDIAgent",
-            "CDICategory",
-            "CDICodeList",
-            "CDIStatisticalClassification",
-            "CDIInstanceVariable",
-            "CDIDataStructure",
-            "CDIDataSet",
-            "CDIDataStore",
-            "CDILogicalRecord",
-            "CDIActivity",
-            "CDIProcessingAgent",
-            "CDICorrespondenceTable",
-        ):
-            assert label in labels, f"Missing CDI_NODES label: {label}"
-        assert len(DDISchema.CDI_NODES) == 32
-
-    def test_get_all_nodes_includes_cdi(self) -> None:
-        """get_all_nodes returns CDI nodes when include_cdi=True."""
-        with_cdi = DDISchema.get_all_nodes(include_fragments=False, include_cdi=True)
-        without_cdi = DDISchema.get_all_nodes(include_fragments=False, include_cdi=False)
-        assert len(with_cdi) > len(without_cdi)
-        assert len(with_cdi) - len(without_cdi) == 32
-
-    def test_get_all_nodes_default_includes_all(self) -> None:
-        """Default get_all_nodes includes codebook, fragment, and CDI nodes."""
-        all_nodes = DDISchema.get_all_nodes()
-        codebook_count = len(DDISchema.CODEBOOK_NODES)
-        fragment_count = len(DDISchema.FRAGMENT_NODES)
-        cdi_count = len(DDISchema.CDI_NODES)
-        assert len(all_nodes) == codebook_count + fragment_count + cdi_count
-
-    def test_schema_queries_include_cdi(self) -> None:
-        """Schema queries include DDI-CDI constraints and indexes."""
-        queries_with = DDISchema.generate_all_schema_queries(include_cdi=True)
-        queries_without = DDISchema.generate_all_schema_queries(include_cdi=False)
-        assert len(queries_with) > len(queries_without)
-        cdi_queries = [q for q in queries_with if "CDI" in q]
-        assert len(cdi_queries) > 0
-
-    def test_cdi_nodes_use_cdi_id_field(self) -> None:
-        """All CDI node definitions use 'cdi_id' as identity field."""
-        for node in DDISchema.CDI_NODES:
-            assert node.id_field == "cdi_id", f"{node.label} uses {node.id_field} instead of cdi_id"
+                <Identifier><StringValue>dup-001</StringValue></Identifier>
+                <ObjectName>First</ObjectName>
+            </Concept>
+            <Concept>
+                <Identifier><StringValue>dup-001</StringValue></Identifier>
+                <ObjectName>Duplicate</ObjectName>
+            </Concept>
+        </Wrapper>
+        """
+    )
+    chunks, report = _parse(xml)
+    concepts = [node for node in _nodes(chunks) if node.label == "CDIConcept"]
+    assert [node.properties["name"] for node in concepts] == [Text("First")]
+    assert [conflict.key for conflict in report.conflicts] == [concepts[0].key]

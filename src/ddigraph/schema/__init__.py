@@ -1,21 +1,8 @@
-"""Graph schema definitions and adapters for DDI ingestion."""
+"""The graph model's generated tables.
 
-from ddigraph.schema.adapter import GraphWriteAdapter
-from ddigraph.schema.definitions import (
-    CODEBOOK_NODES,
-    FRAGMENT_NODES,
-    FRAGMENT_RELATIONSHIP_TYPES,
-    DDISchema,
-    NodeDefinition,
-    RelationshipDefinition,
-)
+``ddigraph.schema._generated`` holds what ``scripts/generate_schema_definitions.py``
+writes from the bundled XSDs and the mapping spec (:mod:`ddigraph.mm`). It is
+private: nothing outside ``ddigraph`` should import it.
+"""
 
-__all__ = [
-    "CODEBOOK_NODES",
-    "FRAGMENT_NODES",
-    "FRAGMENT_RELATIONSHIP_TYPES",
-    "DDISchema",
-    "GraphWriteAdapter",
-    "NodeDefinition",
-    "RelationshipDefinition",
-]
+__all__: list[str] = []

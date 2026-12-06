@@ -1,3 +1,8 @@
+---
+description: >-
+  Charger un fichier DDI dans Neo4j, l'exporter en RDF, ou construire un graphe NetworkX, pandas ou Gremlin, en quelques commandes.
+---
+
 # Démarrage rapide
 
 Ce guide vous montre la façon la plus rapide de charger un fichier DDI dans une base de données
@@ -23,7 +28,7 @@ Neo4j — c'est l'option la plus complète et la plus facile pour débuter.
     docker run -d --name neo4j \
         -p 7474:7474 -p 7687:7687 \
         -e NEO4J_AUTH=neo4j/password \
-        neo4j:latest
+        neo4j:5
 
     # Indiquer à ddigraph où se trouve Neo4j
     export DDIGRAPH_NEO4J_URI=bolt://localhost:7687
@@ -34,16 +39,18 @@ Neo4j — c'est l'option la plus complète et la plus facile pour débuter.
     ddigraph bootstrap
 
     # Charger votre fichier DDI
-    ddigraph load survey.xml --dataset-id demo
+    ddigraph load survey.xml --dataset-id my-survey
     ```
 
     Après l'exécution, vos métadonnées DDI se trouvent dans Neo4j sous forme de graphe.
     Ouvrez `http://localhost:7474` dans votre navigateur pour l'explorer visuellement.
 
     **Que fait `bootstrap` ?**
-    Il crée les index et contraintes dont Neo4j a besoin pour stocker correctement les
-    données DDI. C'est sûr de l'exécuter plusieurs fois — si le schéma existe déjà, rien
-    ne change.
+    Il crée une contrainte d'unicité sur la clé `key` des nœuds et une série d'index de
+    plage. Le même schéma sert aux fichiers Codebook, DDI-L et DDI-CDI. C'est sûr de
+    l'exécuter plusieurs fois — si le schéma existe déjà, rien ne change. Une base chargée
+    par ddigraph 0.5 demande d'abord `--drop-legacy` : voir
+    [Passer à la 0.6](../project/upgrading.md).
 
 === "RDF/SPARQL"
 
@@ -70,19 +77,21 @@ Neo4j — c'est l'option la plus complète et la plus facile pour débuter.
     from ddigraph.backends.networkx import to_networkx
 
     G = to_networkx("survey.xml")
-    print(f"Chargé : {G.number_of_nodes()} nœuds, {G.number_of_edges()} arêtes")
+    print(f"Chargé : {G.number_of_nodes()} nœuds, {G.number_of_edges()} relations")
     ```
 
 === "pandas"
 
-    **Qu'est-ce que c'est ?** pandas range le graphe dans deux tableaux : une ligne par nœud et une par
-    relation. Utilisez ceci quand l'étape suivante est un tableur ou un rapport.
+    **Qu'est-ce que c'est ?** pandas range le graphe dans des tableaux : une ligne par nœud,
+    une par relation, et une par nœud dans chaque jeu de données qui le contient. Utilisez
+    ceci quand l'étape suivante est un tableur ou un rapport.
 
     ```python
     from ddigraph.backends.pandas import to_dataframes
 
     frames = to_dataframes("survey.xml")
-    print(frames.nodes["node_label"].value_counts())
+    # node_labels est une liste d'étiquettes de type : on l'éclate avant de compter
+    print(frames.nodes["node_labels"].explode().value_counts())
     ```
 
 === "Gremlin"
@@ -99,7 +108,7 @@ Neo4j — c'est l'option la plus complète et la plus facile pour débuter.
     connection = DriverRemoteConnection("ws://localhost:8182/gremlin", "g")
     g = traversal().with_(connection)
 
-    result = write_gremlin(g, "survey.xml")  # safe to run twice
+    result = write_gremlin(g, "survey.xml")  # sans risque si on le relance
     print(result.nodes, "sommets,", result.relationships, "arêtes")
 
     connection.close()
@@ -124,7 +133,7 @@ print(format_type)  # "codebook", "lifecycle" ou "cdi"
 | Format | Élément XML racine | À utiliser quand |
 |---|---|---|
 | `codebook` | `<codeBook>` ou `<codebook>` | Archives d'enquêtes traditionnelles |
-| `lifecycle` | `<FragmentInstance>` | Outils de conception de questionnaires (DDI-L 3.2 / 3.3) |
+| `lifecycle` | `<FragmentInstance>` | Outils de conception de questionnaires (DDI-L 3.1 / 3.2 / 3.3) |
 | `cdi` | Espace de noms DDI-CDI | Projets d'intégration inter-domaines |
 
 Si vous n'êtes pas sûr du format de votre fichier, exécutez `detect_ddi_format` et il vous
@@ -134,8 +143,9 @@ Le format n'est que la première question. Pour voir ce que contient
 vraiment le fichier, affichez-en un aperçu. Aucune base n'est requise :
 
 <!-- runnable -->
+
 ```bash
-ddigraph preview "$FIXTURE"
+ddigraph preview survey.xml
 ```
 
 La commande affiche un décompte par type de nœud et par relation : vous
@@ -150,7 +160,9 @@ formats.
 ## Étape 3 — Charger depuis Python
 
 L'API Python reflète la CLI. Un seul appel charge un fichier. Il
-détecte le format, initialise le schéma et écrit vers votre cible :
+détecte le format et écrit vers votre cible. Créez d'abord le schéma, une
+seule fois, avec `ddigraph bootstrap` ou `ddigraph.bootstrap()`. Un seul
+schéma sert à tous les formats :
 
 ```python
 import ddigraph
@@ -164,12 +176,14 @@ print(result.flavor, result.nodes_written, result.relationships_written)
 ```
 
 `target` est une URL Neo4j (`bolt://...` ou `neo4j://...`). Omettez-la
-pour utiliser la connexion de votre environnement. Il existe aussi une
+pour utiliser la connexion de votre environnement. `dataset_id` vaut par
+défaut le nom du fichier sans son extension. `result` compte aussi les
+références que porte le fichier, celles qu'il a résolues, et les éléments
+écartés parce qu'un élément antérieur avait la même clé : voir
+[Identité des nœuds](../user-guide/identity.md). Il existe aussi une
 forme asynchrone, `ddigraph.aload(...)`, avec les mêmes arguments.
-Pour les autres backends (RDF, Gremlin, NetworkX, pandas), utilisez le
-parseur plus un adaptateur — voir les pages
-[Backends](../backends/neo4j.md) et les exemples par backend
-ci-dessus.
+Pour les autres backends (RDF, Gremlin, NetworkX, pandas), voyez les
+onglets de l'étape 1 et les pages [Backends](../backends/neo4j.md).
 
 Détecter le format d'un fichier sans le charger :
 
@@ -181,50 +195,36 @@ print(ddigraph.detect("survey.xml"))  # 'codebook', 'lifecycle' ou 'cdi'
 
 ### Plus de contrôle (avancé)
 
-Si vous devez piloter vous-même les loaders, les classes de plus bas
-niveau restent disponibles :
+Pour piloter vous-même un chargement, lisez le fichier en flux d'IR de
+graphe avec `ddigraph.ir.parse`. Écrivez-le ensuite avec la lentille (lens)
+Neo4j, `ddigraph.lens.neo4j.Neo4jLens`. C'est ce que fait `ddigraph.load`
+pour tous les formats :
 
 ```python
-import asyncio
-from neo4j import AsyncGraphDatabase
-from ddigraph import DDILoader, DDIFragmentLoader, detect_ddi_format, iter_graph
+from neo4j import GraphDatabase
+
+from ddigraph import ir
 from ddigraph.config import Settings
-from ddigraph.graph.bootstrap import ensure_schema
+from ddigraph.graph.bootstrap import bootstrap_schema
+from ddigraph.lens.neo4j import Neo4jLens
 
+settings = Settings()
+driver = GraphDatabase.driver(
+    settings.neo4j_uri,
+    auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value()),
+)
 
-async def load_ddi(path: str, dataset_id: str = "default"):
-    settings = Settings()
-    driver = AsyncGraphDatabase.driver(
-        settings.neo4j_uri,
-        auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value()),
-    )
+with driver:
+    # Initialiser le schéma (sûr à exécuter à chaque fois)
+    bootstrap_schema(driver, database=settings.neo4j_database)
 
-    try:
-        # Initialiser le schéma (sûr à exécuter à chaque fois)
-        await ensure_schema(driver, include_fragments=True)
+    # Lire le fichier en flux d'IR ; le format est détecté
+    chunks = ir.parse("survey.xml", dataset_id="my-survey", chunk_size=settings.chunk_size)
 
-        # Choisir le bon chargeur selon le format
-        fmt = detect_ddi_format(path)
-        if fmt == "lifecycle":
-            loader = DDIFragmentLoader(driver, settings=settings)
-            result = await loader.load(path)
-        elif fmt == "cdi":
-            # DDI-CDI has no dedicated loader class. Stream it through the
-            # backend-neutral view instead, which every flavor supports.
-            from ddigraph.graph.writer import GraphChunkWriter
+    # L'écrire avec la lentille Neo4j, comme le fait ddigraph.load
+    lens = Neo4jLens(driver, database=settings.neo4j_database)
+    result = lens.write(chunks, dataset_id="my-survey")
 
-            writer = GraphChunkWriter(driver, database=settings.neo4j_database)
-            result = await writer.write(iter_graph(path))
-        else:
-            loader = DDILoader(driver, settings=settings)
-            result = await loader.load(path, dataset_id=dataset_id)
-
-        return result
-    finally:
-        await driver.close()
-
-
-result = asyncio.run(load_ddi("survey.xml", "my-survey"))
 print(f"Chargé : {result}")
 ```
 
@@ -236,29 +236,66 @@ Maintenant que vos données sont chargées, exécutez quelques requêtes pour vo
 
 ### Dans Neo4j Browser (`http://localhost:7474`)
 
+Exécutez-les une à la fois. Chacune est une requête distincte.
+
+Compter tous les nœuds par type :
+
 ```cypher
--- Compter tous les nœuds par type
-MATCH (n) RETURN labels(n) AS type, count(n) AS nombre ORDER BY nombre DESC
+MATCH (n)
+RETURN labels(n) AS type, count(n) AS nombre
+ORDER BY nombre DESC
+```
 
--- Lister toutes les variables d'un jeu de données
-MATCH (d:Dataset {id: 'demo'})<-[:IN_DATASET]-(v:Variable)
-RETURN v.name, v.label
+Lister les variables d'un jeu de données Codebook :
 
--- Questions avec leurs listes de réponses
+```cypher
+MATCH (d:Dataset {dataset_id: 'my-survey'})<-[:IN_DATASET]-(v:Variable)
+RETURN v.ddi_id, v.name, v.label
+```
+
+Questions avec leurs listes de réponses (DDI-L) :
+
+```cypher
 MATCH (q:QuestionItem)-[:USES_CODELIST]->(cl:CodeList)
-RETURN q.name, q.question_text, cl.name
+RETURN q.name, q.question_text, cl.label
 ```
 
 ### En Python (NetworkX)
 
+Il faut l'extra : `pip install "ddigraph[networkx]"`.
+
+Le parcours des chemins demande un fichier DDI-L. Les graphes Codebook et
+CDI n'ont pas de nœud `Instrument` : le script saute donc cette étape pour
+eux. L'export GraphML fonctionne pour tous les fichiers.
+
+<!-- runnable -->
+
 ```python
 import networkx as nx
 
-# Trouver des chemins entre deux nœuds
-paths = list(nx.all_simple_paths(G, source="instrument-1", target="question-5", cutoff=5))
+from ddigraph.backends import flatten
+from ddigraph.backends.networkx import to_networkx
 
-# Exporter pour la visualisation
-nx.write_graphml(G, "ddi_graph.graphml")
+G = to_networkx("survey.xml")
+
+# Les identifiants de nœuds sont des clés : on cherche les nœuds par leurs types
+instrument = next((n for n, d in G.nodes(data=True) if "Instrument" in d["node_labels"]), None)
+question = next((n for n, d in G.nodes(data=True) if "QuestionItem" in d["node_labels"]), None)
+
+if instrument is not None and question is not None:
+    # Tous les chemins de l'instrument jusqu'à la question
+    for path in nx.all_simple_paths(G, source=instrument, target=question, cutoff=5):
+        print(" -> ".join(G.nodes[n]["node_labels"][0] for n in path))
+
+# Exporter pour la visualisation. GraphML ne stocke que des valeurs simples :
+# on joint les listes avec "|" et on laisse de côté la provenance.
+H = nx.MultiDiGraph()
+records = ("memberships", "provenance")
+for node, data in G.nodes(data=True):
+    H.add_node(node, **{k: flatten(v) for k, v in data.items() if k not in records})
+for start, end, (rel_type, _ordinal), data in G.edges(keys=True, data=True):
+    H.add_edge(start, end, type=rel_type, **data)
+nx.write_graphml(H, "ddi_graph.graphml")
 ```
 
 ---
@@ -266,6 +303,6 @@ nx.write_graphml(G, "ddi_graph.graphml")
 ## Et ensuite ?
 
 - **[Vos premières requêtes](first-queries.md)** — guide étape par étape pour explorer vos données
-- **[Modèle relationnel](../user-guide/relationships.md)** — tous les types de nœuds et relations
+- **[Modèle des relations](../user-guide/relationships.md)** — tous les types de nœuds et relations
 - **[Optimisation des performances](../advanced/tuning.md)** — optimiser pour les grands fichiers
 - **[Référence CLI](../reference/cli.md)** — toutes les commandes disponibles

@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""Audit DDI-L graph structure in Neo4j.
+r"""Audit the DDI graph that ddigraph loaded into Neo4j.
 
-Queries the graph to show node counts, relationship mappings, and
-potential issues for validation.
+Counts the nodes and relationships, maps each (Type)-[EDGE]->(Type) pattern,
+lists each dataset's entry points, and flags what may be wrong: orphan
+nodes, unreachable sequences and question constructs, code questions with
+no code list, and code lists with no categories.
+
+It needs only the neo4j driver. With ddigraph installed, it reads the
+connection from a ``.env`` file beside it or from the environment
+(``DDIGRAPH_NEO4J_*``, or the ``NEO4J_*`` names an Aura ``.env`` uses).
 
 Usage:
-    python audit_graph.py                  # Use .env for credentials
-    python audit_graph.py --uri bolt://... # Override connection
+    python audit_graph.py                       # connection from .env or the environment
+    python audit_graph.py --json > audit.json
+    python audit_graph.py --uri "neo4j+s://xxxx.databases.neo4j.io" \
+        --user neo4j --password "secret"        # no ddigraph needed
 """
 
 from __future__ import annotations
@@ -20,333 +28,306 @@ from typing import Any
 
 from neo4j import GraphDatabase, Session
 
+# The queries match ddigraph 0.6's graph. Every node has the DDINode label
+# beside its type label, and a stub has Unresolved too, so a node's type is
+# its first label other than those two. Every node also has an IN_DATASET
+# edge to its Dataset node, so the structural queries leave IN_DATASET out.
+# A node's identity is its DDI-L URN, else its ID in its file, else its key.
 
-def get_node_counts(session: Session) -> dict[str, int]:
-    """Get count of each node label."""
-    result = session.run("""
-        MATCH (n)
-        WITH labels(n) AS labels, count(*) AS count
-        UNWIND labels AS label
-        RETURN label, sum(count) AS count
-        ORDER BY count DESC
-    """)
-    return {record["label"]: record["count"] for record in result}
+NODE_COUNTS = """
+MATCH (n:DDINode)
+UNWIND labels(n) AS label
+WITH label WHERE NOT label IN ['DDINode', 'Unresolved']
+RETURN label, count(*) AS count
+ORDER BY count DESC, label
+"""
 
+TOTALS = """
+MATCH (n:DDINode) WHERE NOT n:Dataset
+RETURN count(n) AS nodes, count(CASE WHEN n:Unresolved THEN 1 END) AS stubs
+"""
 
-def get_relationship_counts(session: Session) -> dict[str, int]:
-    """Get count of each relationship type."""
-    result = session.run("""
-        MATCH ()-[r]->()
-        RETURN type(r) AS type, count(*) AS count
-        ORDER BY count DESC
-    """)
-    return {record["type"]: record["count"] for record in result}
+DATASETS = """
+MATCH (n:DDINode)-[:IN_DATASET]->(d:Dataset)
+RETURN d.dataset_id AS dataset, count(n) AS nodes
+ORDER BY dataset
+"""
 
+RELATIONSHIP_COUNTS = """
+MATCH ()-[r]->()
+WHERE type(r) <> 'IN_DATASET'
+RETURN type(r) AS type, count(*) AS count
+ORDER BY count DESC, type
+"""
 
-def get_relationship_mapping(session: Session) -> list[dict[str, Any]]:
-    """Get full mapping of (StartLabel)-[TYPE]->(EndLabel) with counts."""
-    result = session.run("""
-        MATCH (a)-[r]->(b)
-        WITH labels(a)[0] AS start_label,
-             type(r) AS rel_type,
-             labels(b)[0] AS end_label,
-             count(*) AS count
-        RETURN start_label, rel_type, end_label, count
-        ORDER BY start_label, rel_type, end_label
-    """)
-    return [
-        {
-            "start": record["start_label"],
-            "relationship": record["rel_type"],
-            "end": record["end_label"],
-            "count": record["count"],
-        }
-        for record in result
-    ]
+RELATIONSHIP_MAPPING = """
+MATCH (a:DDINode)-[r]->(b:DDINode)
+WHERE type(r) <> 'IN_DATASET'
+WITH [label IN labels(a) WHERE NOT label IN ['DDINode', 'Unresolved']][0] AS start_label,
+     type(r) AS rel_type,
+     [label IN labels(b) WHERE NOT label IN ['DDINode', 'Unresolved']][0] AS end_label
+RETURN start_label, rel_type, end_label, count(*) AS count
+ORDER BY count DESC, start_label, rel_type, end_label
+"""
 
+ENTRY_POINTS = """
+MATCH (d:Dataset)-[:HAS_ENTRY_POINT]->(n)
+RETURN d.dataset_id AS dataset,
+       [label IN labels(n) WHERE NOT label IN ['DDINode', 'Unresolved']][0] AS label,
+       coalesce(n.urn, n.ddi_id, n.key) AS id, n.name AS name, n.title AS title
+ORDER BY dataset, label, id
+"""
 
-def get_orphan_nodes(session: Session) -> list[dict[str, Any]]:
-    """Find nodes with no incoming or outgoing relationships."""
-    result = session.run("""
-        MATCH (n)
-        WHERE NOT (n)--()
-        RETURN labels(n)[0] AS label, n.fragment_id AS id, n.name AS name
-        LIMIT 100
-    """)
-    return [dict(record) for record in result]
+ORPHANS = """
+MATCH (n:DDINode)
+WHERE NOT n:Dataset
+  AND NOT EXISTS { MATCH (n)-[r]-() WHERE type(r) <> 'IN_DATASET' }
+RETURN [label IN labels(n) WHERE NOT label IN ['DDINode', 'Unresolved']][0] AS label,
+       coalesce(n.urn, n.ddi_id, n.key) AS id, n.name AS name
+LIMIT 100
+"""
 
+# A sequence or question construct that no control construct holds, and that
+# is no entry point of its dataset. A control construct scheme lists its
+# constructs with HAS_CONSTRUCT too, so its edges do not count. The same
+# check as the AI readiness page's.
+UNREACHABLE = """
+MATCH (c)
+WHERE (c:Sequence OR c:QuestionConstruct) AND NOT c:Unresolved
+  AND NOT EXISTS {
+    MATCH (parent)-[:HAS_CONSTRUCT|THEN|ELSE|ELSE_IF|WHILE|UNTIL]->(c)
+    WHERE NOT parent:ControlConstructScheme
+  }
+  AND NOT (:Dataset)-[:HAS_ENTRY_POINT]->(c)
+RETURN CASE WHEN c:Sequence THEN 'Sequence' ELSE 'QuestionConstruct' END AS label,
+       coalesce(c.urn, c.ddi_id, c.key) AS id, c.name AS name
+LIMIT 50
+"""
 
-def get_entry_points(session: Session) -> list[dict[str, Any]]:
-    """Find entry point nodes (Instrument, EntryPoint, or StudyUnit)."""
-    result = session.run("""
-        MATCH (n)
-        WHERE n:EntryPoint OR n:Instrument OR n:StudyUnit
-        RETURN labels(n) AS labels, n.fragment_id AS id, n.name AS name, n.title AS title
-    """)
-    return [dict(record) for record in result]
+SAMPLE_PATHS = """
+MATCH path = (:Dataset)-[:HAS_ENTRY_POINT]->(entry)-[*1..3]->()
+WHERE NONE(r IN relationships(path) WHERE type(r) = 'IN_DATASET')
+RETURN [n IN nodes(path)[1..] |
+        [label IN labels(n) WHERE NOT label IN ['DDINode', 'Unresolved']][0]] AS node_labels,
+       [r IN relationships(path)[1..] | type(r)] AS rel_types
+LIMIT $limit
+"""
 
+QUESTIONS_WITHOUT_CODE_LISTS = """
+MATCH (q:QuestionItem)
+WHERE q.response_type = 'code' AND NOT q:Unresolved
+  AND NOT (q)-[:USES_CODELIST]->()
+RETURN coalesce(q.urn, q.ddi_id, q.key) AS id, q.name AS name,
+       substring(q.question_text, 0, 100) AS text_preview
+LIMIT 50
+"""
 
-def get_unreachable_from_entry(session: Session) -> list[dict[str, Any]]:
-    """Find constructs not reachable from any entry point."""
-    result = session.run("""
-        MATCH (entry)
-        WHERE entry:EntryPoint OR entry:Instrument OR entry:StudyUnit
-        MATCH (entry)-[*]->(reachable)
-        WITH collect(DISTINCT elementId(reachable)) AS reachable_ids
-        MATCH (n)
-        WHERE (n:Sequence OR n:QuestionConstruct OR n:IfThenElse OR n:Loop 
-               OR n:QuestionItem OR n:CodeList)
-          AND NOT elementId(n) IN reachable_ids
-          AND NOT n:EntryPoint
-          AND NOT n:Instrument
-          AND NOT n:StudyUnit
-        RETURN labels(n)[0] AS label, n.fragment_id AS id, n.name AS name
-        LIMIT 50
-    """)
-    return [dict(record) for record in result]
+# A code with an ID of its own is a node between the code list and its
+# category; CONTAINS*0..1 covers that case and the one without.
+CODE_LISTS_WITHOUT_CATEGORIES = """
+MATCH (cl:CodeList)
+WHERE NOT cl:Unresolved
+  AND NOT EXISTS { MATCH (cl)-[:CONTAINS*0..1]->()-[:HAS_CATEGORY]->(:Category) }
+RETURN coalesce(cl.urn, cl.ddi_id, cl.key) AS id, cl.name AS name
+LIMIT 50
+"""
 
+VARIABLES_BY_TYPE = """
+MATCH (v:Variable)
+WHERE NOT v:Unresolved
+RETURN coalesce(v.representation_type, 'unknown') AS type, count(*) AS count
+ORDER BY count DESC, type
+"""
 
-def get_sample_paths(session: Session, limit: int = 5) -> list[str]:
-    """Get sample paths from entry point to show structure."""
-    result = session.run(
-        """
-        MATCH path = (entry)-[*1..4]->(end)
-        WHERE entry:EntryPoint OR entry:Instrument OR entry:StudyUnit
-        RETURN [node IN nodes(path) | labels(node)[0]] AS node_labels,
-               [rel IN relationships(path) | type(rel)] AS rel_types
-        LIMIT $limit
-    """,
-        limit=limit,
-    )
-    paths = []
-    for record in result:
-        labels = record["node_labels"]
-        rels = record["rel_types"]
-        path_str = labels[0]
-        for i, rel in enumerate(rels):
-            path_str += f" -[{rel}]-> {labels[i + 1]}"
-        paths.append(path_str)
-    return paths
+# An instrument hangs off the data collection, or off one of its collection
+# events.
+DATA_COLLECTIONS = """
+MATCH (dc:DataCollection)
+WHERE NOT dc:Unresolved
+OPTIONAL MATCH (dc)-[:CONTAINS*0..1]->()-[:USES_INSTRUMENT]->(i:Instrument)
+RETURN coalesce(dc.urn, dc.ddi_id, dc.key) AS id, dc.name AS name,
+       count(DISTINCT i) AS instrument_count
+ORDER BY id
+LIMIT 20
+"""
 
-
-def get_questions_without_codelists(session: Session) -> list[dict[str, Any]]:
-    """Find QuestionItems with code response type that don't have a CodeList."""
-    result = session.run("""
-        MATCH (q:QuestionItem)
-        WHERE q.response_type = 'code' AND NOT (q)-[:USES_CODELIST]->()
-        RETURN q.fragment_id AS id, q.name AS name,
-               substring(q.question_text, 0, 100) AS text_preview
-        LIMIT 50
-    """)
-    return [dict(record) for record in result]
-
-
-def get_codelists_without_categories(session: Session) -> list[dict[str, Any]]:
-    """Find CodeLists that don't have any Categories."""
-    result = session.run("""
-        MATCH (cl:CodeList)
-        WHERE NOT (cl)-[:HAS_CATEGORY]->()
-        RETURN cl.fragment_id AS id, cl.name AS name
-        LIMIT 50
-    """)
-    return [dict(record) for record in result]
-
-
-def get_variables_by_type(session: Session) -> dict[str, int]:
-    """Get count of variables by representation type."""
-    result = session.run("""
-        MATCH (v:Variable)
-        RETURN coalesce(v.representation_type, 'unknown') AS type, count(*) AS count
-        ORDER BY count DESC
-    """)
-    return {record["type"]: record["count"] for record in result}
+STUDY_STRUCTURE = """
+MATCH (s:StudyUnit)
+WHERE NOT s:Unresolved
+OPTIONAL MATCH (s)-[:HAS_DATA_COLLECTION]->(dc:DataCollection)
+OPTIONAL MATCH (s)-[:USES_RESOURCE_PACKAGE]->(rp:ResourcePackage)
+RETURN coalesce(s.urn, s.ddi_id, s.key) AS id, s.title AS title,
+       count(DISTINCT dc) AS data_collections,
+       count(DISTINCT rp) AS resource_packages
+ORDER BY id
+"""
 
 
-def get_data_collection_summary(session: Session) -> list[dict[str, Any]]:
-    """Get summary of data collections and their instruments."""
-    result = session.run("""
-        MATCH (dc:DataCollection)
-        OPTIONAL MATCH (dc)-[:USES_INSTRUMENT]->(i:Instrument)
-        RETURN dc.fragment_id AS id, dc.name AS name, 
-               count(i) AS instrument_count
-        LIMIT 20
-    """)
-    return [dict(record) for record in result]
+def _rows(session: Session, query: str, **parameters: Any) -> list[dict[str, Any]]:
+    return [record.data() for record in session.run(query, **parameters)]
 
 
-def get_study_structure(session: Session) -> list[dict[str, Any]]:
-    """Get study units and their data collections."""
-    result = session.run("""
-        MATCH (s:StudyUnit)
-        OPTIONAL MATCH (s)-[:HAS_DATA_COLLECTION]->(dc:DataCollection)
-        OPTIONAL MATCH (s)-[:USES_RESOURCE_PACKAGE]->(rp:ResourcePackage)
-        RETURN s.fragment_id AS id, s.title AS title,
-               count(DISTINCT dc) AS data_collections,
-               count(DISTINCT rp) AS resource_packages
-    """)
-    return [dict(record) for record in result]
+def _path(record: dict[str, Any]) -> str:
+    labels, rels = record["node_labels"], record["rel_types"]
+    text = str(labels[0])
+    for index, rel in enumerate(rels):
+        text += f" -[{rel}]-> {labels[index + 1]}"
+    return text
 
 
-def print_section(
-    title: str,
-    data: dict[str, Any] | list[Any] | None,
-    format_func: Callable[[Any], str] | None = None,
+def run_audit(session: Session, sample_paths: int = 5) -> dict[str, Any]:
+    """Run every query, and return the results by section."""
+    totals = _rows(session, TOTALS)[0]
+    return {
+        "totals": {
+            "nodes": totals["nodes"],
+            "stubs": totals["stubs"],
+            "relationships": sum(row["count"] for row in _rows(session, RELATIONSHIP_COUNTS)),
+        },
+        "datasets": _rows(session, DATASETS),
+        "node_counts": {row["label"]: row["count"] for row in _rows(session, NODE_COUNTS)},
+        "relationship_counts": {
+            row["type"]: row["count"] for row in _rows(session, RELATIONSHIP_COUNTS)
+        },
+        "relationship_mapping": _rows(session, RELATIONSHIP_MAPPING),
+        "entry_points": _rows(session, ENTRY_POINTS),
+        "study_structure": _rows(session, STUDY_STRUCTURE),
+        "data_collections": _rows(session, DATA_COLLECTIONS),
+        "variables_by_type": {
+            row["type"]: row["count"] for row in _rows(session, VARIABLES_BY_TYPE)
+        },
+        "sample_paths": [_path(row) for row in _rows(session, SAMPLE_PATHS, limit=sample_paths)],
+        "orphan_nodes": _rows(session, ORPHANS),
+        "unreachable_constructs": _rows(session, UNREACHABLE),
+        "questions_without_code_lists": _rows(session, QUESTIONS_WITHOUT_CODE_LISTS),
+        "code_lists_without_categories": _rows(session, CODE_LISTS_WITHOUT_CATEGORIES),
+    }
+
+
+def _section(
+    title: str, data: dict[str, Any] | list[Any], line: Callable[[Any], str] | None = None
 ) -> None:
-    """Print a formatted section."""
-    print(f"\n{'=' * 60}")
-    print(f" {title}")
-    print("=" * 60)
+    print(f"\n{'=' * 60}\n {title}\n{'=' * 60}")
     if not data:
         print("  (none)")
-        return
-    if isinstance(data, dict):
+    elif isinstance(data, dict):
         for key, value in data.items():
             print(f"  {key}: {value}")
-    elif isinstance(data, list):
+    else:
         for item in data:
-            if format_func:
-                print(f"  {format_func(item)}")
-            elif isinstance(item, dict):
-                print(f"  {item}")
-            else:
-                print(f"  {item}")
+            print(f"  {line(item) if line else item}")
+
+
+def print_audit(audit: dict[str, Any]) -> None:
+    """Print the audit for a person to read."""
+    _section("Datasets", audit["datasets"], lambda d: f"{d['dataset']}: {d['nodes']} nodes")
+    _section("Node counts", audit["node_counts"])
+    _section("Relationship counts", audit["relationship_counts"])
+    _section(
+        "Relationship mapping (Start)-[TYPE]->(End)",
+        audit["relationship_mapping"],
+        lambda r: f"({r['start_label']})-[{r['rel_type']}]->({r['end_label']}): {r['count']}",
+    )
+    _section(
+        "Entry points",
+        audit["entry_points"],
+        lambda e: f"{e['dataset']}: {e['label']} {e['id']} ({e['title'] or e['name'] or ''})",
+    )
+    _section(
+        "Study structure",
+        audit["study_structure"],
+        lambda s: (
+            f"{s['title'] or s['id']}: {s['data_collections']} data collections, "
+            f"{s['resource_packages']} resource packages"
+        ),
+    )
+    _section(
+        "Data collections",
+        audit["data_collections"],
+        lambda d: f"{d['name'] or d['id']}: {d['instrument_count']} instruments",
+    )
+    _section("Variables by representation", audit["variables_by_type"])
+    _section("Sample paths from the entry points", audit["sample_paths"])
+
+    _section(
+        "Possible issue: orphan nodes (no edge but IN_DATASET)",
+        audit["orphan_nodes"],
+        lambda n: f"{n['label']}: {n['id']} ({n['name'] or ''})",
+    )
+    _section(
+        "Possible issue: unreachable sequences and question constructs",
+        audit["unreachable_constructs"],
+        lambda n: f"{n['label']}: {n['id']} ({n['name'] or ''})",
+    )
+    _section(
+        "Possible issue: code questions with no code list",
+        audit["questions_without_code_lists"],
+        lambda q: f"{q['name'] or q['id']}: {q['text_preview'] or ''}",
+    )
+    _section(
+        "Possible issue: code lists with no categories",
+        audit["code_lists_without_categories"],
+        lambda c: f"{c['id']} ({c['name'] or ''})",
+    )
+
+    totals = audit["totals"]
+    issues = sum(
+        len(audit[key])
+        for key in (
+            "orphan_nodes",
+            "unreachable_constructs",
+            "questions_without_code_lists",
+            "code_lists_without_categories",
+        )
+    )
+    print(f"\n{'=' * 60}\n SUMMARY\n{'=' * 60}")
+    print(f"  DDI nodes: {totals['nodes']} ({totals['stubs']} stubs)")
+    print(f"  Relationships (without IN_DATASET): {totals['relationships']}")
+    print(f"  Datasets: {len(audit['datasets'])}")
+    print(f"  Relationship patterns: {len(audit['relationship_mapping'])}")
+    print(f"  Entry points: {len(audit['entry_points'])}")
+    print(f"  Possible issues: {issues}")
+
+
+def _connection(args: argparse.Namespace) -> tuple[str, tuple[str, str], str, dict[str, Any]]:
+    """Return the URI, auth, database and driver options to connect with."""
+    if args.uri and args.user and args.password:
+        return args.uri, (args.user, args.password), args.database or "neo4j", {}
+    try:
+        from ddigraph.config import Settings, driver_kwargs
+    except ImportError:
+        sys.exit("Give --uri, --user and --password, or install ddigraph to read .env")
+    env_file = Path(__file__).resolve().parent / ".env"
+    settings = Settings(_env_file=env_file) if env_file.exists() else Settings()
+    auth = (
+        args.user or settings.neo4j_user,
+        args.password or settings.neo4j_password.get_secret_value(),
+    )
+    database = args.database or settings.neo4j_database
+    # TLS options apply to the URI they came with, not to one given here.
+    options = {} if args.uri else driver_kwargs(settings)
+    return args.uri or settings.neo4j_uri, auth, database, options
 
 
 def main() -> None:
-    """Run the audit."""
-    parser = argparse.ArgumentParser(description="Audit DDI-L graph in Neo4j")
-    parser.add_argument("--uri", help="Neo4j URI (default: from .env)")
-    parser.add_argument("--user", help="Neo4j user (default: from .env)")
-    parser.add_argument("--password", help="Neo4j password (default: from .env)")
-    parser.add_argument("--database", default="neo4j", help="Database name")
-    parser.add_argument("--json", action="store_true", help="Output as JSON")
+    """Audit the graph, and print the result or write it as JSON."""
+    parser = argparse.ArgumentParser(description="Audit the DDI graph in Neo4j")
+    parser.add_argument("--uri", help="Neo4j URI (default: from .env or the environment)")
+    parser.add_argument("--user", help="Neo4j user (default: from .env or the environment)")
+    parser.add_argument("--password", help="Neo4j password (default: from .env or the environment)")
+    parser.add_argument("--database", help="Database (default: from .env, else neo4j)")
+    parser.add_argument("--json", action="store_true", help="Write the audit as JSON")
     args = parser.parse_args()
 
-    # Load from .env if not provided
-    uri: str
-    user: str
-    password: str
-    database: str
-
-    if not all([args.uri, args.user, args.password]):
-        try:
-            from ddigraph.config import Settings
-
-            env_file = Path(__file__).parent / ".env"
-            settings = Settings(_env_file=env_file) if env_file.exists() else Settings()
-            uri = args.uri or settings.neo4j_uri
-            user = args.user or settings.neo4j_user
-            password = args.password or settings.neo4j_password.get_secret_value()
-            database = args.database or settings.neo4j_database
-        except ImportError:
-            print("Error: Provide --uri, --user, --password or install ddigraph")
-            sys.exit(1)
-    else:
-        uri = args.uri
-        user = args.user
-        password = args.password
-        database = args.database
-
-    driver = GraphDatabase.driver(uri, auth=(user, password))
-
-    try:
+    uri, auth, database, options = _connection(args)
+    with GraphDatabase.driver(uri, auth=auth, **options) as driver:
         driver.verify_connectivity()
-
         with driver.session(database=database) as session:
-            # Collect all audit data
-            audit: dict[str, Any] = {
-                "node_counts": get_node_counts(session),
-                "relationship_counts": get_relationship_counts(session),
-                "relationship_mapping": get_relationship_mapping(session),
-                "entry_points": get_entry_points(session),
-                "orphan_nodes": get_orphan_nodes(session),
-                "unreachable_constructs": get_unreachable_from_entry(session),
-                "sample_paths": get_sample_paths(session),
-                "questions_without_codelists": get_questions_without_codelists(session),
-                "codelists_without_categories": get_codelists_without_categories(session),
-                "variables_by_type": get_variables_by_type(session),
-                "data_collections": get_data_collection_summary(session),
-                "study_structure": get_study_structure(session),
-            }
-
-            if args.json:
-                print(json.dumps(audit, indent=2, default=str))
-            else:
-                # Pretty print
-                print_section("Node Counts", audit["node_counts"])
-                print_section("Relationship Counts", audit["relationship_counts"])
-                print_section(
-                    "Relationship Mapping (Start)-[TYPE]->(End)",
-                    audit["relationship_mapping"],
-                    lambda r: f"({r['start']})-[{r['relationship']}]->({r['end']}): {r['count']}",
-                )
-                print_section(
-                    "Entry Points",
-                    audit["entry_points"],
-                    lambda e: (
-                        f"{e.get('labels', [])}: {e.get('id')} ({e.get('title') or e.get('name')})"
-                    ),
-                )
-                print_section(
-                    "Study Structure",
-                    audit["study_structure"],
-                    lambda s: (
-                        f"{s.get('title', s.get('id'))}: "
-                        f"{s.get('data_collections')} data collections, "
-                        f"{s.get('resource_packages')} resource packages"
-                    ),
-                )
-                print_section(
-                    "Data Collections",
-                    audit["data_collections"],
-                    lambda d: (
-                        f"{d.get('name', d.get('id'))}: {d.get('instrument_count')} instruments"
-                    ),
-                )
-                print_section("Variables by Type", audit["variables_by_type"])
-                print_section("Sample Paths from Entry Point", audit["sample_paths"])
-
-                # Potential issues
-                print_section("⚠️  Orphan Nodes (no relationships)", audit["orphan_nodes"])
-                print_section(
-                    "⚠️  Unreachable Constructs",
-                    audit["unreachable_constructs"],
-                )
-                print_section(
-                    "⚠️  Questions without CodeLists",
-                    audit["questions_without_codelists"],
-                    lambda q: (
-                        f"{q['name']}: {q['text_preview']}..."
-                        if q.get("text_preview")
-                        else q["name"]
-                    ),
-                )
-                print_section(
-                    "⚠️  CodeLists without Categories",
-                    audit["codelists_without_categories"],
-                )
-
-                # Summary
-                node_counts = audit["node_counts"]
-                rel_counts = audit["relationship_counts"]
-                total_nodes = sum(node_counts.values()) if isinstance(node_counts, dict) else 0
-                total_rels = sum(rel_counts.values()) if isinstance(rel_counts, dict) else 0
-                issues = (
-                    len(audit["orphan_nodes"])
-                    + len(audit["unreachable_constructs"])
-                    + len(audit["codelists_without_categories"])
-                )
-                print(f"\n{'=' * 60}")
-                print(" SUMMARY")
-                print("=" * 60)
-                print(f"  Total nodes: {total_nodes}")
-                print(f"  Total relationships: {total_rels}")
-                print(f"  Unique relationship patterns: {len(audit['relationship_mapping'])}")
-                print(f"  Entry points: {len(audit['entry_points'])}")
-                print(f"  Potential issues: {issues}")
-
-    finally:
-        driver.close()
+            audit = run_audit(session)
+    if args.json:
+        print(json.dumps(audit, indent=2, default=str))
+    else:
+        print_audit(audit)
 
 
 if __name__ == "__main__":

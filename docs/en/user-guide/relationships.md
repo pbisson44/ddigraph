@@ -1,22 +1,51 @@
 # Graph Relationships and Reference Fields
 
-ddigraph creates relationships in Neo4j from the DDI XML structure. The relationship
-types differ between the DDI Codebook and DDI-L FragmentInstance formats. A
-relationship is a labeled link between two graph nodes.
+ddigraph creates relationships from the DDI XML structure. A relationship is a
+labeled link between two graph nodes. The relationship types differ between the
+DDI Codebook, DDI-L FragmentInstance and DDI-CDI formats.
+
+The mapping spec (`ddigraph.mm`) lists every relationship type, with the labels
+each one joins. The frontends write only those, and every backend gets the same
+ones: Neo4j, RDF, NetworkX, pandas and Gremlin. `ddigraph.mm.load_spec()`
+lists them in its `relationships`.
+
+## Relationships Every Load Writes
+
+| Relationship | Start Label | End Label | Properties |
+| -------------- | ------------- | ----------- | ------------- |
+| `IN_DATASET` | Every node | Dataset | `source`, `flavor`, `line`: where the node came from in that dataset |
+| `HAS_ENTRY_POINT` | Dataset | A DDI-L node | None: the file's top level, and each `Instrument` and `StudyUnit` |
+
+A node that several datasets hold has one `IN_DATASET` edge to each.
+
+Every other edge comes from a reference in the file, and may carry:
+
+- **`ordinal`**, on an ordered type: the position of the reference, from 0.
+  It is part of the edge's identity, so the same two nodes can be linked twice
+  at two positions.
+- **`resolution`**, on a reference: how its end was found, `exact` or
+  `latest-declared`. See [Node identity](identity.md#references-and-versions).
+
+The ordered types are `CONTAINS`, `ELSE_IF`, `GROUPS`, `HAS_CATEGORY`,
+`HAS_CONSTRUCT`, `IN_FLOW`, `IN_GRID`, `USES_CATEGORY` and `USES_VARIABLE`.
+
+```cypher
+// The constructs of each instrument, in order
+MATCH (i:Instrument)-[r:HAS_CONSTRUCT]->(c)
+RETURN i.urn, r.ordinal, r.resolution, c.urn
+ORDER BY i.urn, r.ordinal
+```
 
 ## DDI Codebook Relationships
 
-The Codebook loader reads relationship types from `DDI_RELATIONSHIPS` in
-`ddigraph.schema.ddi_graph`. Each entry holds:
-
-- **Relationship type**: Neo4j relationship label
-- **Start/End labels**: Graph node labels
-- **Reference field**: Property used for lookups
-- **Lookup field**: Optional embedded reference value
+The Codebook frontend turns every link in the file into an edge: a child
+element (a `<catgry>` in a `<var>`) or an ID reference (`<location fileid>`,
+`varGrp/@var`).
 
 ### Dataset-Scoped Relationships
 
-Most entities attach to a Dataset via `IN_DATASET`:
+Every entity attaches to a Dataset via `IN_DATASET`. These edges also point at
+the Dataset, or from it:
 
 | Relationship | Start Label | End Label | Description |
 | -------------- | ------------- | ----------- | ------------- |
@@ -31,26 +60,34 @@ Most entities attach to a Dataset via `IN_DATASET`:
 | `USES_CONSTRUCT` | ControlConstruct | Dataset | Control construct usage |
 | `REPRESENTS` | RepresentedVariable | Dataset | Variable representation |
 | `HAS_COMPARISON` | Comparison | Dataset | Comparison information |
-| `GOVERNED_BY` | AccessPolicy | Dataset | Access policy |
+| `GOVERNED_BY` | Dataset | AccessPolicy | Access policy that governs the dataset |
 
 ### Cross-Entity Relationships
 
-| Relationship | Start Label | End Label | Lookup Field |
+| Relationship | Start Label | End Label | Ordered |
 | -------------- | ------------- | ----------- | -------------- |
-| `IN_SCHEME` | Category | CodeScheme | `code_scheme_id` |
-| `USES_CONCEPT` | Variable | Concept | `concept` |
-| `IN_FILE` | Variable | DataFile | `file_id` |
-| `IN_UNIVERSE` | Variable | Universe | `universe_id` |
-| `ASKED_AS` | Variable | Question | `question_id` |
-| `USES_CATEGORY` | Variable | Category | `category_ids` |
-| `USES_QUESTION_ITEM` | Variable | QuestionItem | - |
-| `PART_OF` | QuestionItem | Question | `parent_question_id` |
-| `IN_GRID` | QuestionItem | QuestionGrid | `parent_grid_id` |
-| `IN_FLOW` | QuestionItem | QuestionFlow | `parent_flow_id` |
-| `GROUPS` | VarGroup | Variable | `variable_ids` |
-| `GROUPS` | CategoryGroup | Category | `category_ids` |
-| `USES_CONSTRUCT` | CollectionInstrument | ControlConstruct | `referenced_construct_id` |
-| `USES_CONCEPT` | RepresentedVariable | Concept | `concept` |
+| `IN_SCHEME` | Category | CodeScheme | No |
+| `USES_CONCEPT` | Variable, RepresentedVariable | Concept | No |
+| `IN_FILE` | Variable | DataFile | No |
+| `IN_UNIVERSE` | Variable | Universe | No |
+| `ASKED_AS` | Variable | Question | No |
+| `USES_CATEGORY` | Variable | Category | Yes |
+| `USES_QUESTION_ITEM` | Variable | QuestionItem | No |
+| `PART_OF` | QuestionItem | Question | No |
+| `IN_GRID` | QuestionItem | QuestionGrid | Yes |
+| `IN_FLOW` | QuestionItem | QuestionFlow | Yes |
+| `USES_CONSTRUCT` | CollectionInstrument, Question, QuestionItem, QuestionGrid, QuestionFlow | ControlConstruct | No |
+| `GROUPS` | VarGroup | Variable | Yes |
+| `GROUPS` | CategoryGroup | Category | Yes |
+
+A grid or flow item points at its parent with `IN_GRID` or `IN_FLOW`, and the
+`ordinal` keeps its place in the parent:
+
+```cypher
+MATCH (item:QuestionItem)-[r:IN_GRID]->(grid:QuestionGrid)
+RETURN grid.question_text AS grid, r.ordinal AS position, item.question_text AS item
+ORDER BY grid, position
+```
 
 ### DDI-C 2.6 Relationships
 
@@ -70,9 +107,14 @@ DDI Codebook 2.6 adds more entity types. These come with new relationships:
 
 ## DDI-L FragmentInstance Relationships
 
-A fragment is a reusable, self-contained DDI object. The FragmentInstance loader
-builds relationships from `*Reference` elements in the XML. The mapping lives in
-`DDISchema.FRAGMENT_RELATIONSHIP_TYPES`:
+A fragment is a reusable, self-contained DDI object. The DDI-L frontend builds
+relationships from `*Reference` elements in the XML. The mapping lives in
+`ddigraph.ir.lifecycle.REFERENCE_TYPES`. A reference belongs to the nearest node
+that holds it.
+
+An element nested in a fragment that has an identity of its own, such as a
+`Code` with an ID in its `CodeList`, is a node too. Its parent links to it with
+`CONTAINS`, in document order (`ordinal`).
 
 ### Control Flow Relationships
 
@@ -86,18 +128,27 @@ builds relationships from `*Reference` elements in the XML. The mapping lives in
 | `WhileConstructReference` | `WHILE` | RepeatWhile loop body |
 | `LoopVariableReference` | `LOOP_VARIABLE` | Loop iteration variable |
 
+`ELSE_IF` is not in the mapping. The DDI-L frontend sets it for the `ThenConstructReference`
+inside each `ElseIf` element.
+
 ### Code/Category Relationships
 
 | Reference Element | Relationship | Description |
 | ------------------- | -------------- | ------------- |
 | `CodeListReference` | `USES_CODELIST` | Question uses code list |
-| `CategoryReference` | `HAS_CATEGORY` | CodeList contains category |
+| `CategoryReference` | `HAS_CATEGORY` | Code points to its category |
+
+DDI 3.2 and 3.3 give each `Code` an ID of its own, so a code is a node: its
+`CodeList` `CONTAINS` it, in order, and the code has the `HAS_CATEGORY`
+edge. Only a code with no ID, as in DDI 3.1, is part of its code list, and
+then the edge starts at the `CodeList`. To reach the categories either way,
+use `(cl:CodeList)-[:CONTAINS*0..1]->()-[:HAS_CATEGORY]->(cat:Category)`.
 
 ### Question Relationships
 
 | Reference Element | Relationship | Description |
 | ------------------- | -------------- | ------------- |
-| `QuestionReference` | `ASKS_QUESTION` | Construct asks question |
+| `QuestionReference` | `REFERENCES_QUESTION` | Construct asks a question |
 | `QuestionItemReference` | `ASKS_QUESTION` | Reference to question item |
 | `QuestionGridReference` | `ASKS_QUESTION` | Reference to question grid |
 | `QuestionBlockReference` | `ASKS_QUESTION` | Reference to question block |
@@ -130,8 +181,11 @@ builds relationships from `*Reference` elements in the XML. The mapping lives in
 | ------------------- | -------------- | ------------- |
 | `SourceParameterReference` | `SOURCE_PARAM` | Parameter data source |
 | `TargetParameterReference` | `TARGET_PARAM` | Parameter data target |
-| `InParameterReference` | `IN_PARAM` | Input parameter |
-| `OutParameterReference` | `OUT_PARAM` | Output parameter |
+
+An `InParameter` or `OutParameter` with an identity of its own is a node, which
+its parent `CONTAINS`. A `SourceParameterReference` or `TargetParameterReference`,
+inside a `Binding` or not, is an edge from the nearest node that holds it, such
+as the `ComputationItem`.
 
 ### Other Relationships
 
@@ -141,7 +195,6 @@ builds relationships from `*Reference` elements in the XML. The mapping lives in
 | `UniverseReference` | `IN_UNIVERSE` | Population reference |
 | `ConceptReference` | `USES_CONCEPT` | Concept reference |
 | `InstrumentReference` | `USES_INSTRUMENT` | Instrument reference |
-| `ValueDomainReference` | `HAS_VALUE_DOMAIN` | Value domain |
 | `ManagedRepresentationReference` | `HAS_REPRESENTATION` | Representation |
 
 ### Scheme Containment Relationships
@@ -172,31 +225,35 @@ a scheme in one query.
 | `ClassificationFamilyReference` | `IN_CLASSIFICATION_FAMILY` | Classification belongs to a classification family |
 | `OrganizationReference` | `REFERENCES_ORGANIZATION` | Reference to an organization |
 | `IndividualReference` | `REFERENCES_INDIVIDUAL` | Reference to a named individual |
-| `SamplingProcedureReference` | `USES_SAMPLING_PROCEDURE` | Object uses a sampling procedure |
 
-### Fallback Behavior
+### Unknown References
 
-ddigraph turns any unknown `*Reference` element into a relationship type. It does
-this by:
+A `*Reference` element whose name the table does not map, such as
+`<CustomReference>`, stops the load, with an error that names it. Its
+`TypeOfObject` does not matter here: it only picks a stub's label.
 
-1. Stripping the "Reference" suffix
-2. Converting to uppercase
+```text
+ValueError: custom.xml:93: <CustomReference> is a reference the mapping spec has no relationship type for
+```
 
-For example, `CustomReference` → `CUSTOM`
+To load such a file, add the reference to `REFERENCE_TYPES` and its type to the
+mapping spec. See [Contributing](../project/contributing.md#adding-new-ddi-entity-types).
 
 ## Schema Definition Access
 
-You can reach the relationship definitions through the `DDISchema` class:
+The DDI-L frontend keeps the relationship type of each reference element in
+`ddigraph.ir.lifecycle.REFERENCE_TYPES`:
+
+<!-- runnable -->
 
 ```python
-from ddigraph.schema import DDISchema
+from ddigraph.ir.lifecycle import REFERENCE_TYPES
 
-# Get relationship type for a reference element
-rel_type = DDISchema.get_fragment_relationship_type("ControlConstructReference")
-# Returns: "HAS_CONSTRUCT"
+# The relationship type for a reference element
+print(REFERENCE_TYPES["ControlConstructReference"])  # HAS_CONSTRUCT
 
-# View all fragment relationship mappings
-print(DDISchema.FRAGMENT_RELATIONSHIP_TYPES)
+# How many reference elements it maps
+print(len(REFERENCE_TYPES))
 ```
 
 ## Worked Examples
@@ -259,103 +316,125 @@ Creates:
 ### DDI Codebook Queries
 
 ```cypher
--- Find all variables in a dataset
-MATCH (d:Dataset {id: 'demo'})<-[:IN_DATASET]-(v:Variable)
-RETURN v.name, v.label
--- Variables with their concepts
+// Find all variables in a dataset
+MATCH (d:Dataset {dataset_id: 'demo'})<-[:IN_DATASET]-(v:Variable)
+RETURN v.name, v.label;
+
+// Variables with their concepts
 MATCH (v:Variable)-[:USES_CONCEPT]->(c:Concept)
-RETURN v.name, c.name
--- Questions grouped by variable
+RETURN v.name, c.name;
+
+// Questions grouped by variable
 MATCH (v:Variable)-[:ASKED_AS]->(q:Question)
-RETURN v.name, q.text
+RETURN v.name, q.question_text;
 ```
 
 ### DDI-L FragmentInstance Queries
 
 ```cypher
--- Trace questionnaire flow
+// Trace questionnaire flow
 MATCH path = (i:Instrument)-[:HAS_CONSTRUCT*1..5]->(c)
-RETURN path
--- Find conditional branches
+RETURN path;
+
+// Find conditional branches
 MATCH (ite:IfThenElse)-[:THEN]->(then_branch)
 OPTIONAL MATCH (ite)-[:ELSE]->(else_branch)
-RETURN ite.fragment_id, then_branch.fragment_id, else_branch.fragment_id
--- Questions with their code lists
-MATCH (qc:QuestionConstruct)-[:ASKS_QUESTION]->(q:QuestionItem)
+RETURN ite.urn, then_branch.urn, else_branch.urn;
+
+// Questions with their code lists
+MATCH (qc:QuestionConstruct)-[:REFERENCES_QUESTION]->(q:QuestionItem)
        -[:USES_CODELIST]->(cl:CodeList)
-RETURN q.name, q.question_text, cl.name
--- All categories in a code list
-MATCH (cl:CodeList)-[:HAS_CATEGORY]->(cat:Category)
-RETURN cl.name, collect(cat.category_label) AS categories
+RETURN q.name, q.question_text, cl.label;
+
+// All categories in a code list, in code order
+MATCH (cl:CodeList)-[c:CONTAINS*0..1]->()-[h:HAS_CATEGORY]->(cat:Category)
+WITH cl, cat ORDER BY coalesce(head(c).ordinal, h.ordinal)
+RETURN cl.label, collect(cat.label) AS categories;
 ```
 
 ## Relationship Statistics
 
-After loading `Ireland_LabourSurvey.xml`:
+Count the relationships that start at the nodes of one dataset. Here the
+dataset is `tests/fixtures/fragment_instance.xml`, loaded with
+`--dataset-id fi`:
 
 ```cypher
--- Count relationships by type
-MATCH ()-[r]->()
+// Count relationships by type
+MATCH (n)-[:IN_DATASET]->(d:Dataset {dataset_id: 'fi'})
+MATCH (n)-[r]->(m)
+WHERE type(r) <> 'IN_DATASET' OR m = d
 RETURN type(r) AS relationship_type, count(*) AS count
-ORDER BY count DESC
+ORDER BY count DESC, relationship_type
 ```
 
-Typical output:
+Output:
 
 | Relationship Type | Count |
 | ------------------- | ------- |
-| HAS_CONSTRUCT | 450 |
-| USES_CODELIST | 180 |
-| HAS_CATEGORY | 120 |
-| ASKS_QUESTION | 17 |
+| IN_DATASET | 6 |
+| HAS_CONSTRUCT | 2 |
+| HAS_CATEGORY | 1 |
+| REFERENCES_QUESTION | 1 |
+| USES_CODELIST | 1 |
+
+The `WHERE` keeps only the `IN_DATASET` edges to `fi`. A DDI-L node can be
+in more than one dataset, and its edges to the others are not counted. The
+Dataset node's own `HAS_ENTRY_POINT` edge is not counted either: the Dataset
+node is in no dataset.
 
 ## DDI-CDI 1.0 Relationships
 
-The CDI loader reads relationships from association elements in DDI-CDI XML files.
-These relationships connect the 210 concrete top-level CDI entity types. (This count
-does not include associations.) The table below lists the relationship types that
-get their own labels. Other association elements pass through the generic-entity
-path instead.
+The DDI-CDI frontend reads relationships from the association elements in DDI-CDI
+XML files. It covers all 240 of them, between the 210 concrete top-level CDI
+entity types. Every CDI label starts with `CDI`, as in `CDIConcept`. The
+table below shows some common ones. The [RDF vocabulary](../ns/1.0.md) lists every
+relationship type.
 
 | Relationship | Start Label | End Label | Description |
 | -------------- | ------------- | ----------- | ------------- |
-| `HAS_CONCEPT` | ConceptualVariable | Concept | Variable uses concept |
-| `MEASURES` | InstanceVariable | ConceptualVariable | Instance measures conceptual variable |
-| `HAS_CATEGORY` | CodeList | Category | Code list contains category |
-| `HAS_CODE` | CodeList | Code | Code list contains code |
-| `DENOTES` | Code | Category | Code denotes category |
-| `HAS_CLASSIFICATION_ITEM` | StatisticalClassification | ClassificationItem | Classification contains item |
-| `HAS_COMPONENT` | WideDataStructure | InstanceVariable | Structure has component variable |
-| `IS_STRUCTURED_BY` | WideDataSet | WideDataStructure | Dataset is structured by structure |
-| `HAS_LOGICAL_RECORD` | WideDataSet | LogicalRecord | Dataset has logical record |
-| `CORRESPONDS_TO` | RepresentedVariable | ConceptualVariable | Represented variable corresponds to conceptual variable |
-| `PERFORMS` | Agent | Activity | Agent performs activity |
-| `MAPS_TO` | CorrespondenceTable | ClassificationItem | Correspondence table maps to classification item |
-| `IS_BASED_ON` | RepresentedVariable | ConceptualVariable | Represented variable is derived from a conceptual variable |
-| `IS_BASED_ON` | InstanceVariable | RepresentedVariable | Instance variable is derived from a represented variable |
-| `TAKES_CONCEPT_FROM` | ConceptualVariable | Concept | Conceptual variable takes its concept from |
-| `HAS_POPULATION` | Universe | Population | Universe includes this population |
-| `IS_DEFINED_BY` | DataStructureComponent | InstanceVariable | Data structure component is defined by a variable |
-| `HAS_SENTINEL_VALUE` | ValueDomain | Category | Value domain has a sentinel or missing value |
-| `USES` | Activity | Activity | One activity uses or depends on another activity |
-| `HAS_DATA_STORE` | DataSet | DataStore | Dataset contains a data store |
+| `HAS_CONCEPT` | `CDIConceptSystem` | `CDIConcept` | Concept system contains a concept |
+| `HAS_CODE` | `CDICodeList` | `CDICode` | Code list contains a code |
+| `DENOTES` | `CDICode` | `CDICategory` | Code stands for a category |
+| `HAS_CLASSIFICATION_ITEM` | `CDIStatisticalClassification` | `CDIClassificationItem` | Classification contains an item |
+| `MAPS_TO` | `CDICorrespondenceTable` | `CDIStatisticalClassification` | Correspondence table maps to a classification |
+| `HAS_CONCEPT_MAP` | `CDICorrespondenceTable`, `CDIConceptSystemCorrespondence` | `CDIConceptMap` | Correspondence holds a concept map |
+| `HAS_SOURCE`, `HAS_TARGET` | `CDIConceptMap` | `CDIConcept` | Concept map links a source concept to a target concept |
+| `IS_STRUCTURED_BY` | `CDIDataSet` | `CDIDataStructure` | Dataset follows a structure |
+| `HAS_COMPONENT` | `CDIDataStructure` | `CDIDataStructureComponent` | Structure has a component |
+| `IS_DEFINED_BY` | `CDIDataStructureComponent` | `CDIRepresentedVariable` | Component is defined by a variable |
+| `HAS` | `CDILogicalRecord` | `CDIInstanceVariable` | Logical record holds a variable |
+| `MEASURES` | `CDIConceptualVariable` | `CDIUnitType` | Variable measures a unit type |
+| `TAKES_SUBSTANTIVE_CONCEPTS_FROM` | `CDIConceptualVariable` | `CDIGenericEntity` | Variable takes its concepts from a domain (`entity_type` `SubstantiveConceptualDomain`) |
+| `TAKES_SUBSTANTIVE_VALUES_FROM` | `CDIRepresentedVariable` | `CDIValueDomain` | Variable takes its values from a domain (`domain_type` `substantive`) |
+| `HAS_SUB_ACTIVITY` | `CDIActivity` | `CDIActivity` | Activity contains a sub-activity |
+
+Each end of a relationship carries the label its node was stored with. That is not
+always the class the DDI-CDI model names. For example, the model says a structure
+has a `DataStructureComponent`. A `MeasureComponent`, `DimensionComponent`,
+`AttributeComponent` or `IdentifierComponent` is stored as
+`CDIDataStructureComponent`, with the kind in `component_type`. Other component
+kinds, and every entity with no label of its own, are stored as `CDIGenericEntity`,
+with the XSD tag in `entity_type`.
 
 ### CDI Relationship Queries
 
 ```cypher
--- Find all variables measuring a concept
-MATCH (iv:InstanceVariable)-[:MEASURES]->(cv:ConceptualVariable)-[:HAS_CONCEPT]->(c:Concept)
-RETURN iv.name, cv.name, c.name
+// Concepts in each concept system
+MATCH (cs:CDIConceptSystem)-[:HAS_CONCEPT]->(c:CDIConcept)
+RETURN cs.name, c.name;
 
--- Explore dataset structure
-MATCH (ds:WideDataSet)-[:IS_STRUCTURED_BY]->(str:WideDataStructure)
-       -[:HAS_COMPONENT]->(iv:InstanceVariable)
-RETURN ds.name, str.name, collect(iv.name) AS variables
+// Codes and the categories they stand for
+MATCH (cl:CDICodeList)-[:HAS_CODE]->(code:CDICode)-[:DENOTES]->(cat:CDICategory)
+RETURN cl.name, code.value, cat.name;
 
--- Classification hierarchy
-MATCH (sc:StatisticalClassification)-[:HAS_CLASSIFICATION_ITEM]->(ci:ClassificationItem)
-RETURN sc.name, ci.name
+// Variables in each logical record
+MATCH (lr:CDILogicalRecord)-[:HAS]->(iv:CDIInstanceVariable)
+RETURN lr.name, collect(iv.name) AS variables;
+
+// Classification hierarchy
+MATCH (sc:CDIStatisticalClassification)-[:HAS_CLASSIFICATION_ITEM]->(ci:CDIClassificationItem)
+RETURN sc.name, ci.name;
 ```
 
 See [Architecture](architecture.md) to learn how relationships flow through the
-ingestion pipeline.
+ingestion pipeline, and [Node identity](identity.md) for how a reference finds its end.

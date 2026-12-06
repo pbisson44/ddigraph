@@ -39,7 +39,7 @@ def validate_readable_xml_path(raw_path: Path | str) -> Path:
 
 
 def default_dataset_id(path: str | Path) -> str:
-    """Derive a dataset identifier from a file name (codebook flavor only).
+    """Derive a dataset identifier from a file name (Codebook and DDI-L input).
 
     Args:
         path: The DDI file the identifier is being derived for.

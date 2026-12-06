@@ -40,11 +40,32 @@ Exemple de structure :
     <Sequence>
       <Agency>ie.cso</Agency>
       <ID>sequence-456</ID>
-      <!-- More references... -->
+      <!-- Autres références... -->
     </Sequence>
   </Fragment>
 </FragmentInstance>
 ```
+
+### Seul FragmentInstance se charge
+
+!!! info "Modifié en 0.6.0"
+    Un `DDIInstance` était lu comme du Codebook. Il est désormais refusé.
+
+ddigraph ne lit un fichier DDI-L que si son élément racine est
+`<FragmentInstance>`. Un `<DDIInstance>` est lui aussi du DDI-L : `detect`
+le signale donc comme `lifecycle`, et `validate` le vérifie contre le
+schéma DDI-L. Mais son contenu n'est pas découpé en éléments
+`<Fragment>`, et le frontal DDI-L n'y trouve rien à lire. `load`, `preview` et
+`export` le refusent avec un message qui nomme la racine, avant toute
+écriture ou purge :
+
+```text
+survey.xml: only FragmentInstance documents can be loaded; this file's root element is <DDIInstance>. Save the DDI-L content as a FragmentInstance and load that file.
+```
+
+Enregistrez le contenu comme un FragmentInstance, puis chargez ce
+fichier. Un fichier avec toute autre racine est refusé dès la détection
+de son format. Voir [Détection de format](../reference/cli.md#detection-de-format).
 
 ## Démarrage rapide
 
@@ -62,33 +83,33 @@ ddigraph detect questionnaire.xml
 ### API Python
 
 ```python
-from neo4j import AsyncGraphDatabase
+import ddigraph
 
-from ddigraph import DDIFragmentLoader, detect_ddi_format
-from ddigraph.config import Settings
+print(ddigraph.detect("questionnaire.xml"))  # lifecycle
 
-
-async def load_fragments():
-    settings = Settings()
-    driver = AsyncGraphDatabase.driver(
-        settings.neo4j_uri,
-        auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value()),
-    )
-    loader = DDIFragmentLoader(driver, settings=settings)
-    result = await loader.load("questionnaire.xml")
-    print(result)
-    # {'Instrument': 1, 'Sequence': 388, 'QuestionConstruct': 376,
-    #  'QuestionItem': 373, 'CodeList': 196, 'Category': 1065, ...}
-    await driver.close()
+result = ddigraph.load("questionnaire.xml")
+print(result.flavor, result.nodes_written, "nœuds,", result.relationships_written, "relations")
 ```
 
 ## Types de nœuds pris en charge
 
-Le chargeur FragmentInstance reconnaît chaque élément concret de type Maintainable, Versionable
+Le frontal DDI-L reconnaît chaque élément concret de type Maintainable, Versionable
 ou Identifiable défini dans DDI-L 3.3 — 189 types de nœuds au total (même ensemble que 3.1/3.2),
 organisés ci-dessous par module DDI. Les tableaux présentent le sous-ensemble le plus couramment
 référencé ; la couverture des autres éléments concrets identifiables est vérifiée par
 `scripts/xsd_coverage.py`.
+
+Un fragment de tout autre type d'élément arrête le chargement, avec une
+erreur qui le nomme. Seuls les types DDI-L que connaît la spécification de
+correspondance sont écrits comme étiquettes :
+
+```text
+ValueError: bogus.xml:3: <Bogus> is not a DDI-L element the mapping spec has a label for
+```
+
+Un élément imbriqué dans un fragment, doté d'une étiquette et de sa propre
+identité, comme un `Code` dans une `CodeList`, est aussi un nœud. Son parent
+le contient (`CONTAINS`), dans l'ordre du document.
 
 ### Instruments d'enquête et construits de contrôle
 
@@ -238,7 +259,8 @@ Ces types de nœuds servent de conteneurs de premier niveau regroupant du conten
 
 Les relations sont dérivées des éléments `*Reference` de DDI-L. Les types les plus courants
 sont listés ci-dessous ; la correspondance complète se trouve dans
-`DDISchema.FRAGMENT_RELATIONSHIP_TYPES`.
+`ddigraph.ir.lifecycle.REFERENCE_TYPES`. Une référence appartient au nœud le plus proche qui la
+contient, et chacune note sa `resolution`.
 
 ### Flux de contrôle
 
@@ -247,6 +269,7 @@ sont listés ci-dessous ; la correspondance complète se trouve dans
 | `ControlConstructReference` | `HAS_CONSTRUCT` | La séquence ou l'instrument contient un construit |
 | `ThenConstructReference` | `THEN` | Branche vraie de IfThenElse |
 | `ElseConstructReference` | `ELSE` | Branche fausse de IfThenElse |
+| `ElseIf/ThenConstructReference` | `ELSE_IF` | Branche sinon-si de IfThenElse (posée par le frontal DDI-L) |
 | `UntilConstructReference` | `UNTIL` | Corps de la boucle RepeatUntil |
 | `WhileConstructReference` | `WHILE` | Corps de la boucle RepeatWhile |
 
@@ -254,7 +277,8 @@ sont listés ci-dessous ; la correspondance complète se trouve dans
 
 | Élément de référence | Relation | Description |
 | ---------------------- | --------- | ------------- |
-| `QuestionItemReference` | `ASKS_QUESTION` | Le construit pose une question |
+| `QuestionReference` | `REFERENCES_QUESTION` | Le construit pose une question |
+| `QuestionItemReference` | `ASKS_QUESTION` | Référence à un item de question |
 | `QuestionGridReference` | `ASKS_QUESTION` | Le construit pose une grille de questions |
 | `QuestionBlockReference` | `ASKS_QUESTION` | Le construit utilise un bloc de questions |
 | `CodeListReference` | `USES_CODELIST` | La question utilise une liste de codes |
@@ -269,7 +293,6 @@ sont listés ci-dessous ; la correspondance complète se trouve dans
 | `ConceptReference` | `USES_CONCEPT` | Référence à un concept |
 | `UniverseReference` | `IN_UNIVERSE` | L'objet appartient à un univers |
 | `BasedOnReference` | `BASED_ON` | L'objet est dérivé d'un autre |
-| `ValueDomainReference` | `HAS_VALUE_DOMAIN` | L'objet possède un domaine de valeurs |
 
 ### Appartenance aux schémas
 
@@ -295,11 +318,15 @@ Ces relations rattachent chaque objet DDI au schéma qui le contient.
 | ---------------------- | --------- | ------------- |
 | `SourceParameterReference` | `SOURCE_PARAM` | Source des données du paramètre |
 | `TargetParameterReference` | `TARGET_PARAM` | Cible des données du paramètre |
-| `InParameterReference` | `IN_PARAM` | Paramètre d'entrée |
-| `OutParameterReference` | `OUT_PARAM` | Paramètre de sortie |
 
-Tout élément `*Reference` non reconnu est converti en un type de relation en majuscules en
-supprimant le suffixe "Reference". Par exemple, `CustomReference` devient `CUSTOM`.
+Un `InParameter` ou un `OutParameter` doté de sa propre identité est un nœud, que son parent
+contient (`CONTAINS`). Un `SourceParameterReference` ou un `TargetParameterReference`, dans un
+`Binding` ou non, est une relation partant du nœud le plus proche qui le contient.
+
+Un élément `*Reference` dont `REFERENCE_TYPES` ne traduit pas le nom, comme
+`<CustomReference>`, arrête le chargement, avec une erreur qui le nomme. Son
+`TypeOfObject` n'y change rien : il ne choisit que l'étiquette d'un nœud
+provisoire.
 
 ## Propriétés des nœuds
 
@@ -307,119 +334,262 @@ Chaque nœud de fragment inclut :
 
 | Propriété | Description |
 | ----------- | ------------- |
-| `fragment_id` | Identifiant unique (provenant de l'élément `<ID>`) |
-| `agency` | Agence responsable (provenant de l'élément `<Agency>`) |
-| `version` | Chaîne de version (provenant de l'élément `<Version>`) |
-| `urn` | URN DDI complet si présent |
-| `label` | Libellé lisible (provenant de l'élément `<Label>`) |
-| `name` | Nom de l'élément (spécifique au type d'élément) |
+| `key` | Clé du nœud : une empreinte d'`identity`, 32 caractères hexadécimaux, unique dans le graphe |
+| `identity` | L'URN DDI `urn:ddi:<agence>:<id>:<version>`, faite des éléments `<Agency>`, `<ID>` et `<Version>` (ou de l'`<URN>` quand l'un d'eux manque) |
+| `ddi_id` | Identifiant nu (élément `<ID>`), commun à toutes les versions |
+| `agency` | Agence responsable (élément `<Agency>`) |
+| `version` | Chaîne de version (élément `<Version>`) |
+| `urn` | L'URN DDI |
+| `label` | Libellé lisible (élément `<Label>`), avec sa langue dans `label_lang` |
+| `name` | Nom de l'élément (selon le type d'élément), avec sa langue dans `name_lang` |
+| `description` | La `<r:Description>` propre à l'élément, avec sa langue dans `description_lang` |
+| `p_translations`, `p_translation_langs` | Les autres langues d'un texte `p`, comme `label`, et leurs étiquettes |
+| `user_ids`, `user_id_types` | Les valeurs des `<r:UserID>` propres à l'élément et leur `typeOfUserID` (`""` pour aucun), triées par type, puis par valeur |
+| `content_hash` | Une empreinte des propriétés du nœud |
+
+Un texte, comme un nom, un libellé ou une description, peut venir en
+plusieurs langues. ddigraph garde un texte par langue : le premier que le
+fichier donne dans cette langue. `p` contient le texte principal. C'est
+celui qui n'a pas de langue s'il y en a un, sinon celui dont l'étiquette
+vient en premier dans l'ordre alphabétique : `en` vient avant `fr`.
+`p_translations` contient les autres textes, et `p_translation_langs` leurs
+étiquettes, dans le même ordre. Les deux listes sont absentes quand le
+texte n'a qu'une langue. L'export RDF écrit chaque langue comme un
+littéral du prédicat de `p` (voir
+[le vocabulaire](../ns/1.0.md#les-textes-en-plusieurs-langues)).
+
+Un nœud DDI-L n'a pas de `dataset_id` : le même fragment peut appartenir à
+plusieurs jeux de données. Chaque jeu de données qui le contient a une
+relation `IN_DATASET` qui part de lui (voir [Remplacer un fichier](#remplacer-un-fichier)).
+[Identité des nœuds](identity.md) explique la clé et l'URN.
 
 ### Propriétés spécifiques au type
 
 | Type de nœud | Propriétés supplémentaires |
-| --------------- | ---------------------------- |
-| `CodeList` | `code_count` - nombre de codes |
+| -------------- | ---------------------------- |
+| `CodeList` | `code_count` - nombre de codes munis d'une valeur |
+| `Code` | `value` - la valeur qu'un fichier de données enregistre pour le code, par exemple `1` |
 | `Category` | `category_label` - nom de la catégorie |
-| `QuestionItem` | `question_text` - texte de la question (tronqué à 1000 caractères) |
-| `IfThenElse` | `condition` - expression de condition (tronquée à 500 caractères) |
+| `QuestionItem` | `question_text` - texte de la question ; `response_type` - la sorte de domaine de réponse |
+| `IfThenElse` | `condition` - expression de condition |
 | `Sequence` | `construct_count` - nombre de construits enfants |
 
-## Marquage du point d'entrée
+## Versions et références
 
-Le fragment désigné par `<TopLevelReference>` reçoit un label supplémentaire `EntryPoint`,
-facilitant ainsi la localisation du point de départ de l'instrument d'enquête :
+Une référence nomme une agence, un ID et une version. Par défaut
+(`--resolve exact`), sa cible doit avoir exactement cette version. Une
+référence vers une version que le fichier ne déclare pas aboutit à un nœud
+provisoire : un nœud doté de l'étiquette `Unresolved` et d'une raison,
+`unresolved_reason`. `--resolve latest-declared` prend plutôt la plus haute
+version de la même agence et du même ID que déclare le fichier.
+`--resolve fail` refuse le fichier avant toute écriture.
+
+L'enquête irlandaise sur l'emploi (voir [plus bas](#exemple-pratique-enquete-irlandaise-sur-lemploi))
+montre pourquoi cela compte. Beaucoup de ses références nomment des
+versions qu'elle ne déclare pas :
+
+```text
+$ ddigraph load Ireland_LabourSurvey.xml
+Ingestion complete: dataset_id=Ireland_LabourSurvey, nodes_written=8790, relationships_written=12275, stubs=2484, references=9096, resolved=5054, unresolved=4042, conflicts=5
+
+$ ddigraph load Ireland_LabourSurvey.xml --resolve latest-declared --dry-run
+Ingestion complete: dataset_id=Ireland_LabourSurvey, nodes_written=6457, relationships_written=12275, stubs=151, references=9096, resolved=8943, unresolved=153, conflicts=5
+```
+
+Lister les nœuds provisoires d'un jeu de données, par type et par raison :
 
 ```cypher
-MATCH (n:EntryPoint)
+MATCH (s:Unresolved)-[:IN_DATASET]->(:Dataset {dataset_id: 'Ireland_LabourSurvey'})
+RETURN [l IN labels(s) WHERE NOT l IN ['DDINode', 'Unresolved']][0] AS type,
+       s.unresolved_reason AS reason, count(*) AS stubs
+ORDER BY stubs DESC LIMIT 5
+```
+
+```text
+type          reason               stubs
+OutParameter  version_not_in_file  1896
+InParameter   version_not_in_file  429
+QuestionItem  not_in_file          99
+IfThenElse    not_in_file          42
+QuestionItem  version_not_in_file  6
+```
+
+L'étiquette d'un nœud provisoire est le `TypeOfObject` de la référence, ou
+`Identifiable` quand la spécification n'a pas cette étiquette. Une
+référence sans `TypeOfObject` est gardée aussi : son nœud provisoire prend
+l'étiquette que nomme sa balise, comme `CodeList` pour un
+`CodeListReference`, sinon `Identifiable`. Un
+chargement ultérieur d'un fichier qui déclare le vrai nœud remplit le nœud
+provisoire sur place. Voir [Identité des nœuds](identity.md#les-noeuds-provisoires).
+
+## Points d'entrée
+
+Un chargement ajoute une relation `HAS_ENTRY_POINT`, du nœud Dataset du jeu
+de données vers deux sortes de nœuds, pour que les points de départ d'une
+enquête soient faciles à trouver :
+
+- le fragment désigné par `<TopLevelReference>` ;
+- chaque `Instrument` et chaque `StudyUnit` du fichier.
+
+```cypher
+MATCH (d:Dataset)-[:HAS_ENTRY_POINT]->(n)
+RETURN d.dataset_id, labels(n), n.urn
+```
+
+!!! info "Modifié en 0.6.0"
+    La 0.5 marquait d'une étiquette chaque `Instrument` et chaque
+    `StudyUnit` de la base, quel que soit le chargement qui les avait
+    écrits. Chaque jeu de données a désormais ses propres relations :
+    charger un fichier ne change jamais les points d'entrée d'un autre.
+
+Pour lister les points d'entrée d'un jeu de données :
+
+```cypher
+MATCH (:Dataset {dataset_id: 'questionnaire'})-[:HAS_ENTRY_POINT]->(n)
 RETURN n
 ```
 
 ## Amorçage du schéma
 
-Avant de charger des fichiers FragmentInstance, assurez-vous que le schéma est créé :
+Avant de charger des fichiers FragmentInstance, assurez-vous que le schéma
+est créé :
 
 ```bash
-# Codebook + DDI-L FragmentInstance (par défaut)
 ddigraph bootstrap
 ```
 
-Cela crée :
+Cela crée, pour toutes les variantes :
 
-- Des **contraintes d'unicité** sur `fragment_id` pour chaque type de nœud
-- Des **index secondaires** sur `name`, `label` et les champs spécifiques au type
+- **Une contrainte d'unicité** sur `key`, pour chaque `DDINode`
+- **Des index de plage** sur `urn`, `ddi_id` et `dataset_id`, et sur `name`
+  et des champs propres au type comme `code`. Le texte libre, comme `label`,
+  `description` ou `question_text`, n'a pas d'index : un index de plage refuse
+  une valeur de plus de 8 Ko environ. Le `name` d'une Category ou d'un
+  QuestionItem n'a pas d'index non plus, car un fichier Codebook le tire
+  d'un libellé ou d'une question. Tout autre `name` de plus de 8 Ko environ
+  fait échouer l'écriture dans Neo4j.
 
 ## Performances
 
-Le chargeur FragmentInstance utilise le traitement en flux et les écritures par lots :
+Le frontal DDI-L lit le fichier en flux, et la lentille Neo4j l'écrit par
+lots :
 
 | Aspect | Implémentation |
 | -------- | ---------------- |
 | Analyse | `iterparse` en flux - mémoire bornée |
-| Traitement par lots | Regroupement des fragments par type |
-| Écritures | Cypher basé sur UNWIND |
-| Asynchrone | Entièrement asynchrone avec `AsyncDriver` |
-| Réessai | Backoff exponentiel avec gigue (jitter) |
+| Références | Triées, sur disque au-delà de la part de mémoire du tri, et résolues par une jointure par tri-fusion une fois tout le fichier lu |
+| Lots | `chunk_size` nœuds par lot, une transaction d'écriture chacun |
+| Écritures | Cypher par `UNWIND`, généré à partir de la spécification de correspondance |
+| Relances | Le pilote Neo4j relance la transaction d'un lot en cas d'erreur passagère |
 
-Pour un fichier DDI-L de 148 000 lignes contenant 2 762 fragments :
-
-| Métrique | Valeur |
-| ---------- | ------- |
-| Requêtes Neo4j | ~30 |
-| Utilisation mémoire | O(chunk_size) |
-| Opérations asynchrones | Toutes les écritures |
+L'enquête irlandaise sur l'emploi (148 479 lignes, 2 762 fragments) s'est
+chargée en 5,5 secondes dans un Neo4j 5 local, sur la machine à 4 cœurs où
+cette page a été vérifiée.
 
 ## Configuration
 
-Les mêmes paramètres s'appliquent aux deux chargeurs :
+Les mêmes paramètres s'appliquent à toutes les variantes :
 
 ```bash
 # Ajuster la taille des lots
 ddigraph load questionnaire.xml --chunk-size 300
 
-# Activer la validation en mode simulation (dry-run)
+# Activer la validation à blanc
 ddigraph load questionnaire.xml --dry-run
 
-# Supprimer les fragments existants avant le chargement
+# Purger le jeu de données de ce fichier (« questionnaire ») avant de le recharger
 ddigraph load questionnaire.xml --replace
 
+# Prendre la plus haute version déclarée de chaque référence
+ddigraph load questionnaire.xml --resolve latest-declared
+
 # Sortie détaillée complète
-ddigraph load questionnaire.xml --log-level DEBUG --batch-metrics --json
+ddigraph load questionnaire.xml --log-level DEBUG --json
 ```
+
+## Remplacer un fichier
+
+Chaque chargement DDI-L est un jeu de données. Son identifiant est
+`--dataset-id`. Sans cette option, c'est le nom du fichier sans son
+extension, les espaces devenant des soulignés. Ainsi `questionnaire.xml`
+est le jeu de données `questionnaire`, et `Labour Survey.xml` est
+`Labour_Survey`. Deux fichiers peuvent contenir le même fragment : un même
+nœud peut donc appartenir à plusieurs jeux de données. Il a une relation
+`IN_DATASET` vers chacun.
+
+`--replace` purge le jeu de données avant de charger le fichier :
+
+- Un nœud que seul ce jeu de données contient est supprimé, avec ses
+  relations. Cela comprend les nœuds provisoires du jeu de données.
+- Un nœud qu'un autre jeu de données contient aussi est gardé. Seule sa
+  relation `IN_DATASET` vers ce jeu de données disparaît.
+- Le nœud Dataset du jeu de données est supprimé, puis réécrit par le
+  chargement.
+
+La même règle vaut pour `ddigraph.load(..., replace=True)`, pour le `/load`
+de l'API HTTP avec `replace=true`, et pour toutes les variantes.
+`ddigraph load` lit `DDIGRAPH_REPLACE` quand vous ne donnez pas l'option ;
+`ddigraph.load()` ne lit que son argument. Une exécution à blanc ne purge
+rien. Tout le fichier est lu avant la purge : un fichier que ddigraph
+refuse à la lecture ne purge donc rien. Il est ensuite relu pour être
+écrit. Une écriture que Neo4j refuse, comme un `name` de plus de 8 Ko
+environ, vient en revanche après la purge. Le jeu de données est alors
+purgé, et ne contient que les lots écrits avant elle.
+
+L'identifiant par défaut vient du nom du fichier : un fichier renommé est
+donc un nouveau jeu de données. Pour remplacer ce que l'ancien nom avait
+chargé, passez son identifiant avec `--dataset-id`, tel qu'il a été
+enregistré : `--dataset-id Labour_Survey`, et non `"Labour Survey"`. La CLI
+suit d'abord les liens symboliques : un lien porte donc le nom du fichier
+vers lequel il pointe.
+
+Une relation entre deux nœuds qu'un autre jeu de données garde reste en
+place, même quand seul ce fichier la portait.
+
+Une base chargée par ddigraph 0.5 garde des nœuds de l'ancienne forme,
+qu'aucun jeu de données 0.6 ne contient. Voir [Passer à la 0.6](../project/upgrading.md)
+pour les faire passer.
 
 ## Exemples de requêtes
 
 Après le chargement, explorez le graphe :
 
 ```cypher
--- Trouver tous les instruments
+// Trouver tous les instruments
 MATCH (i:Instrument)
-RETURN i.fragment_id, i.name, i.label
--- Tracer le flux du questionnaire depuis le point d'entree
-MATCH path = (entry:EntryPoint)-[:HAS_CONSTRUCT*1..5]->(construct)
-RETURN path
--- Trouver les questions avec leurs listes de codes
-MATCH (qc:QuestionConstruct)-[:ASKS_QUESTION]->(q:QuestionItem)
+RETURN i.urn, i.name, i.label;
+
+// Tracer le flux du questionnaire depuis chaque point d'entrée
+MATCH (:Dataset)-[:HAS_ENTRY_POINT]->(entry)
+MATCH path = (entry)-[:HAS_CONSTRUCT*1..5]->(construct)
+RETURN path;
+
+// Trouver les questions avec leurs listes de codes
+MATCH (qc:QuestionConstruct)-[:REFERENCES_QUESTION]->(q:QuestionItem)
 OPTIONAL MATCH (q)-[:USES_CODELIST]->(cl:CodeList)
-RETURN q.name, q.question_text, cl.name, cl.code_count
--- Compter les construits par type dans une sequence
+RETURN q.name, q.question_text, cl.label, cl.code_count;
+
+// Compter les construits par type dans une séquence
 MATCH (s:Sequence)-[:HAS_CONSTRUCT]->(c)
-RETURN s.name, labels(c)[0] AS construct_type, count(*) AS count
-ORDER BY s.name, count DESC
--- Trouver les branches conditionnelles
+RETURN s.name, [l IN labels(c) WHERE l <> 'DDINode'][0] AS construct_type, count(*) AS count
+ORDER BY s.name, count DESC;
+
+// Trouver les branches conditionnelles
 MATCH (ite:IfThenElse)-[:THEN]->(then_branch)
 OPTIONAL MATCH (ite)-[:ELSE]->(else_branch)
-RETURN ite.condition, then_branch.fragment_id, else_branch.fragment_id
+RETURN ite.condition, then_branch.urn, else_branch.urn;
 ```
 
-## Exemple pratique : enquête irlandaise sur l'emploi
+## Exemple pratique : enquête irlandaise sur l'emploi {#exemple-pratique-enquete-irlandaise-sur-lemploi}
 
-L'enquête irlandaise sur la population active (`Ireland_LabourSurvey.xml`) est un fichier DDI-L
-réel contenant :
+L'enquête irlandaise sur la population active
+(`demo/Ireland_LabourSurvey.xml`, stockée avec Git LFS) est un fichier
+DDI-L réel qui comprend :
 
 - 148 479 lignes de XML
 - 2 762 fragments
 - 1 Instrument, 388 Sequences, 376 QuestionConstructs, 373 QuestionItems
-- 357 construits de branchement IfThenElse
+- 357 constructions de branchement IfThenElse
 - 196 CodeLists avec 1 065 Categories
 
 Chargement de ce fichier :
@@ -429,74 +599,110 @@ ddigraph bootstrap
 ddigraph load Ireland_LabourSurvey.xml --json
 ```
 
-Sortie :
+Sortie (sans les cinq entrées de `conflicts`) :
 
 ```json
 {
-  "Instrument": 1,
-  "Sequence": 388,
-  "IfThenElse": 357,
-  "QuestionConstruct": 376,
-  "QuestionItem": 373,
-  "CodeList": 196,
-  "Category": 1065,
-  "relationships": 767,
-  "batches": 14
+  "flavor": "lifecycle",
+  "target": "bolt://localhost:7687",
+  "dataset_id": "Ireland_LabourSurvey",
+  "nodes_written": 8790,
+  "relationships_written": 12275,
+  "stubs": 2484,
+  "references": 9096,
+  "resolved": 5054,
+  "unresolved": {
+    "version_not_in_file": 3889,
+    "not_in_file": 153
+  },
+  "duration_s": 5.53362280500005,
+  "dry_run": false
 }
 ```
 
+Les 8 790 nœuds sont le nœud Dataset, 6 305 vrais nœuds et 2 484 nœuds
+provisoires. Compter les vrais nœuds par type :
+
+```cypher
+MATCH (n:DDINode)-[:IN_DATASET]->(:Dataset {dataset_id: 'Ireland_LabourSurvey'})
+WHERE NOT n:Unresolved
+RETURN [l IN labels(n) WHERE l <> 'DDINode'][0] AS type, count(*) AS nodes
+ORDER BY nodes DESC
+```
+
+En plus des fragments, le fichier contient 1 096 éléments `Code`, 2 014
+`OutParameter` et 433 `InParameter` dotés de leur propre identité. Chacun
+est un nœud, que son parent contient (`CONTAINS`).
+
 ## Référence de l'API
 
-### `DDIFragmentLoader`
+### `ddigraph.load`
 
 ```python
-class DDIFragmentLoader:
-    def __init__(
-        self,
-        driver: Driver | AsyncDriver,
-        settings: Settings | None = None,
-        *,
-        metrics: MetricsEmitter | None = None,
-    ): ...
-    async def load(
-        self,
-        path: Path | str,
-        *,
-        clear_first: bool | None = None,
-    ) -> dict[str, int]: ...
+def load(
+    path: str | Path,
+    *,
+    target: str | None = None,
+    dataset_id: str | None = None,
+    dataset_name: str | None = None,
+    dry_run: bool = False,
+    replace: bool = False,
+    resolve: Literal["exact", "latest-declared", "fail"] = "exact",
+    settings: Settings | None = None,
+    fresh: bool = False,
+) -> LoadResult: ...
 ```
 
-### `DDIFragmentParser`
+Elle charge toutes les variantes, DDI-L compris. `ddigraph.aload` prend les
+mêmes arguments.
+
+### `ddigraph.ir.parse`
 
 ```python
-class DDIFragmentParser:
-    def __init__(
-        self,
-        path: Path,
-        *,
-        chunk_size: int = 200,
-        metrics: MetricsEmitter | None = None,
-        recover: bool = True,
-    ): ...
-    def parse_batches(self) -> Iterator[FragmentBatch]: ...
+def parse(
+    path: str | Path,
+    *,
+    flavor: str | None = None,
+    dataset_id: str | None = None,
+    dataset_name: str | None = None,
+    chunk_size: int = 200,
+    recover: bool = True,
+    huge_tree: bool = False,
+    resolve: Literal["exact", "latest-declared", "fail"] = "exact",
+    report: ParseReport | None = None,
+    memory_limit: int = 256 * 2**20,
+    engine: Literal["auto", "lxml", "rust"] = "auto",
+) -> Iterator[GraphChunk]: ...
 ```
+
+Pour un fichier DDI-L, elle lève `ValueError` si l'élément racine n'est
+pas `FragmentInstance`. Un fichier Codebook exige `dataset_id`, car ses
+identifiants sont propres au jeu de données. En DDI-L et en DDI-CDI, il
+prend par défaut le nom du fichier.
+`huge_tree=True` lève les limites de taille XML pour un fichier de
+confiance. Un chargement transmet le paramètre `xml_huge_tree`
+(`DDIGRAPH_XML_HUGE_TREE`). Un `ParseReport` passé en argument est rempli
+avec les conflits et les décomptes de références.
 
 ### `detect_ddi_format`
 
 ```python
-def detect_ddi_format(path: Path | str) -> str:
-    """Retourne 'codebook' ou 'lifecycle'."""
+def detect_ddi_format(path: Path | str, *, huge_tree: bool = False) -> str:
+    """Returns 'codebook', 'lifecycle' or 'cdi'; raises ValueError otherwise."""
 ```
+
+Une racine `DDIInstance` renvoie `"lifecycle"`. Un fichier vide, un fichier
+sans élément racine, ou toute racine inconnue lève `ValueError`.
 
 ## Limitations
 
-Limitations actuelles du chargeur FragmentInstance :
+Limitations actuelles du frontal DDI-L :
 
-1. **Pas de références inter-fichiers** : les références à des fragments situés dans d'autres
-   fichiers ne sont pas résolues
-2. **Résolution différée des relations** : seules les relations entre fragments du même fichier
-   sont créées
-3. **Extraction limitée des propriétés** : tous les éléments DDI-L ne disposent pas d'une
-   extraction de propriétés spécialisée
+1. **Pas de résolution entre fichiers** : une référence ne se résout que parmi les fragments de
+   son propre fichier. Celle qui vise un fragment d'un autre fichier aboutit à un nœud
+   provisoire, que remplit un chargement de cet autre fichier.
+2. **Extraction de propriétés limitée** : tous les éléments DDI-L n'ont pas une extraction de
+   propriétés dédiée
+3. **Pas de `DDIInstance`** : seul un `FragmentInstance` se charge
 
-Les versions futures pourront remédier à ces limitations.
+De futures versions pourraient lever ces limitations.

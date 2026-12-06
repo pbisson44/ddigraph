@@ -15,8 +15,14 @@ strictly validate -- and refusing to read them would make the package less
 useful, not more. ``ddigraph load`` therefore keeps its forgiving
 behaviour unless you ask for strictness with ``--validate``.
 
-One wrinkle is worth knowing about, because it looks like a bug here and
-is not. See :func:`_repair_codebook_annotations`.
+``validate(..., engine="rust")`` asks the Rust engine's validating
+automaton instead, which checks the file in the pass that reads it. It is
+experimental: lxml's ``XMLSchema`` stays the default and the reference, and
+it decides whenever the automaton cannot.
+
+Two of the bundled schemas, as published, do not compile everywhere, so
+ddigraph repairs them in memory: see :func:`_repair_cdi11_types` and
+:func:`_repair_lifecycle4_decimals`.
 """
 
 from __future__ import annotations
@@ -46,6 +52,9 @@ _ENTRY_POINTS: dict[tuple[str, str | None], str] = {
     ("lifecycle", "3_2"): "ddi/v3_2/instance_3_2.xsd",
     ("lifecycle", "3_3"): "ddi/v3_3/instance_3_3.xsd",
     ("cdi", None): "ddi-cdi/xml-schema/ddi-cdi.xsd",
+    # Experimental: DDI-Lifecycle 4.0 public review and DDI-CDI 1.1 beta.
+    ("lifecycle4", None): "ddi-l4/lifecycle40.xsd",
+    ("cdi11", None): "ddi-cdi-1.1/xml-schema/ddi-cdi.xsd",
 }
 
 #: DDI-L declares its version in the namespace: ``ddi:instance:3_3``.
@@ -83,7 +92,11 @@ class ValidationResult:
         flavor: The DDI flavor validated against.
         version: The flavor's version, where it has more than one.
         schema: Path of the entry-point XSD used.
-        issues: Every violation found, in document order.
+        issues: Every violation found, in document order. The Rust engine
+            gives the first one only.
+        engine: The engine that decided: ``lxml`` or ``rust`` (experimental).
+        unsupported: Why the Rust engine could not decide, when it was asked
+            to and lxml decided instead; None otherwise.
     """
 
     valid: bool
@@ -91,6 +104,8 @@ class ValidationResult:
     schema: Path
     version: str | None = None
     issues: list[ValidationIssue] = field(default_factory=list)
+    engine: str = "lxml"
+    unsupported: str | None = None
 
     def __bool__(self) -> bool:
         return self.valid
@@ -119,7 +134,8 @@ def schema_path(flavor: str, version: str | None = None) -> Path:
     """Return the entry-point XSD for a flavor.
 
     Args:
-        flavor: ``"codebook"``, ``"lifecycle"`` or ``"cdi"``.
+        flavor: ``"codebook"``, ``"lifecycle"`` or ``"cdi"``, or the
+            experimental ``"lifecycle4"`` or ``"cdi11"``.
         version: DDI-L version such as ``"3_3"``. Ignored for the others.
 
     Returns:
@@ -143,54 +159,93 @@ def schema_path(flavor: str, version: str | None = None) -> Path:
     return path
 
 
-def _repair_codebook_annotations(tree: _etree._ElementTree) -> int:
-    """Move ``xs:annotation`` to the front of every ``xs:attribute``.
+#: The types the DDI-CDI 1.1 beta schema names on an element but never defines.
+_CDI11_UNDEFINED_TYPES = frozenset({"", "conformsToXsdType"})
 
-    The DDI-Codebook 2.6 schema published by the DDI Alliance is not itself
-    valid XSD. In 55 places an ``xs:attribute`` holds its ``xs:annotation``
-    *after* its ``xs:simpleType``, while the XSD specification requires
-    ``(annotation?, simpleType?)`` in that order. Every conforming parser
-    rejects it -- ``lxml`` and ``xmlschema``, in both 1.0 and 1.1 modes --
-    so without this the Codebook flavor could not be validated at all.
 
-    The defect is upstream, not a packaging accident: the file's SHA-256
-    matches ``schemas/manifest.json``, so it is exactly what the Alliance
-    published. The repair is applied to the in-memory tree only; the file on
-    disk stays byte-identical to upstream so the manifest keeps verifying.
+def _repair_cdi11_types(tree: _etree._ElementTree) -> int:
+    """Drop the types the DDI-CDI 1.1 beta schema names on an element but never defines.
 
-    Reordering is safe because ``xs:annotation`` carries documentation and
-    nothing else. Moving it changes what the schema *says* not at all.
+    The beta gives ``Activity/start`` and ``Activity/end`` an empty type, and
+    ``PhysicalDataSet/standard`` the type ``conformsToXsdType``, which it never
+    declares, so no XSD processor compiles it. An element with no type takes
+    any content (``xs:anyType``). Only the tree in memory changes; the file
+    stays the one ``schemas/manifest.json`` pins.
 
     Args:
         tree: Parsed schema document, modified in place.
 
     Returns:
-        How many annotations were moved.
+        How many types were dropped.
     """
-    moved = 0
-    for attribute in tree.iter(f"{XS}attribute"):
-        annotation = attribute.find(f"{XS}annotation")
-        if annotation is not None and list(attribute).index(annotation) != 0:
-            attribute.remove(annotation)
-            attribute.insert(0, annotation)
-            moved += 1
-    return moved
+    dropped = 0
+    for element in tree.iter(f"{XS}element"):
+        if element.get("type") in _CDI11_UNDEFINED_TYPES:
+            del element.attrib["type"]
+            dropped += 1
+    return dropped
+
+
+#: The bounds of the DDI-L 4.0 schema's ``decimal`` type: +-(2**96 - 1), 29 digits.
+_LIFECYCLE4_DECIMAL_BOUNDS = frozenset(
+    {"-79228162514264337593543950335", "79228162514264337593543950335"}
+)
+
+
+def _repair_lifecycle4_decimals(tree: _etree._ElementTree) -> int:
+    """Drop the 29-digit bounds of the DDI-L 4.0 schema's ``decimal`` type.
+
+    The type allows a .NET decimal: ``totalDigits`` 29, ``fractionDigits``
+    28, and ``minInclusive`` and ``maxInclusive`` of +-(2**96 - 1). libxml2
+    on Linux reads those bounds, but the one in lxml's Windows wheels does
+    not, so no DDI-L 4.0 file could be validated there. The two bounds go on
+    every system, so every system validates alike; ``totalDigits`` still
+    holds, and only a value between 2**96 and 10**29 - 1 now passes. As for
+    DDI-CDI 1.1, only the tree in memory changes; the file stays the one
+    ``schemas/manifest.json`` pins.
+
+    Args:
+        tree: Parsed schema document, modified in place.
+
+    Returns:
+        How many bounds were dropped.
+    """
+    dropped = 0
+    for facet in [*tree.iter(f"{XS}minInclusive"), *tree.iter(f"{XS}maxInclusive")]:
+        if facet.get("value") in _LIFECYCLE4_DECIMAL_BOUNDS:
+            parent = facet.getparent()
+            assert parent is not None
+            parent.remove(facet)
+            dropped += 1
+    return dropped
 
 
 @lru_cache(maxsize=8)
-def _compiled_schema(path: Path, repair: bool) -> _etree.XMLSchema:
-    """Compile a schema, cached: compiling costs up to a second."""
+def _compiled_schema(path: Path, flavor: str) -> _etree.XMLSchema:
+    """Compile a schema, cached: compiling costs up to a second.
+
+    The schemas are the bundled ones, but they are parsed with the same
+    hardened parser as user input all the same, so nothing reaches the
+    network.
+    """
     from lxml import etree
 
-    tree = etree.parse(str(path))
+    from ddigraph.utils.parsing import secure_parser
 
-    if repair:
-        moved = _repair_codebook_annotations(tree)
-        if moved:
-            logger.debug(
-                "Reordered misplaced xs:annotation elements in the upstream schema",
-                extra={"schema": str(path), "count": moved},
-            )
+    tree = etree.parse(str(path), secure_parser())
+
+    if flavor == "cdi11":
+        dropped = _repair_cdi11_types(tree)
+        logger.debug(
+            "Dropped the undefined element types of the upstream schema",
+            extra={"schema": str(path), "count": dropped},
+        )
+    elif flavor == "lifecycle4":
+        dropped = _repair_lifecycle4_decimals(tree)
+        logger.debug(
+            "Dropped the 29-digit decimal bounds of the upstream schema",
+            extra={"schema": str(path), "count": dropped},
+        )
 
     return etree.XMLSchema(tree)
 
@@ -200,40 +255,94 @@ def validate(
     *,
     flavor: str | None = None,
     max_issues: int = 0,
+    huge_tree: bool = False,
+    engine: str = "lxml",
 ) -> ValidationResult:
     """Validate a DDI file against the appropriate bundled XSD.
+
+    The document is parsed as every loader parses it: no DTD, no network
+    access, and entity references in element text left unexpanded. Such a
+    reference to an entity the document declares (anything beyond ``&amp;``
+    and the other four built-ins, or a character reference) is reported
+    invalid, one issue per reference, without a schema check: the schema
+    validator cannot read a reference left unexpanded. libxml2 always
+    expands an entity the document declares when an attribute value uses
+    it, within its amplification limit, so that value is checked as
+    expanded.
+
+    ``engine="rust"`` asks the Rust engine's validating automaton
+    (the ``ddigraph-core`` distribution) instead. It is experimental: lxml's
+    ``XMLSchema`` is the default and the reference. The automaton reads the
+    file in one pass and stops at its first error, so ``issues`` holds that
+    one only. It holds DDI-Codebook 2.6, DDI-Lifecycle 3.1 to 3.3 and DDI-CDI 1.0.
+    When it cannot decide (another version or flavor, XHTML content,
+    ``xsi:type``, a file it cannot read...), lxml validates the file, and
+    ``unsupported`` says why.
 
     Args:
         source: Path to a DDI XML file.
         flavor: Force a flavor instead of detecting it from the document.
         max_issues: Keep at most this many issues. ``0`` keeps all of them;
             a badly mismatched file can produce thousands.
+        huge_tree: Lift libxml2's size limits, for files you trust
+            (``Settings.xml_huge_tree``).
+        engine: ``lxml`` (the default) or ``rust`` (experimental).
 
     Returns:
         ValidationResult: Outcome, including every violation found.
 
     Raises:
         SchemaUnavailableError: If no bundled schema covers the flavor.
+        ValueError: If the flavor cannot be detected (see
+            :func:`ddigraph.ir.detect.detect_ddi_format`), or ``engine`` is
+            neither ``lxml`` nor ``rust``.
+        ImportError: If ``engine="rust"`` and ``ddigraph-core`` is not installed.
+        ddigraph.utils.parsing.XMLLimitError: If the document is past a
+            size limit that ``huge_tree`` lifts.
     """
     from lxml import etree
 
-    from ddigraph.ingest.fragment_loader import detect_ddi_format
+    from ddigraph.ir.detect import detect_ddi_format
+    from ddigraph.utils.parsing import secure_parse
 
+    if engine not in {"lxml", "rust"}:
+        raise ValueError(f"Unknown engine {engine!r}: use lxml or rust")
     path = Path(source)
-    resolved_flavor = flavor or detect_ddi_format(str(path))
+    resolved_flavor = flavor or detect_ddi_format(str(path), huge_tree=huge_tree)
 
-    document = etree.parse(str(path))
+    unsupported = None
+    if engine == "rust":
+        decided, unsupported = _validate_rust(path, resolved_flavor, huge_tree=huge_tree)
+        if decided is not None:
+            return decided
+
+    document = secure_parse(path, huge_tree=huge_tree)
     root = document.getroot()
 
     version = _lifecycle_version(root) if resolved_flavor == "lifecycle" else None
     xsd = schema_path(resolved_flavor, version)
-    schema = _compiled_schema(xsd, resolved_flavor == "codebook")
+    schema = _compiled_schema(xsd, resolved_flavor)
 
-    valid = bool(schema.validate(document))
     issues = [
-        ValidationIssue(line=entry.line or 0, column=entry.column or 0, message=entry.message)
-        for entry in schema.error_log
+        ValidationIssue(
+            line=entity.sourceline or 0,
+            column=0,
+            message=(
+                f"Entity reference {entity.text} is not expanded: ddigraph does not expand "
+                "entities in element text, so the document is not checked against the schema"
+            ),
+        )
+        for entity in root.iter(etree.Entity)
     ]
+    if issues:
+        valid = False
+    else:
+        valid = bool(schema.validate(document))
+        issues = [
+            ValidationIssue(line=entry.line or 0, column=entry.column or 0, message=entry.message)
+            for entry in schema.error_log
+        ]
+    total = len(issues)
     if max_issues:
         issues = issues[:max_issues]
 
@@ -244,7 +353,8 @@ def validate(
             "flavor": resolved_flavor,
             "version": version,
             "valid": valid,
-            "issues": len(issues),
+            "issues": total,
+            "engine": "lxml",
         },
     )
 
@@ -254,7 +364,90 @@ def validate(
         schema=xsd,
         version=version,
         issues=issues,
+        unsupported=unsupported,
     )
+
+
+def _root_versions(path: Path, *, huge_tree: bool) -> tuple[str, str | None]:
+    """Return the DDI-L version a file's root declares, and the one its namespace ends with.
+
+    The first is read as :func:`_lifecycle_version` reads it; the second is
+    None when the root's namespace is no DDI-L one. Only the root's start
+    tag is read.
+    """
+    from ddigraph.utils.parsing import close_iterparse_context, secure_iterparse
+
+    declared = None
+    with open(path, "rb") as stream:
+        context = secure_iterparse(stream, events=("start-ns", "start"), huge_tree=huge_tree)
+        try:
+            for event, item in context:
+                if event == "start":
+                    own = _LIFECYCLE_VERSION.search(_namespace(item.tag))
+                    return declared or DEFAULT_LIFECYCLE_VERSION, own.group(1) if own else None
+                found = _LIFECYCLE_VERSION.search(item[1] or "")
+                if found and declared is None:
+                    declared = found.group(1)
+        finally:
+            close_iterparse_context(context)
+    return declared or DEFAULT_LIFECYCLE_VERSION, None  # pragma: no cover - lxml raises first
+
+
+def _namespace(tag: str) -> str:
+    """Return the namespace of a tag in Clark notation, empty for none."""
+    return tag[1:].partition("}")[0] if tag.startswith("{") else ""
+
+
+def _validate_rust(
+    path: Path, flavor: str, *, huge_tree: bool
+) -> tuple[ValidationResult | None, str | None]:
+    """Validate with the Rust engine's automaton: the result, or None and why it cannot decide.
+
+    It cannot decide for a DDI-L version but 3.1 to 3.3, a file it cannot
+    read (lxml then reads it, or raises its own error), or what it reports
+    unsupported.
+    """
+    from ddigraph.ir import _rust
+    from ddigraph.utils.parsing import XMLLimitError
+
+    version = None
+    if flavor == "lifecycle":
+        version, own = _root_versions(path, huge_tree=huge_tree)
+        if version not in {"3_1", "3_2", "3_3"}:
+            return None, f"the Rust engine holds DDI-L 3.1 to 3.3, not {version}"
+        if own not in {None, version}:
+            # The engine reads the version of the root's namespace.
+            return None, f"the root's namespace is DDI-L {own}, but the file declares {version}"
+    try:
+        status, line, message = _rust.validate(path, flavor=flavor, huge_tree=huge_tree)
+    except XMLLimitError:
+        raise
+    except ValueError as exc:
+        return None, f"the Rust engine cannot read the file: {exc}"
+    if status == "unsupported":
+        return None, message
+    valid = status == "valid"
+    issues = [] if valid else [ValidationIssue(line=line, column=0, message=message)]
+    logger.info(
+        "Validated against XSD",
+        extra={
+            "path": str(path),
+            "flavor": flavor,
+            "version": version,
+            "valid": valid,
+            "issues": len(issues),
+            "engine": "rust",
+        },
+    )
+    result = ValidationResult(
+        valid=valid,
+        flavor=flavor,
+        schema=schema_path(flavor, version),
+        version=version,
+        issues=issues,
+        engine="rust",
+    )
+    return result, None
 
 
 # ---------------------------------------------------------------------------
@@ -328,20 +521,25 @@ def validate_shapes(
     *,
     flavor: str | None = None,
     max_issues: int = 0,
+    huge_tree: bool = False,
 ) -> ShapesResult:
-    """Check a graph against the SHACL shapes ddigraph derives from its schema.
+    """Check a graph against the SHACL shapes of what the RDF lens writes.
 
+    The shapes come from the mapping spec (:func:`ddigraph.rdf.shacl.shapes_graph`).
     An RDF file (``.ttl``, ``.nt``, ``.jsonld``, ``.rdf``...) is checked as
-    it is. A DDI XML file is first projected the way ``ddigraph export``
-    would, so this answers "does what ddigraph makes of this file have the
-    promised shape?" -- the question XSD validation cannot ask.
+    it is. A DDI XML file is first written to an RDF lens, as ``ddigraph
+    export`` does (:func:`ddigraph.rdf.writer.build_graph`), so this answers
+    "does what ddigraph makes of this file have the promised shape?" -- the
+    question XSD validation cannot ask.
 
     Args:
-        source: An RDF file, or a DDI XML file to project first.
+        source: An RDF file, or a DDI XML file to write to RDF first.
         flavor: Scope the shapes to one flavor. For DDI XML it defaults to
-            the detected flavor; for RDF, which does not record its flavor,
-            it defaults to the shapes for all three.
+            the detected flavor; for RDF, to the shapes of all three.
         max_issues: Keep at most this many results. ``0`` keeps all of them.
+        huge_tree: Lift libxml2's size limits when reading DDI XML, for files
+            you trust (``Settings.xml_huge_tree``). RDF files are read by
+            rdflib, which has no such setting.
 
     Returns:
         ShapesResult: Outcome, including every result kept.
@@ -350,10 +548,13 @@ def validate_shapes(
         ImportError: If the ``[shacl]`` extra (``rdflib`` and ``pyshacl``)
             is not installed.
         GraphParseError: If an RDF file is not valid in its serialisation.
+        ValueError: If the DDI flavor cannot be detected, or the DDI-L root
+            is not ``FragmentInstance``.
+        ddigraph.utils.parsing.XMLLimitError: If a DDI XML file is past a
+            size limit that ``huge_tree`` lifts.
     """
     try:
-        import pyshacl
-        from rdflib import Graph
+        import pyshacl  # it imports rdflib
     except ImportError as exc:
         raise ImportError(
             "SHACL validation needs rdflib and pyshacl, which are optional. "
@@ -364,11 +565,11 @@ def validate_shapes(
 
     path = Path(source)
     if is_rdf_path(path):
-        from ddigraph.rdf.reader import EXTENSION_FORMATS
+        from ddigraph.rdf.reader import EXTENSION_FORMATS, _parse
 
         rdf_format = EXTENSION_FORMATS[path.suffix.lower()]
         try:
-            data = Graph().parse(str(path), format=rdf_format)
+            data = _parse(path, rdf_format)
         # rdflib's parsers raise unrelated exception types (BadSyntax,
         # SAXParseException, JSONDecodeError...), so catch broadly and
         # report them as one thing: this file is not valid RDF.
@@ -376,11 +577,11 @@ def validate_shapes(
             raise GraphParseError(f"Not valid {rdf_format}: {exc}") from exc
     else:
         from ddigraph.graph.view import iter_graph
-        from ddigraph.ingest.fragment_loader import detect_ddi_format
+        from ddigraph.ir.detect import detect_ddi_format
         from ddigraph.rdf.writer import build_graph
 
-        flavor = flavor or detect_ddi_format(str(path))
-        data = build_graph(iter_graph(path, flavor=flavor))
+        flavor = flavor or detect_ddi_format(str(path), huge_tree=huge_tree)
+        data = build_graph(iter_graph(path, flavor=flavor, huge_tree=huge_tree))
 
     conforms, report, _text = pyshacl.validate(data, shacl_graph=shapes_graph(flavor=flavor))
     issues = sorted(

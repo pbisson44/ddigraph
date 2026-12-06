@@ -1,3 +1,8 @@
+---
+description: >-
+  Une visite de ddigraph en dix minutes : démarrer Neo4j, créer le schéma, charger un fichier DDI et lancer vos premières requêtes Cypher.
+---
+
 # 10 minutes avec ddigraph
 
 Ce tutoriel vous présente l'essentiel de **ddigraph** en une dizaine de minutes. À l'issue de cette lecture, vous aurez chargé un fichier DDI XML dans une base de données graphe et exécuté vos premières requêtes.
@@ -6,7 +11,7 @@ Ce tutoriel vous présente l'essentiel de **ddigraph** en une dizaine de minutes
 
 La [Data Documentation Initiative (DDI)](https://ddialliance.org/) est un standard international destiné à décrire les données d'enquête, les questionnaires et les métadonnées statistiques. Les fichiers DDI sont des documents XML qui capturent les variables, les questions, les listes de codes, les concepts et les relations qui les unissent -- exactement le type de métadonnées richement connectées qui prennent toute leur valeur dans une base de données graphe.
 
-ddigraph analyse le XML DDI et le transforme en graphe de connaissances, avec une prise en charge privilégiée de Neo4j et des backends supplémentaires incluant RDF, Gremlin et NetworkX.
+ddigraph analyse le XML DDI et le transforme en graphe de connaissances. Il lit les trois variantes de DDI : Codebook, Lifecycle et CDI. Neo4j est la cible principale. Vous pouvez aussi exporter en RDF, ou construire un graphe NetworkX, des tables pandas ou un graphe Gremlin.
 
 ---
 
@@ -17,9 +22,9 @@ pip install ddigraph
 ```
 
 !!! tip "Version de Python"
-    ddigraph nécessite **Python 3.12-3.14**. Vérifiez votre version avec `python --version`.
+    ddigraph nécessite **Python 3.12-3.15**. Vérifiez votre version avec `python --version`.
 
-Le paquet installe automatiquement toutes les dépendances requises (lxml, pilote neo4j, pydantic-settings, networkx, rdflib, gremlinpython, etc.).
+L'installation de base est légère : lxml, le pilote Neo4j, msgspec, blake3, pydantic, pydantic-settings et orjson. Les autres backends sont des extras optionnels, par exemple `pip install "ddigraph[rdf]"`. La page [Installation](installation.md) en donne la liste complète.
 
 ---
 
@@ -75,22 +80,21 @@ DDIGRAPH_NEO4J_PASSWORD=password
 
 ## Amorcer le schéma
 
-Avant de charger des données, créez les contraintes d'unicité et les index dont le chargeur a besoin :
+Avant de charger des données, créez le schéma dont les chargements ont besoin :
 
 ```bash
-# Schéma Codebook uniquement
-ddigraph bootstrap
-
-# Inclure également le schéma DDI-L FragmentInstance
 ddigraph bootstrap
 ```
 
-La commande est idempotente : l'exécuter plusieurs fois est sans danger.
+Elle crée une contrainte d'unicité sur la clé `key` des nœuds et une série
+d'index de plage, tous nommés `ddigraph_*`. Le même schéma sert aux
+fichiers Codebook, DDI-L et DDI-CDI. La commande est idempotente :
+l'exécuter plusieurs fois est sans danger.
 
-!!! info "Que fait cette commande ?"
-    `bootstrap` crée des contraintes d'unicité sur les identifiants de
-    noeuds et des index sur les propriétés couramment interrogées. Cela
-    garantit l'intégrité des données et accélère les requêtes.
+!!! warning "Une base chargée par ddigraph 0.5"
+    Lancez d'abord `ddigraph bootstrap --drop-legacy --dry-run`, et lisez
+    [Passer à la 0.6](../project/upgrading.md). Le schéma 0.5 fait échouer
+    le chargement d'un deuxième jeu de données.
 
 ---
 
@@ -98,72 +102,63 @@ La commande est idempotente : l'exécuter plusieurs fois est sans danger.
 
 ### Via la CLI
 
-La CLI auto-détecte si le fichier utilise le format DDI Codebook ou DDI-L FragmentInstance :
+La CLI détecte si le fichier est au format DDI Codebook, DDI-L FragmentInstance ou DDI-CDI :
 
 ```bash
-# DDI Codebook -- un identifiant de jeu de données est requis
-ddigraph load codebook_survey.xml --dataset-id my-survey
+# DDI Codebook, avec un identifiant de jeu de données et un nom lisible (tous deux facultatifs)
+ddigraph load codebook.xml --dataset-id my-survey --dataset-name "Mon enquête"
 
-# DDI-L FragmentInstance -- pas besoin d'identifiant de jeu de données
-ddigraph load questionnaire.xml
+# DDI-L FragmentInstance : l'identifiant vaut par défaut le nom du fichier, survey
+ddigraph load survey.xml
+
+# DDI-CDI : l'identifiant est cdi
+ddigraph load cdi.xml
 ```
 
-Un chargement réussi affiche un récapitulatif :
+Chaque nœud rejoint le jeu de données de son chargement. Un ID Codebook
+n'est unique qu'à l'intérieur de son jeu de données : choisissez donc un
+identifiant que vous garderez. Un rechargement avec le même identifiant
+met à jour les mêmes nœuds. Un rechargement ne fait toutefois qu'ajouter et
+mettre à jour. Pour retirer ce qu'un fichier modifié ne contient plus,
+rechargez-le avec `--replace`. Chaque chargement affiche une ligne de
+récapitulatif. Celle du fichier DDI-L est :
 
 ```text
-Ingestion complete: Category=45, CodeList=12, Instrument=1, QuestionItem=120, Sequence=30
+Ingestion complete: dataset_id=survey, nodes_written=7, relationships_written=6, stubs=0, references=5, resolved=5, unresolved=0, conflicts=0
 ```
 
+`references` compte les références que porte le fichier, et `unresolved`
+celles qu'il n'a pas pu résoudre. `conflicts` compte les éléments écartés
+parce qu'un élément antérieur avait la même clé. La page
+[Identité des nœuds](../user-guide/identity.md) explique chaque décompte.
+
 !!! tip "Exécution à blanc"
-    Ajoutez `--dry-run` pour valider le XML sans rien écrire dans Neo4j :
+    Ajoutez `--dry-run` pour analyser le fichier sans rien écrire dans Neo4j :
     ```bash
-    ddigraph load survey.xml --dataset-id demo --dry-run
+    ddigraph load codebook.xml --dataset-id my-survey --dry-run
     ```
 
 ### Via l'API Python
 
+Un seul appel fait la même chose depuis Python. Il détecte le format et
+lit chacun des trois :
+
 ```python
-import asyncio
-from neo4j import AsyncGraphDatabase
-from ddigraph import DDILoader, DDIFragmentLoader, detect_ddi_format, Settings
+import ddigraph
 
-
-async def main():
-    settings = Settings()
-    driver = AsyncGraphDatabase.driver(
-        settings.neo4j_uri,
-        auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value()),
-    )
-
-    path = "survey.xml"
-
-    # Auto-détection du format
-    fmt = detect_ddi_format(path)
-    print(f"Format détecté : {fmt}")
-
-    if fmt == "lifecycle":
-        loader = DDIFragmentLoader(driver, settings=settings)
-        result = await loader.load(path)
-    else:
-        loader = DDILoader(driver, settings=settings)
-        result = loader.load(
-            path,
-            dataset_id="my-survey",
-            dataset_name="Mon enquête",
-        )
-
-    print(result)
-    await driver.close()
-
-
-asyncio.run(main())
+result = ddigraph.load(
+    "survey.xml",
+    target="bolt://localhost:7687",
+    dataset_id="my-survey",
+)
+print(result.flavor, result.nodes_written, result.relationships_written)
 ```
 
-!!! note "Async/await"
-    ddigraph utilise des E/S asynchrones pour l'écriture dans Neo4j. Le
-    chargeur Codebook (`DDILoader`) propose une méthode synchrone `load()`,
-    tandis que le chargeur Lifecycle (`DDIFragmentLoader`) est entièrement
-    asynchrone.
+Omettez `target` pour utiliser les paramètres `DDIGRAPH_NEO4J_*` de votre
+environnement. Dans du code asynchrone, utilisez plutôt
+`await ddigraph.aload(...)`. Le [Démarrage rapide](quickstart.md#plus-de-controle-avance)
+montre comment piloter vous-même l'IR du graphe et la lentille Neo4j, si
+vous avez besoin de plus de contrôle.
 
 ---
 
@@ -171,7 +166,7 @@ asyncio.run(main())
 
 Ouvrez le navigateur Neo4j à l'adresse <http://localhost:7474> et essayez quelques requêtes.
 
-**Compter les noeuds par type :**
+**Compter les nœuds par type :**
 
 ```cypher
 CALL db.labels() YIELD label
@@ -182,14 +177,14 @@ ORDER BY count DESC
 **Lister tous les jeux de données :**
 
 ```cypher
-MATCH (d:Dataset) RETURN d.id, d.name
+MATCH (d:Dataset) RETURN d.dataset_id, d.name, d.flavor
 ```
 
-**Trouver les variables liées à une question :**
+**Trouver la question derrière chaque variable (DDI Codebook) :**
 
 ```cypher
-MATCH (v:Variable)-[:ASKS]->(q:Question)
-RETURN v.label AS variable, q.text AS texte_question
+MATCH (v:Variable)-[:ASKED_AS]->(q:Question)
+RETURN v.name AS variable, q.question_text AS texte_question
 LIMIT 10
 ```
 
@@ -201,12 +196,13 @@ RETURN path
 LIMIT 50
 ```
 
-**Trouver les questions qui référencent une liste de codes :**
+**Trouver la liste de codes de chaque question (DDI-L) :**
 
 ```cypher
 MATCH (q:QuestionItem)-[:USES_CODELIST]->(cl:CodeList)
-RETURN q.name AS question, cl.name AS liste_de_codes, cl.code_count
-ORDER BY cl.code_count DESC
+RETURN q.name AS question, cl.label AS liste_de_codes,
+       count { (cl)-[:CONTAINS*0..1]->()-[:HAS_CATEGORY]->() } AS categories
+ORDER BY categories DESC
 LIMIT 10
 ```
 
@@ -216,22 +212,27 @@ LIMIT 10
 
 ddigraph peut vous indiquer le format d'un fichier sans le charger :
 
+<!-- runnable -->
+
 ```bash
 ddigraph detect survey.xml
-# Format: codebook
-# File: survey.xml
+ddigraph detect survey.xml --json
+```
 
-ddigraph detect questionnaire.xml --json
-# {"path":"questionnaire.xml","format":"lifecycle"}
+```text
+Format: lifecycle
+File: /home/you/survey.xml
+{"path":"/home/you/survey.xml","format":"lifecycle"}
 ```
 
 En Python :
 
-```python
-from ddigraph import detect_ddi_format
+<!-- runnable -->
 
-fmt = detect_ddi_format("my_file.xml")
-print(fmt)  # "codebook" ou "lifecycle"
+```python
+import ddigraph
+
+print(ddigraph.detect("survey.xml"))  # "codebook", "lifecycle" ou "cdi"
 ```
 
 La détection ne lit que l'élément racine du XML : elle est donc rapide même sur les fichiers volumineux.
@@ -240,40 +241,24 @@ La détection ne lit que l'élément racine du XML : elle est donc rapide même 
 
 ## Utiliser des backends alternatifs
 
-Neo4j est le backend principal, mais ddigraph peut écrire vers d'autres systèmes graphe grâce à son patron adaptateur. Voici un exemple rapide avec NetworkX qui ne nécessite aucune base de données :
+Neo4j est le backend principal, mais aucune base de données n'est
+nécessaire pour commencer. Ceci construit un graphe NetworkX en mémoire.
+Il faut l'extra : `pip install "ddigraph[networkx]"`.
+
+<!-- runnable -->
 
 ```python
-import asyncio
-from pathlib import Path
-import networkx as nx
-from ddigraph.ingest.fragment_loader import DDIFragmentParser
+from ddigraph.backends.networkx import to_networkx
 
-
-async def load_to_networkx(path: str) -> nx.MultiDiGraph:
-    G = nx.MultiDiGraph()
-    parser = DDIFragmentParser(Path(path))
-
-    for batch in parser.parse_batches():
-        # Ajouter les noeuds
-        for element_type, fragments in batch.fragments_by_type.items():
-            for fragment in fragments:
-                props = fragment.to_dict()
-                node_id = props.pop("fragment_id")
-                G.add_node(node_id, node_type=element_type, **props)
-
-        # Ajouter les arêtes
-        for from_id, rel_type, to_id in batch.relationships:
-            G.add_edge(from_id, to_id, key=rel_type, type=rel_type)
-
-    return G
-
-
-G = asyncio.run(load_to_networkx("questionnaire.xml"))
-print(f"Noeuds : {G.number_of_nodes()}, Arêtes : {G.number_of_edges()}")
+G = to_networkx("survey.xml")
+print(f"Nœuds : {G.number_of_nodes()}, Relations : {G.number_of_edges()}")
 ```
 
+L'identifiant de chaque nœud est sa clé, 32 caractères hexadécimaux. Son
+type est dans l'attribut `node_labels`, une liste comme `["QuestionItem"]`.
+
 !!! tip "Autres backends"
-    RDF est fourni avec le package : utilisez `ddigraph export`. Voyez le
+    Pour RDF, utilisez `ddigraph export` avec l'extra `rdf`. Voyez le
     [guide du backend RDF](../backends/rdf.md).
 
     NetworkX, pandas et Gremlin sont fournis aussi, dans `ddigraph.backends`.
@@ -288,10 +273,12 @@ Vous maîtrisez désormais le flux de travail principal : installer, connecter, 
 
 - **[Référence de configuration](../reference/configuration.md)** -- toutes les variables d'environnement et options CLI en un seul endroit.
 - **[Référence CLI](../reference/cli.md)** -- documentation complète des commandes, y compris les réglages d'ingestion et les options TLS.
-- **[Architecture](../user-guide/architecture.md)** -- comment l'analyse en flux continu, le traitement par lots et les écritures asynchrones s'articulent.
+- **[Comment ddigraph charge vos données](../user-guide/architecture.md)** -- comment l'IR du graphe, les lots et la lentille Neo4j s'articulent.
+- **[Identité des nœuds](../user-guide/identity.md)** -- comment chaque nœud est nommé, et comment une référence trouve sa cible.
 - **[Guide DDI-L FragmentInstance](../user-guide/fragments.md)** -- exploration approfondie de la prise en charge de DDI Lifecycle.
-- **[Patron adaptateur](../user-guide/adapter.md)** -- écrire votre propre adaptateur de backend.
-- **[Optimisation des performances](../advanced/tuning.md)** -- taille des lots, concurrence et paramètres de nouvelle tentative.
+- **[Adaptateurs personnalisés](../user-guide/adapter.md)** -- écrire votre propre lentille sur l'IR du graphe.
+- **[Programme de formation](../curriculum/index.md)** -- 23 modules, du premier coup d'œil à un fichier jusqu'à un parcours pour chaque moteur.
+- **[Optimisation des performances](../advanced/tuning.md)** -- taille des lots et autres réglages.
 - **[FAQ](../project/faq.md)** -- questions fréquentes et dépannage.
 
 Bonne exploration !

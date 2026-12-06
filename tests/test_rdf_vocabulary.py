@@ -12,13 +12,18 @@ a base install.
 
 from __future__ import annotations
 
+import functools
+from pathlib import Path
+from typing import Any
+
 import pytest
 
+from ddigraph.ir.cdi import _CLASSES as CDI_ELEMENT_LABELS
 from ddigraph.rdf import vocabulary as v
-from ddigraph.schema.definitions import DDISchema
+from ddigraph.schema._generated.model import LABELS, RELATIONSHIPS
 
-ALL_LABELS = sorted({node.label for node in DDISchema.get_all_nodes()})
-ALL_REL_TYPES = sorted(set(DDISchema.FRAGMENT_RELATIONSHIP_TYPES.values()))
+ALL_LABELS = sorted({label for labels in LABELS.values() for label in labels})
+ALL_REL_TYPES = sorted({spec.type for spec in RELATIONSHIPS})
 
 
 def test_namespace_is_versioned_independently_of_the_package() -> None:
@@ -123,12 +128,20 @@ def test_no_predicate_leaks_a_neo4j_relationship_name(rel_type: str) -> None:
     documentation promised ``ddi:usesCodeList``. Whichever term wins, the
     local part must never be the raw Neo4j name.
     """
-    iri = v.predicate_iri(rel_type)
-    local = iri.rsplit("#", 1)[-1].rsplit("/", 1)[-1]
+    for iri in (v.predicate_iri(rel_type), v.project_predicate_iri(rel_type)):
+        local = iri.rsplit("#", 1)[-1].rsplit("/", 1)[-1]
 
-    assert "_" not in local
-    assert not local.isupper()
-    assert local[0].islower()
+        assert "_" not in local
+        assert not local.isupper()
+        assert local[0].islower()
+
+
+def test_each_relationship_type_has_its_own_project_predicate() -> None:
+    """The RDF lens reads a relationship's type back from its project predicate."""
+    predicates = {v.project_predicate_iri(rel_type) for rel_type in ALL_REL_TYPES}
+
+    assert len(predicates) == len(ALL_REL_TYPES)
+    assert all(iri.startswith(v.DDIGRAPH) for iri in predicates)
 
 
 def test_single_word_lifecycle_types_recover_word_boundaries() -> None:
@@ -146,25 +159,54 @@ def test_curated_predicates_win_over_the_mechanical_rule() -> None:
     """Where a published term exists it is used instead of a minted one."""
     assert v.predicate_iri("USES_CONCEPT") == v.DISCO + "concept"
     assert v.predicate_iri("IN_DATASET") == v.DCTERMS + "isPartOf"
-    assert v.predicate_iri("HAS_CATEGORY") == v.SKOS + "inScheme"
+    assert v.predicate_iri("HAS_CODE") == v.SKOS + "inScheme"
 
 
 def test_container_member_edges_are_inverted_for_skos() -> None:
     """SKOS models scheme membership from the member's side.
 
-    The graph points ``CodeList -HAS_CATEGORY-> Category`` because that is
+    The graph points ``CDICodeList -HAS_CODE-> CDICode`` because that is
     how the XML nests. In SKOS the concept carries ``skos:inScheme``, and
     ``skos:member`` belongs to ``skos:Collection``, not
     ``skos:ConceptScheme`` -- emitting the graph direction verbatim would
     produce SKOS that tooling rejects.
     """
-    for rel_type in ("HAS_CATEGORY", "HAS_CODE", "HAS_CONCEPT"):
+    for rel_type in ("HAS_CODE", "HAS_CONCEPT", "HAS_CLASSIFICATION_ITEM"):
         assert v.is_inverted_predicate(rel_type)
         assert v.predicate_iri(rel_type) == v.SKOS + "inScheme"
 
     # An edge already pointing member -> container needs no swap.
     assert not v.is_inverted_predicate("IN_SCHEME")
     assert v.predicate_iri("IN_SCHEME") == v.SKOS + "inScheme"
+
+
+def test_has_category_is_not_the_inverse_of_in_scheme() -> None:
+    """A DDI-L code with an ID is a node, and its HAS_CATEGORY starts at the code.
+
+    So ``hasCategory`` is the inverse of ``skos:inScheme`` only when it
+    starts at a code list, and the vocabulary must not claim it always is:
+    a reasoner would put the category in the code's scheme. The RDF lens
+    writes the category's ``skos:inScheme`` to the code list itself.
+    """
+    assert v.predicate_iri("HAS_CATEGORY") == v.project_predicate_iri("HAS_CATEGORY")
+    assert not v.is_inverted_predicate("HAS_CATEGORY")
+
+
+def test_a_concept_map_s_ends_are_xkos_terms_only_from_a_concept_map() -> None:
+    """DDI-CDI names both ends of many classes HAS_SOURCE and HAS_TARGET.
+
+    A correspondence table's source is a level and an agent relationship's
+    is an agent, so neither type aligns on its own: the vocabulary file must
+    not declare ``hasSource`` a subproperty of ``xkos:sourceConcept``.
+    """
+    concept_map = ("CDIConceptMap", "DDINode")
+    assert v.start_predicate_iri("HAS_SOURCE", concept_map) == v.XKOS + "sourceConcept"
+    assert v.start_predicate_iri("HAS_TARGET", concept_map) == v.XKOS + "targetConcept"
+    assert v.start_predicate_iri("HAS_SOURCE", ("CDICorrespondenceTable",)) is None
+    assert v.start_predicate_iri("HAS_CONCEPT_MAP", concept_map) is None
+    for rel_type in ("HAS_SOURCE", "HAS_TARGET"):
+        assert v.predicate_iri(rel_type) == v.project_predicate_iri(rel_type)
+    assert {rel_type for _label, rel_type in v.START_PREDICATES} == {"HAS_SOURCE", "HAS_TARGET"}
 
 
 def test_uncertain_alignments_are_left_unmapped() -> None:
@@ -200,73 +242,12 @@ def test_property_predicates_never_leak_snake_case() -> None:
         assert "_" not in local
 
 
-def test_external_references_map_to_the_interop_hook() -> None:
-    """This is what joins a code list to EuroVoc or DBpedia."""
-    assert v.property_iri("external_references") == v.SKOS + "exactMatch"
-
-
-def test_subject_iri_prefers_the_ddi_urn() -> None:
-    """A DDI URN is already globally unique; reuse beats reinvention."""
-    urn = "urn:ddi:ie.cso:q-4711:1.0.0"
-
-    assert v.subject_iri("QuestionItem", "anything", urn=urn) == urn
-
-
-def test_subject_iri_preserves_urn_structure() -> None:
-    """``demo/load_rdf.py`` flattened colons out, destroying the URN."""
-    urn = "urn:ddi:ie.cso:q-4711:1.0.0"
-    minted = v.subject_iri("QuestionItem", "q-4711", urn=urn)
-
-    assert minted.count(":") == urn.count(":")
-    assert "_" not in minted.removeprefix("urn:ddi:")
-
-
-def test_subject_iri_uses_an_identity_that_is_already_a_urn() -> None:
-    """Endpoint stubs carry a label and an identity, and no properties.
-
-    ``make_node_key`` returns the DDI URN verbatim when the fragment has
-    one, so DDI-L identity values are already URNs. Deriving the IRI from
-    identity alone is what keeps a relationship endpoint on the same IRI as
-    the full node it points at -- minting from ``properties["urn"]`` would
-    put the two on different subjects and leave every edge dangling.
-    """
-    urn = "urn:ddi:ie.cso:inst1:1.0.0"
-
-    assert v.subject_iri("Instrument", urn) == urn
-    assert v.subject_iri("Instrument", urn) == v.subject_iri("Instrument", urn, urn=urn)
-
-
-def test_subject_iri_falls_back_without_inventing_a_domain() -> None:
-    """No default http:// namespace nobody owns."""
-    minted = v.subject_iri("Variable", "v1")
-
-    assert minted.startswith("urn:ddigraph:")
-    assert "example.org" not in minted
-
-
-def test_subject_iri_honours_a_caller_supplied_base() -> None:
-    """Publishers pass their own namespace; a missing slash is tolerated."""
-    assert (
-        v.subject_iri("Variable", "v1", base="https://example.org/id")
-        == "https://example.org/id/Variable/v1"
+def test_external_references_take_their_own_project_predicate() -> None:
+    """Not ``skos:exactMatch``: that would say the node is the same thing as each reference."""
+    assert v.property_iri("external_references") == v.DDIGRAPH + "externalReferences"
+    assert v.property_iri("external_references", skos_typed=True) == (
+        v.DDIGRAPH + "externalReferences"
     )
-    assert (
-        v.subject_iri("Variable", "v1", base="https://example.org/id/")
-        == "https://example.org/id/Variable/v1"
-    )
-
-
-def test_subject_iri_escapes_characters_that_break_iris() -> None:
-    """Identity values are user data and may contain anything."""
-    minted = v.subject_iri("Variable", "a b/c?d")
-
-    assert " " not in minted
-    assert minted.endswith("a%20b%2Fc%3Fd")
-
-
-def test_distinct_nodes_never_collide_on_one_iri() -> None:
-    """Label scoping keeps same-id records of different types apart."""
-    assert v.subject_iri("Variable", "x1") != v.subject_iri("Question", "x1")
 
 
 def test_every_bound_prefix_resolves_to_a_declared_namespace() -> None:
@@ -275,3 +256,67 @@ def test_every_bound_prefix_resolves_to_a_declared_namespace() -> None:
     assert v.PREFIXES["disco"] == v.DISCO
     assert v.PREFIXES["skos"] == v.SKOS
     assert all(ns.endswith(("#", "/")) for ns in v.PREFIXES.values())
+
+
+# ---------------------------------------------------------------------------
+# The DDI-CDI classes
+# ---------------------------------------------------------------------------
+
+#: The bundled DDI-CDI ontologies, 1.0 and the 1.1 beta, one Turtle file per package.
+CDI_ONTOLOGIES = [
+    Path(__file__).resolve().parent.parent / "schemas" / family / "ontology"
+    for family in ("ddi-cdi", "ddi-cdi-1.1")
+]
+
+#: The labels of the two CDI flavors.
+CDI_LABELS = set(LABELS["cdi"]) | set(LABELS["cdi11"])
+
+
+@functools.cache
+def _ontology() -> Any:
+    rdflib = pytest.importorskip("rdflib")
+    graph = rdflib.Graph()
+    for folder in CDI_ONTOLOGIES:
+        for path in sorted(folder.glob("*.ttl")):
+            graph.parse(path, format="turtle")
+    return graph
+
+
+def test_a_cdi_label_takes_its_cdi_class_between_the_published_and_project_ones() -> None:
+    assert v.class_iris("CDICategory") == (
+        v.SKOS + "Concept",
+        v.CDI + "Category",
+        v.DDIGRAPH + "CDICategory",
+    )
+    assert v.class_iris("CDICode") == (v.CDI + "Code", v.DDIGRAPH + "CDICode")
+    assert v.class_iris("CDIGenericEntity") == (v.DDIGRAPH + "CDIGenericEntity",)
+    assert v.PREFIXES["cdi"] == v.CDI
+
+
+def test_only_a_cdi_label_takes_a_cdi_class() -> None:
+    typed = {label for label in ALL_LABELS if any(i.startswith(v.CDI) for i in v.class_iris(label))}
+
+    assert typed == CDI_LABELS - {"CDIGenericEntity"}
+
+
+def test_every_cdi_class_the_vocabulary_uses_is_an_owl_class_of_the_bundled_ontology() -> None:
+    rdflib = pytest.importorskip("rdflib")
+    ontology = _ontology()
+    used = {iri for label in ALL_LABELS for iri in v.class_iris(label) if iri.startswith(v.CDI)}
+
+    assert len(used) == len(CDI_LABELS) - 1
+    for iri in sorted(used):
+        assert (rdflib.URIRef(iri), rdflib.RDF.type, rdflib.OWL.Class) in ontology, iri
+
+
+def test_each_cdi_element_is_of_the_cdi_class_of_its_label() -> None:
+    """``CDIDataStructure`` holds a ``WideDataStructure``, a subclass of ``cdi:DataStructure``."""
+    rdflib = pytest.importorskip("rdflib")
+    ontology = _ontology()
+
+    for element, (label, _properties) in sorted(CDI_ELEMENT_LABELS.items()):
+        (official,) = (iri for iri in v.class_iris(label) if iri.startswith(v.CDI))
+        supers = set(
+            ontology.transitive_objects(rdflib.URIRef(v.CDI + element), rdflib.RDFS.subClassOf)
+        )
+        assert rdflib.URIRef(official) in supers, f"{element} is no {official}"

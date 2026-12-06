@@ -3,31 +3,40 @@
 from __future__ import annotations
 
 import argparse
-import asyncio
-import inspect
+import contextlib
+import errno
+import importlib
+import os
 import sys
 import tomllib
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Iterator, Sequence
+from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
+import msgspec
 import orjson
-from neo4j import AsyncDriver, AsyncGraphDatabase, Driver, GraphDatabase
+from lxml import etree  # type: ignore[import-untyped,unused-ignore]
+from pydantic import ValidationError
 
-from ddigraph.config import Settings, resolve_credentials_source
+from ddigraph.config import Settings, driver_kwargs, resolve_credentials_source
 from ddigraph.exporter import FORMATS as export_formats, RDF_FORMATS as rdf_formats
-from ddigraph.graph.bootstrap import ensure_schema
-from ddigraph.ingest.fragment_loader import DDIFragmentLoader, detect_ddi_format
-from ddigraph.ingest.loader import DRY_RUN_MESSAGE, DDILoader, normalize_dataset_id
+from ddigraph.ir.detect import EXPERIMENTAL_FLAVORS, detect_ddi_format, normalize_dataset_id
 from ddigraph.logging import configure_logging, get_logger
 from ddigraph.paths import validate_readable_xml_path
 from ddigraph.previewer import FORMATS as preview_formats
 from ddigraph.rdf.shacl import FLAVORS as shacl_flavors
 
+if TYPE_CHECKING:
+    from neo4j import Driver
+
+    from ddigraph.ir.model import GraphChunk, ParseReport
+
 logger = get_logger(__name__)
 
 
-def resolve_xml_path(raw_path: str) -> str:
+def _resolve_xml_path(raw_path: str) -> str:
     """Validate that a user-supplied XML path points to a readable file.
 
     Args:
@@ -46,7 +55,7 @@ def resolve_xml_path(raw_path: str) -> str:
         raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
-def resolve_dataset_id(raw_dataset_id: str) -> str:
+def _resolve_dataset_id(raw_dataset_id: str) -> str:
     """Normalize a user-supplied dataset identifier.
 
     Args:
@@ -65,43 +74,27 @@ def resolve_dataset_id(raw_dataset_id: str) -> str:
 
 
 def _driver_kwargs(settings: Settings) -> dict[str, Any]:
-    """Build common keyword arguments for Neo4j driver construction."""
-    kwargs: dict[str, Any] = {}
+    """Build common keyword arguments for Neo4j driver construction.
 
-    if settings.max_connection_pool_size is not None:
-        kwargs["max_connection_pool_size"] = settings.max_connection_pool_size
-    if settings.connection_timeout is not None:
-        kwargs["connection_timeout"] = settings.connection_timeout
-    if settings.max_connection_lifetime is not None:
-        kwargs["max_connection_lifetime"] = settings.max_connection_lifetime
+    Wraps :func:`ddigraph.config.driver_kwargs`, which maps the TLS
+    settings onto what the driver accepts, whether they came from a flag,
+    ``--tune``, ``--config``, the environment or a ``.env`` file.
 
-    tls_fields = getattr(settings, "_cli_tls_fields", None)
-    if tls_fields is None:
-        tls_fields = settings.model_fields_set
-    if "encrypted" in tls_fields and settings.encrypted is not None:
-        kwargs["encrypted"] = settings.encrypted
-    if "verify_hostname" in tls_fields and settings.verify_hostname is not None:
-        kwargs["verify_hostname"] = settings.verify_hostname
-    if "trusted_certificates" in tls_fields and settings.trusted_certificates is not None:
-        kwargs["trusted_certificates"] = settings.trusted_certificates
-    if "trusted_certificates_file" in tls_fields and settings.trusted_certificates_file is not None:
-        kwargs["trusted_certificates_file"] = settings.trusted_certificates_file
-
-    return kwargs
+    Raises:
+        SystemExit: If the TLS settings cannot be honoured; the message
+            says which setting is wrong.
+    """
+    try:
+        return driver_kwargs(settings)
+    except ValueError as exc:
+        raise SystemExit(f"TLS settings: {exc}") from exc
 
 
 def _create_driver(settings: Settings) -> Driver:
-    """Create a Neo4j driver from settings."""
+    """Create the sync Neo4j driver a load or a bootstrap writes through."""
+    from neo4j import GraphDatabase
+
     return GraphDatabase.driver(
-        settings.neo4j_uri,
-        auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value()),
-        **_driver_kwargs(settings),
-    )
-
-
-def _create_async_driver(settings: Settings) -> AsyncDriver:
-    """Create an async Neo4j driver from settings."""
-    return AsyncGraphDatabase.driver(
         settings.neo4j_uri,
         auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value()),
         **_driver_kwargs(settings),
@@ -144,13 +137,13 @@ def _add_connection_options(parser: argparse.ArgumentParser) -> None:
         "--session-timeout",
         type=float,
         dest="session_timeout",
-        help="Seconds to keep a Neo4j session alive before timing out",
+        help="Deprecated: has no effect (use --transaction-timeout)",
     )
     parser.add_argument(
         "--transaction-timeout",
         type=float,
         dest="transaction_timeout",
-        help="Server-side timeout in seconds for write transactions",
+        help="Server-side timeout in seconds for each statement of a bootstrap",
     )
     parser.add_argument(
         "--encrypted",
@@ -169,48 +162,61 @@ def _add_connection_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--trusted-certificates",
         dest="trusted_certificates",
-        help="Trusted certificate selection (e.g., TRUST_ALL_CERTIFICATES)",
+        help=(
+            "Trust policy: TRUST_ALL_CERTIFICATES, TRUST_SYSTEM_CA_SIGNED_CERTIFICATES "
+            "or TRUST_CUSTOM_CA_SIGNED_CERTIFICATES (needs --encrypted; not with +s/+ssc URIs)"
+        ),
     )
     parser.add_argument(
         "--trusted-certificates-file",
         dest="trusted_certificates_file",
-        help="Path to PEM file containing trusted certificates",
+        help="PEM file of CA certificates to trust (needs --encrypted; not with +s/+ssc URIs)",
+    )
+
+
+def _add_memory_limit(parser: argparse.ArgumentParser) -> None:
+    """Attach ``--memory-limit``, which sets ``Settings.memory_limit_mb``."""
+    parser.add_argument(
+        "--memory-limit",
+        type=int,
+        dest="memory_limit_mb",
+        metavar="MB",
+        help="Memory a read may use for sorting, in MB (default: 256, at least 16)",
+    )
+
+
+def _add_engine(parser: argparse.ArgumentParser) -> None:
+    """Attach ``--engine``, which sets ``Settings.engine``."""
+    parser.add_argument(
+        "--engine",
+        choices=["auto", "lxml", "rust"],
+        help=(
+            "Which code reads a DDI XML file: auto (the default) reads with rust, the compiled "
+            "engine of ddigraph-core, where it is installed and the file fits --memory-limit, "
+            "and with lxml otherwise or for a file rust refuses; lxml or rust forces one"
+        ),
     )
 
 
 def _add_ingestion_tuning(parser: argparse.ArgumentParser) -> None:
-    """Attach ingestion tuning flags for batch/concurrency control."""
-    parser.add_argument(
-        "--queue-maxsize",
-        type=int,
-        dest="queue_maxsize",
-        help="Max batches waiting before back-pressure",
-    )
+    """Attach the flags that tune a load."""
     parser.add_argument(
         "--chunk-size",
         type=int,
         dest="chunk_size",
-        help="Parsed records to accumulate per batch",
+        help="Nodes per chunk; each chunk is written in one transaction",
     )
-    parser.add_argument(
-        "--writer-concurrency",
-        type=int,
-        dest="writer_concurrency",
-        help="Concurrent writer tasks flushing to Neo4j",
-    )
-    parser.add_argument(
-        "--batch-metrics",
-        dest="batch_metrics",
-        default=None,
-        action=argparse.BooleanOptionalAction,
-        help="Emit per-batch metrics to stdout",
-    )
+    _add_memory_limit(parser)
+    _add_engine(parser)
     parser.add_argument(
         "--strict-parsing",
         dest="strict_parsing",
         default=None,
         action=argparse.BooleanOptionalAction,
-        help="Raise on XML syntax errors instead of recovering",
+        help=(
+            "Raise on XML syntax errors instead of recovering, and refuse a file in which "
+            "two elements claim one key before anything is written"
+        ),
     )
     parser.add_argument(
         "--dry-run",
@@ -225,35 +231,27 @@ def _add_ingestion_tuning(parser: argparse.ArgumentParser) -> None:
         dest="replace",
         default=None,
         action=argparse.BooleanOptionalAction,
-        help=("Purge existing dataset nodes/relationships before loading (skipped during dry-run)"),
+        help=(
+            "Delete the --dataset-id dataset before loading, for every format (skipped "
+            "during dry-run). A node that another dataset also holds is kept for it"
+        ),
     )
     parser.add_argument(
-        "--write-retry-attempts",
-        type=int,
-        dest="write_retry_attempts",
-        help="Maximum attempts for transient write failures (including first attempt)",
-    )
-    parser.add_argument(
-        "--write-retry-base-delay",
-        type=float,
-        dest="write_retry_base_delay",
-        help="Base delay in seconds for exponential backoff on transient write retries",
-    )
-    parser.add_argument(
-        "--write-retry-jitter",
-        type=float,
-        dest="write_retry_jitter",
-        help="Maximum random jitter in seconds added to transient write retry delays",
+        "--resolve",
+        dest="resolve",
+        choices=["exact", "latest-declared", "fail"],
+        default="exact",
+        help=(
+            "How a reference to a versioned DDI object finds its end: exact (the version it "
+            "names), latest-declared (the highest version of the same agency and ID in the "
+            "file), or fail (refuse the file, writing and purging nothing, if a reference "
+            "exact cannot resolve). Default: exact"
+        ),
     )
     parser.add_argument(
         "--log-level",
         dest="log_level",
         help="Logging verbosity (e.g. DEBUG, INFO, WARNING)",
-    )
-    parser.add_argument(
-        "--metrics-namespace",
-        dest="metrics_namespace",
-        help="Prefix applied to emitted metrics names",
     )
 
 
@@ -318,73 +316,119 @@ def _settings_from_args(args: argparse.Namespace) -> Settings:
             "verify_hostname",
             "trusted_certificates",
             "trusted_certificates_file",
-            "queue_maxsize",
             "chunk_size",
-            "writer_concurrency",
-            "batch_metrics",
+            "memory_limit_mb",
+            "engine",
+            "store_dir",
             "strict_parsing",
             "dry_run",
             "replace",
-            "write_retry_attempts",
-            "write_retry_base_delay",
-            "write_retry_jitter",
             "log_level",
-            "metrics_namespace",
         )
         if (value := getattr(args, field, None)) is not None
     }
+    # ``load --store [DIR]``: True alone, or the folder.
+    store = getattr(args, "load_store", None)
+    if store is not None:
+        explicit["use_store"] = True
+        if isinstance(store, Path):
+            explicit["store_dir"] = store
     # Explicit per-flag options win over the --config/--tune layer.
     merged = {**_tuning_overrides(args), **explicit}
-    settings = Settings(**merged)
-    cli_tls_fields = {
-        field
-        for field in (
-            "encrypted",
-            "verify_hostname",
-            "trusted_certificates",
-            "trusted_certificates_file",
-        )
-        if field in merged
-    }
-    object.__setattr__(settings, "_cli_tls_fields", cli_tls_fields)
-    return settings
+    return Settings(**merged)
 
 
-async def _ensure_schema_command(
-    args: argparse.Namespace, settings: Settings, create_driver: Any = None
-) -> None:
-    """Run the schema bootstrap routine."""
-    driver_factory = create_driver or _create_async_driver
-    driver = driver_factory(settings)
-    include_fragments = getattr(args, "include_fragments", False)
-    include_cdi = getattr(args, "include_cdi", False)
+def _bootstrap_command(args: argparse.Namespace, settings: Settings) -> None:
+    """Create the lens's constraint and indexes, after dropping the legacy schema if asked.
 
+    A dry run prints every statement it would run. A real run prints the
+    drops it ran, if any, then a summary.
+    """
+    from ddigraph.graph.bootstrap import bootstrap_schema
+
+    drop_legacy = getattr(args, "drop_legacy", False)
+    dry_run = getattr(args, "dry_run", False)
+    driver = _create_driver(settings)
     try:
-        await ensure_schema(
+        statements = bootstrap_schema(
             driver,
             database=settings.neo4j_database,
-            include_fragments=include_fragments,
-            include_cdi=include_cdi,
+            drop_legacy=drop_legacy,
+            dry_run=dry_run,
+            transaction_timeout=settings.transaction_timeout,
         )
-        msg = "Schema ensured (including fragments)" if include_fragments else "Schema ensured"
-        logger.info(msg, extra={"database": settings.neo4j_database})
-        print(f"{msg} for database '{settings.neo4j_database}'")
     finally:
-        await driver.close()
+        driver.close()
+
+    drops = [statement for statement in statements if statement.startswith("DROP ")]
+    for statement in statements if dry_run else drops:
+        print(f"{statement};")
+    database = settings.neo4j_database
+    if dry_run:
+        print(
+            f"Dry run: {len(statements)} statements ({len(drops)} drops) would run on "
+            f"database '{database}'; none ran"
+        )
+        return
+    logger.info("Schema ensured", extra={"database": database, "dropped": len(drops)})
+    dropped = f"; dropped {len(drops)} legacy constraints and indexes" if drop_legacy else ""
+    print(f"Schema ensured for database '{database}'{dropped}")
 
 
-async def _load_command_async(
-    args: argparse.Namespace, settings: Settings, create_driver: Any = None
-) -> dict[str, int]:
-    """Async implementation of the load command."""
-    # Detect format if auto
+def _detect_load_format(path: str, *, huge_tree: bool = False) -> str:
+    """Return the format ``load`` should use for a path.
+
+    RDF is recognised by extension rather than by sniffing: ``detect_ddi_format``
+    reads the file as XML, and while RDF/XML would parse, Turtle and JSON-LD
+    would not, so the three serialisations would disagree about the same graph.
+
+    Args:
+        path: The input file path.
+        huge_tree: Lift libxml2's size limits (``Settings.xml_huge_tree``).
+
+    Returns:
+        ``"rdf"``, or the DDI flavor reported by ``detect_ddi_format``.
+
+    Raises:
+        ValueError: If the DDI flavor cannot be detected.
+    """
+    from ddigraph.validation import is_rdf_path
+
+    if is_rdf_path(path):
+        return "rdf"
+    return detect_ddi_format(path, huge_tree=huge_tree)
+
+
+def _load_command(args: argparse.Namespace, settings: Settings) -> None:
+    """Load a DDI or RDF file into Neo4j through the Neo4j lens.
+
+    With ``--store``, the file is written as its dataset's next generation
+    in the store, and Neo4j gets the delta from the generation it holds;
+    the summary then also gives the generation, the one the delta came
+    from, and what it removed.
+
+    Raises:
+        SystemExit: With the message of a ``ValueError`` the load raised: a
+            file whose flavor cannot be detected, a DDI-L file whose root is
+            not ``FragmentInstance``, a file past the XML size limits, a
+            file with conflicting keys under ``--strict-parsing``, or one
+            with a reference ``--resolve fail`` cannot resolve; with
+            ``--store``, a dataset another process is writing; with
+            ``--fresh``, no ``--store`` or a database that holds a node.
+            With the message of an ``ImportError`` too: ``--engine rust``
+            without ``ddigraph-core``. With the file, line and message of
+            an XML syntax error under ``--strict-parsing``.
+    """
+    from ddigraph import api
+
+    _preflight_validate(args, settings)
+
     ddi_format = getattr(args, "format", "auto")
-    if ddi_format == "auto":
-        ddi_format = _detect_load_format(args.xml_path)
-        logger.info(f"Auto-detected DDI format: {ddi_format}")
-
-    driver_factory = create_driver or _create_async_driver
-    driver = driver_factory(settings)
+    if ddi_format == "auto":  # ``main`` detects it; a direct call may not have
+        try:
+            ddi_format = _detect_load_format(args.xml_path, huge_tree=settings.xml_huge_tree)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
 
     credentials_source = resolve_credentials_source(
         cli_overrides=any(
@@ -398,103 +442,69 @@ async def _load_command_async(
         f"credentials from {credentials_source}; dry-run/validate-only is {dry_run_status}; "
         f"format: {ddi_format}"
     )
+    if settings.dry_run:
+        print(api.DRY_RUN_MESSAGE)
 
+    driver = _create_driver(settings)
     try:
-        if settings.dry_run:
-            print(DRY_RUN_MESSAGE)
-
-        totals: dict[str, int] = {}
-        if ddi_format == "rdf":
-            from ddigraph.graph.writer import GraphChunkWriter
-            from ddigraph.rdf.reader import read_graph
-
-            writer = GraphChunkWriter(
-                driver,
-                database=settings.neo4j_database,
-                chunk_size=settings.chunk_size,
-            )
-            totals = await writer.write(read_graph(args.xml_path))
-        elif ddi_format == "lifecycle":
-            # Use DDI-L FragmentInstance loader
-            fragment_loader = DDIFragmentLoader(driver, settings=settings)
-            totals = await fragment_loader.load(
-                path=args.xml_path,
-                clear_first=settings.replace,
-            )
-        else:
-            # Use DDI Codebook loader
-            sync_driver = _create_driver(settings) if create_driver is None else driver
-            codebook_loader = DDILoader(sync_driver, settings=settings)
-            load_error: BaseException | None = None
-            try:
-                load_result = codebook_loader.load(
-                    path=args.xml_path,
-                    dataset_id=args.dataset_id,
-                    dataset_name=args.dataset_name,
-                    dry_run=settings.dry_run,
-                    replace=settings.replace,
-                )
-                totals = await load_result if inspect.isawaitable(load_result) else load_result
-            except BaseException as exc:
-                load_error = exc
-                raise
-            finally:
-                if sync_driver is not driver:
-                    try:
-                        sync_driver.close()
-                    except Exception:
-                        if load_error is None:
-                            raise
-                        logger.warning(
-                            "Failed to close sync codebook driver after loader error",
-                            exc_info=True,
-                        )
-
-        return totals or {}
+        result = api._load(
+            driver,
+            args.xml_path,
+            settings=settings,
+            flavor=cast(api.LoadFlavor, ddi_format),
+            dataset_id=getattr(args, "dataset_id", None),
+            dataset_name=getattr(args, "dataset_name", None),
+            dry_run=settings.dry_run,
+            replace=settings.replace,
+            resolve=getattr(args, "resolve", "exact"),
+            fresh=getattr(args, "fresh", False),
+        )
+    except (ImportError, ValueError) as exc:
+        raise SystemExit(str(exc)) from exc
+    # A SyntaxError, not a ValueError. Its msg ends with the line and column.
+    except etree.XMLSyntaxError as exc:
+        raise SystemExit(f"{args.xml_path}: not well-formed XML: {exc.msg}") from exc
     finally:
-        await driver.close()
-
-
-def _detect_load_format(path: str) -> str:
-    """Return the format ``load`` should use for a path.
-
-    RDF is recognised by extension rather than by sniffing: ``detect_ddi_format``
-    reads the file as XML, and while RDF/XML would parse, Turtle and JSON-LD
-    would not, so the three serialisations would disagree about the same graph.
-
-    Args:
-        path: The input file path.
-
-    Returns:
-        ``"rdf"``, or the DDI flavor reported by ``detect_ddi_format``.
-    """
-    from ddigraph.validation import is_rdf_path
-
-    if is_rdf_path(path):
-        return "rdf"
-    return detect_ddi_format(path)
-
-
-def _load_command(args: argparse.Namespace, settings: Settings, create_driver: Any = None) -> None:
-    """Stream DDI XML into Neo4j using configured settings."""
-    _preflight_validate(args)
-
-    totals = asyncio.run(_load_command_async(args, settings, create_driver))
+        driver.close()
 
     if getattr(args, "json_output", False):
-        print(orjson.dumps(totals).decode())
-    elif totals:
-        summary = ", ".join(f"{name}={count}" for name, count in sorted(totals.items()))
-        print(f"Ingestion complete: {summary}")
+        print(msgspec.json.encode(result).decode())
     else:
-        print("Ingestion complete")
-
-    logger.info("Ingestion complete", extra={"totals": totals})
+        unresolved = sum(result.unresolved.values())
+        print(
+            f"Ingestion complete: dataset_id={result.dataset_id}, "
+            f"nodes_written={result.nodes_written}, "
+            f"relationships_written={result.relationships_written}, stubs={result.stubs}, "
+            f"references={result.references}, resolved={result.resolved}, "
+            f"unresolved={unresolved}, conflicts={len(result.conflicts)}"
+        )
+        if result.generation is not None:
+            print(
+                f"Store: generation={result.generation}, delta_from={result.delta_from}, "
+                f"nodes_removed={result.nodes_removed}, "
+                f"relationships_removed={result.relationships_removed}"
+            )
+    logger.info(
+        "Ingestion complete",
+        extra={
+            "dataset_id": result.dataset_id,
+            "nodes_written": result.nodes_written,
+            "relationships_written": result.relationships_written,
+        },
+    )
 
 
 def _detect_command(args: argparse.Namespace, settings: Settings) -> None:
-    """Detect the DDI format of an XML file."""
-    ddi_format = detect_ddi_format(args.xml_path)
+    """Detect the DDI format of an XML file.
+
+    Raises:
+        SystemExit: If the file is empty, has no root element, or has a root
+            element ddigraph does not read; the message names the root.
+    """
+    try:
+        ddi_format = detect_ddi_format(args.xml_path, huge_tree=settings.xml_huge_tree)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
 
     if getattr(args, "json_output", False):
         print(orjson.dumps({"path": args.xml_path, "format": ddi_format}).decode())
@@ -504,26 +514,30 @@ def _detect_command(args: argparse.Namespace, settings: Settings) -> None:
 
 
 def _export_command(args: argparse.Namespace, settings: Settings) -> None:
-    """Export a DDI file to RDF, JSON, or CSV.
+    """Export a DDI file to RDF, JSON, CSV, Arrow or neo4j-admin import files.
 
     Needs no Neo4j connection: the whole path runs off the parser tier and
     the backend-neutral graph view.
     """
     from ddigraph.exporter import export
 
-    _preflight_validate(args)
+    _preflight_validate(args, settings)
 
     try:
         result = export(
             args.xml_path,
             args.output,
             format=args.format,
-            base=args.base_uri,
             dataset_id=getattr(args, "dataset_id", None),
             dataset_name=getattr(args, "dataset_name", None),
             chunk_size=settings.chunk_size,
+            huge_tree=settings.xml_huge_tree,
+            memory_limit=settings.memory_limit_mb * 2**20,
+            engine=settings.engine,
         )
-    except ImportError as exc:
+    # ValueError: a flavor that cannot be detected, or a DDI-L root that is
+    # not FragmentInstance. ImportError: a missing extra, or ddigraph-core.
+    except (ImportError, ValueError) as exc:
         raise SystemExit(str(exc)) from exc
 
     if getattr(args, "json_output", False):
@@ -545,10 +559,10 @@ def _export_command(args: argparse.Namespace, settings: Settings) -> None:
 
 
 def _shapes_command(args: argparse.Namespace, settings: Settings) -> None:
-    """Write SHACL shapes derived from the DDI schema.
+    """Write SHACL shapes derived from the mapping spec.
 
-    Takes no input document: the shapes come from ``DDISchema``, the same
-    table that generates the Neo4j constraints.
+    Takes no input document: the shapes come from the spec
+    (:mod:`ddigraph.mm`), which also generates the Neo4j constraints.
     """
     from ddigraph.exporter import RDF_FORMATS
 
@@ -564,7 +578,7 @@ def _shapes_command(args: argparse.Namespace, settings: Settings) -> None:
 
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    graph.serialize(destination=str(output), format=RDF_FORMATS[args.format])
+    graph.serialize(destination=str(output), format=RDF_FORMATS[args.format], encoding="utf-8")
 
     if getattr(args, "json_output", False):
         payload = {"path": str(output), "flavor": args.flavor, "triples": len(graph)}
@@ -576,28 +590,40 @@ def _shapes_command(args: argparse.Namespace, settings: Settings) -> None:
     print(f"Triples: {len(graph)}")
 
 
-def _preflight_validate(args: argparse.Namespace) -> None:
+def _preflight_validate(args: argparse.Namespace, settings: Settings) -> None:
     """Refuse to process a file that fails its XSD, when asked to.
 
     Only runs when ``--validate`` was passed. Reads the same flavor the
     command itself will use, so the two never disagree about what the file
-    is.
+    is. ``settings.xml_huge_tree`` reaches the parse.
     """
     if not getattr(args, "validate", False):
         return
 
-    from ddigraph.validation import SchemaUnavailableError, validate
+    from ddigraph.validation import SchemaUnavailableError, is_rdf_path, validate
 
     # ``--format`` means different things on different verbs: the DDI flavor
     # on ``load``, but the *output* format on ``export``, where it is
     # "turtle" or "csv". Only forward it when it actually names a flavor;
     # otherwise let the document speak for itself.
     requested = getattr(args, "format", None)
-    flavor = requested if requested in {"codebook", "lifecycle", "cdi"} else None
+    if requested == "rdf" or (requested == "auto" and is_rdf_path(args.xml_path)):
+        # Parsing Turtle or JSON-LD as XML only gives an lxml traceback.
+        raise SystemExit(
+            "--validate checks DDI XML against its official XSD, and RDF input has none. "
+            f"Run `ddigraph validate {args.xml_path}` to check it against the SHACL "
+            "shapes, then load it without --validate."
+        )
+    flavor = (
+        requested if requested in {"codebook", "lifecycle", "cdi", *EXPERIMENTAL_FLAVORS} else None
+    )
 
     try:
-        result = validate(args.xml_path, flavor=flavor, max_issues=20)
-    except SchemaUnavailableError as exc:
+        result = validate(
+            args.xml_path, flavor=flavor, max_issues=20, huge_tree=settings.xml_huge_tree
+        )
+    # ValueError: no flavor detected, or the file is past the XML size limits.
+    except (SchemaUnavailableError, ValueError) as exc:
         raise SystemExit(str(exc)) from exc
 
     if result.valid:
@@ -609,7 +635,7 @@ def _preflight_validate(args: argparse.Namespace) -> None:
     raise SystemExit("\n".join(lines))
 
 
-def _validate_command(args: argparse.Namespace, settings: Settings) -> None:
+def _validate_command(args: argparse.Namespace, settings: Settings) -> None:  # noqa: C901 - known debt, see the quality page
     """Validate a file against the official XSD, the SHACL shapes, or both.
 
     DDI XML is checked against its XSD, and with ``--shapes`` the graph
@@ -618,7 +644,8 @@ def _validate_command(args: argparse.Namespace, settings: Settings) -> None:
 
     Exit status: 0 when every check passes, 1 when the input does not
     conform, 2 when it could not be checked at all (a missing optional
-    extra, or no bundled schema for the flavor). Scripts can tell "bad
+    extra, no bundled schema for the flavor, a root element ddigraph does
+    not read, or a file past the XML size limits). Scripts can tell "bad
     data" from "broken setup" without parsing the output.
     """
     from ddigraph.validation import (
@@ -633,23 +660,29 @@ def _validate_command(args: argparse.Namespace, settings: Settings) -> None:
     rdf_input = is_rdf_path(args.xml_path)
 
     try:
+        # Every issue, so the result line counts them all; --max-issues
+        # bounds the ones shown.
         xsd = (
             None
             if rdf_input
-            else validate(args.xml_path, flavor=flavor, max_issues=args.max_issues)
+            else validate(
+                args.xml_path,
+                flavor=flavor,
+                huge_tree=settings.xml_huge_tree,
+                engine=args.validate_engine,
+            )
         )
         shapes = (
             validate_shapes(
                 args.xml_path,
                 flavor=flavor or (xsd.flavor if xsd else None),
                 max_issues=args.max_issues,
+                huge_tree=settings.xml_huge_tree,
             )
             if rdf_input or args.shapes
             else None
         )
-    except (SchemaUnavailableError, ImportError) as exc:
-        print(str(exc), file=sys.stderr)
-        raise SystemExit(2) from exc
+    # First: ``GraphParseError`` is a ``ValueError``, caught below as exit 2.
     except GraphParseError as exc:
         # Malformed RDF is bad data, not a broken setup: it does not conform.
         if getattr(args, "json_output", False):
@@ -660,8 +693,15 @@ def _validate_command(args: argparse.Namespace, settings: Settings) -> None:
             print("Result: not valid RDF")
             print(f"  {exc}")
         raise SystemExit(1) from exc
+    # ValueError: no flavor detected, a DDI-L root the shapes check cannot
+    # project, or a file past the XML size limits.
+    except (SchemaUnavailableError, ImportError, ValueError) as exc:
+        print(str(exc), file=sys.stderr)
+        raise SystemExit(2) from exc
 
     valid = (xsd is None or xsd.valid) and (shapes is None or shapes.valid)
+    # The issues shown: --max-issues 0 shows them all.
+    xsd_issues = [] if xsd is None else xsd.issues[: args.max_issues or None]
 
     if getattr(args, "json_output", False):
         payload: dict[str, Any] = {"path": str(args.xml_path), "valid": valid}
@@ -672,9 +712,11 @@ def _validate_command(args: argparse.Namespace, settings: Settings) -> None:
                 schema=str(xsd.schema),
                 issues=[
                     {"line": issue.line, "column": issue.column, "message": issue.message}
-                    for issue in xsd.issues
+                    for issue in xsd_issues
                 ],
             )
+            if args.validate_engine == "rust":
+                payload.update(engine=xsd.engine, unsupported=xsd.unsupported)
         if shapes is not None:
             payload["shapes"] = {
                 "valid": shapes.valid,
@@ -701,11 +743,18 @@ def _validate_command(args: argparse.Namespace, settings: Settings) -> None:
         version = f" {xsd.version.replace('_', '.')}" if xsd.version else ""
         print(f"Flavor: {xsd.flavor}{version}")
         print(f"Schema: {xsd.schema}")
+        if args.validate_engine == "rust":
+            if xsd.unsupported is None:
+                print("Engine: rust (experimental; it stops at the first issue)")
+            else:
+                print(f"Engine: lxml, as the rust engine could not decide: {xsd.unsupported}")
         if xsd.valid:
             print("Result: valid")
         else:
-            print(f"Result: invalid ({len(xsd.issues)} issue(s))")
-            for issue in xsd.issues:
+            total = len(xsd.issues)
+            more = f", showing {len(xsd_issues)}" if len(xsd_issues) < total else ""
+            print(f"Result: invalid ({total} issue(s){more})")
+            for issue in xsd_issues:
                 print(f"  {issue}")
 
     if shapes is not None:
@@ -720,9 +769,10 @@ def _validate_command(args: argparse.Namespace, settings: Settings) -> None:
                 print(f"  {violation}")
         if rdf_input and flavor is None:
             print(
-                "Note: RDF does not record its flavor, so the shapes for all three "
-                "were used; they skip constraints the flavors disagree on. Pass "
-                "--flavor for the full set."
+                "Note: validate does not read the flavor from an RDF file, so the "
+                "shapes of all three flavors were used; a type two flavors share, "
+                "such as Category, need only match one of them. Pass --flavor for "
+                "the full set."
             )
 
     if not valid:
@@ -733,13 +783,21 @@ def _preview_command(args: argparse.Namespace, settings: Settings) -> None:
     """Summarise a DDI file's graph shape, with no database involved."""
     from ddigraph.previewer import preview
 
-    rendered = preview(
-        args.xml_path,
-        format=args.format,
-        limit=args.limit,
-        dataset_id=getattr(args, "dataset_id", None),
-        chunk_size=settings.chunk_size,
-    )
+    try:
+        rendered = preview(
+            args.xml_path,
+            format=args.format,
+            limit=args.limit,
+            dataset_id=getattr(args, "dataset_id", None),
+            chunk_size=settings.chunk_size,
+            huge_tree=settings.xml_huge_tree,
+            memory_limit=settings.memory_limit_mb * 2**20,
+            engine=settings.engine,
+        )
+    # A flavor that cannot be detected, or a DDI-L root that is not
+    # FragmentInstance; or --engine rust without ddigraph-core.
+    except (ImportError, ValueError) as exc:
+        raise SystemExit(str(exc)) from exc
 
     if args.output:
         output = Path(args.output)
@@ -749,6 +807,504 @@ def _preview_command(args: argparse.Namespace, settings: Settings) -> None:
         return
 
     print(rendered, end="")
+
+
+def _store_add_command(args: argparse.Namespace, settings: Settings) -> None:
+    """Read a DDI file and write it as its dataset's next generation in the store.
+
+    The frontend and the store's sorts each get half of ``--memory-limit``,
+    since they run at once. With ``--strict-parsing``, as with ``load``, a
+    file with an XML syntax error, or in which two elements claim one key,
+    is refused.
+
+    Raises:
+        SystemExit: With the message of a ``ValueError`` the read or the
+            write raised, or when another process is writing the dataset;
+            no generation is written then. With the message of an
+            ``ImportError`` too: ``--engine rust`` without ``ddigraph-core``.
+            With the file, line and message of an XML syntax error under
+            ``--strict-parsing``.
+    """
+    from ddigraph import ir
+    from ddigraph.ir.model import ParseReport
+    from ddigraph.paths import default_dataset_id
+    from ddigraph.store import Store
+
+    store = Store(settings.store_dir)
+    limit = settings.memory_limit_mb * 2**20 // 2
+    report = ParseReport()
+    try:
+        # As ddigraph load names it, so both write the same dataset.
+        dataset_id = normalize_dataset_id(args.dataset_id or default_dataset_id(args.xml_path))
+        chunks = ir.parse(
+            args.xml_path,
+            flavor=None if args.flavor == "auto" else args.flavor,
+            dataset_id=dataset_id,
+            dataset_name=args.dataset_name,
+            chunk_size=settings.chunk_size,
+            recover=not settings.strict_parsing,
+            huge_tree=settings.xml_huge_tree,
+            resolve=args.resolve,
+            report=report,
+            memory_limit=limit,
+            engine=settings.engine,
+        )
+        if settings.strict_parsing:
+            chunks = _refusing_conflicts(chunks, Path(args.xml_path), report)
+        number = store.write(dataset_id, chunks, memory_limit=limit)
+    except (ImportError, ValueError) as exc:
+        raise SystemExit(str(exc)) from exc
+    except etree.XMLSyntaxError as exc:  # as in _load_command
+        raise SystemExit(f"{args.xml_path}: not well-formed XML: {exc.msg}") from exc
+    generation = store.generations(dataset_id)[-1]
+    print(
+        f"Generation {number} of dataset {dataset_id!r}: {generation.nodes.rows} nodes, "
+        f"{generation.relationships.rows} relationships"
+    )
+
+
+def _refusing_conflicts(
+    chunks: Iterator[GraphChunk], path: Path, report: ParseReport
+) -> Iterator[GraphChunk]:
+    """Yield a parse's chunks, then refuse the file if two elements claim one key.
+
+    The refusal is a strict load's. ``ddigraph.api``, and with it the Neo4j
+    driver, is imported only to word it.
+
+    Raises:
+        ValueError: Once the chunks end, naming the conflicts.
+    """
+    yield from chunks
+    if report.conflicts:
+        from ddigraph.api import _refuse_conflicts
+
+        _refuse_conflicts(path, report.conflicts)
+
+
+def _store_list_command(args: argparse.Namespace, settings: Settings) -> None:
+    """Print each dataset in the store, with its HEAD and its number of generations.
+
+    Raises:
+        SystemExit: If a dataset's HEAD or manifest is damaged.
+    """
+    from ddigraph.store import Store
+
+    store = Store(settings.store_dir)
+    try:
+        datasets = store.datasets()
+        if not datasets:
+            print(f"No datasets in {store.root}")
+        for dataset_id in datasets:
+            count = len(store.generations(dataset_id))
+            print(f"{dataset_id}: HEAD {store.head(dataset_id)}, {count} generations")
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+
+
+def _store_show_command(args: argparse.Namespace, settings: Settings) -> None:
+    """Print a generation's manifest, or with ``--json`` its graph in the JSON export's shape.
+
+    The manifest is printed without its 4,096 bucket hashes, which
+    ``MANIFEST.json`` holds; their ``root`` stays.
+
+    Raises:
+        SystemExit: If the dataset has no such generation, or a segment the
+            JSON streams turns out damaged; the JSON then stops part way.
+    """
+    from ddigraph.exporter import _node_record, _relationship_record
+    from ddigraph.store import Store
+
+    store = Store(settings.store_dir)
+    number = args.generation
+    if args.as_of is not None:
+        number = store.as_of(args.dataset_id, args.as_of)
+        if number is None:
+            raise SystemExit(
+                f"The store has no generation of dataset {args.dataset_id!r} "
+                f"created at or before {args.as_of.isoformat()}"
+            )
+    try:
+        chunks = store.read(args.dataset_id, number)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    if not args.json_output:
+        manifest = msgspec.to_builtins(store.manifest(args.dataset_id, number))
+        del manifest["buckets"]
+        print(msgspec.json.format(msgspec.json.encode(manifest)).decode())
+        return
+    # Streamed, so the graph need not fit in memory: the summary comes last,
+    # and every node comes before the first relationship.
+    labels: Counter[str] = Counter()
+    types: Counter[str] = Counter()
+    sys.stdout.write('{"nodes":[')
+    try:
+        for chunk in chunks:
+            for node in chunk.nodes:
+                record = orjson.dumps(_node_record(node)).decode()
+                sys.stdout.write(("," if labels else "") + record)
+                labels[node.label] += 1
+            for rel in chunk.relationships:
+                record = orjson.dumps(_relationship_record(rel)).decode()
+                sys.stdout.write(("," if types else '],"relationships":[') + record)
+                types[rel.type] += 1
+    except ValueError as exc:
+        sys.stdout.write("\n")
+        raise SystemExit(str(exc)) from exc
+    summary = {
+        "nodes": labels.total(),
+        "relationships": types.total(),
+        "nodes_by_label": dict(sorted(labels.items())),
+        "relationships_by_type": dict(sorted(types.items())),
+    }
+    sys.stdout.write(("]," if types else '],"relationships":[],') + '"summary":')
+    sys.stdout.write(f"{orjson.dumps(summary).decode()}}}\n")
+
+
+def _store_diff_command(args: argparse.Namespace, settings: Settings) -> None:
+    """Print how one generation differs from another: the counts, or with ``--json`` the rows.
+
+    Raises:
+        SystemExit: If the dataset lacks either generation.
+    """
+    from ddigraph.exporter import _node_record, _relationship_record
+    from ddigraph.store import Store
+
+    try:
+        delta = Store(settings.store_dir).diff(args.dataset_id, args.old, args.new)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    if args.json_output:
+        rows = {
+            "added": [_node_record(node) for node in delta.added],
+            "removed": [_node_record(node) for node in delta.removed],
+            "changed": [_node_record(node) for node in delta.changed],
+            "added_relationships": [_relationship_record(rel) for rel in delta.added_relationships],
+            "removed_relationships": [
+                _relationship_record(rel) for rel in delta.removed_relationships
+            ],
+        }
+        print(orjson.dumps(rows).decode())
+        return
+    _print_counts(
+        Counter(
+            {
+                "added": len(delta.added),
+                "removed": len(delta.removed),
+                "changed": len(delta.changed),
+                "added_relationship": len(delta.added_relationships),
+                "removed_relationship": len(delta.removed_relationships),
+            }
+        )
+    )
+
+
+def _print_counts(counts: Counter[str]) -> None:
+    """Print a delta's rows of each kind, as ``store diff`` and ``store changes`` do."""
+    print(
+        f"Nodes: {counts['added']} added, {counts['removed']} removed, {counts['changed']} changed"
+    )
+    print(
+        f"Relationships: {counts['added_relationship']} added, "
+        f"{counts['removed_relationship']} removed"
+    )
+
+
+def _store_changes_command(args: argparse.Namespace, settings: Settings) -> None:
+    """Print the delta from generation ``--since`` to ``--to`` (HEAD by default).
+
+    Without ``--json``, the counts, as ``store diff`` prints them. With it,
+    one JSON object per line, ``{"change": kind, "row": row}``, in the order
+    a database applies them, then ``{"generation": M, "root": root}``, so a
+    consumer applies the lines in order and keeps M as its next ``--since``.
+
+    Raises:
+        SystemExit: If the dataset lacks either generation, or a segment
+            the delta reads is damaged; the lines then stop part way.
+    """
+    from ddigraph.store import Store, merkle
+
+    store = Store(settings.store_dir)
+    counts: Counter[str] = Counter()
+    try:
+        number = store.manifest(args.dataset_id, args.to).number
+        for change, row in store.changes(args.dataset_id, args.since, number):
+            if args.json_output:
+                sys.stdout.write(msgspec.json.encode({"change": change, "row": row}).decode())
+                sys.stdout.write("\n")
+            counts[change] += 1
+        root = merkle.root(store.buckets(args.dataset_id, number))
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    if args.json_output:
+        print(msgspec.json.encode({"generation": number, "root": root}).decode())
+        return
+    _print_counts(counts)
+
+
+def _store_stubs_command(args: argparse.Namespace, settings: Settings) -> None:
+    """Print the open stubs of a dataset's HEAD, and the other datasets that hold each.
+
+    Raises:
+        SystemExit: If the store has no HEAD of the dataset, or a segment or
+            manifest it reads is damaged.
+    """
+    from ddigraph.store import Store
+
+    try:
+        stubs = Store(settings.store_dir).stubs(args.dataset_id)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    if args.json_output:
+        print(msgspec.json.encode(stubs).decode())
+        return
+    if not stubs:
+        print(f"Dataset {args.dataset_id!r} has no open stubs")
+    for stub in stubs:
+        held = ", ".join(stub.held_by) if stub.held_by else "no other dataset"
+        print(f"{stub.label} {stub.identity} ({stub.reason}): held by {held}")
+
+
+def _store_gc_command(args: argparse.Namespace, settings: Settings) -> None:
+    """Remove all but a dataset's newest ``--keep`` generations, and print what went.
+
+    Raises:
+        SystemExit: If ``--keep`` is negative.
+    """
+    from ddigraph.store import Store
+
+    try:
+        removed = Store(settings.store_dir).gc(args.dataset_id, keep=args.keep)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    if not removed:
+        print(f"Nothing to remove from dataset {args.dataset_id!r}")
+        return
+    print(
+        f"Removed generation folders {', '.join(map(str, removed))} of dataset {args.dataset_id!r}"
+    )
+
+
+def _iso_time(value: str) -> datetime:
+    """Parse ``--as-of``: an ISO 8601 time, taken as UTC without an offset.
+
+    Raises:
+        argparse.ArgumentTypeError: If the value is no ISO 8601 time.
+    """
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"not an ISO 8601 time: {value!r}") from exc
+
+
+def _add_store_parser(subcommands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """Attach ``ddigraph store`` and its subcommands."""
+    store_parser = subcommands.add_parser(
+        "store",
+        help="Keep each dataset's graph on disk as numbered generations",
+    )
+    commands = store_parser.add_subparsers(dest="store_command", required=True)
+    add = commands.add_parser("add", help="Read a DDI file and write it as a new generation")
+    add.add_argument("xml_path", type=_resolve_xml_path, help="The DDI XML file")
+    add.add_argument(
+        "--dataset-id",
+        type=_resolve_dataset_id,
+        help="The dataset (default: the file name without its extension)",
+    )
+    add.add_argument("--dataset-name", help="Human-readable name for the dataset")
+    add.add_argument(
+        "--flavor",
+        choices=["auto", "codebook", "lifecycle", "cdi", *EXPERIMENTAL_FLAVORS],
+        default="auto",
+        help=(
+            "Read the file as this DDI flavor instead of detecting it (default: auto). "
+            "lifecycle4 (DDI-Lifecycle 4.0) and cdi11 (DDI-CDI 1.1) are experimental"
+        ),
+    )
+    add.add_argument(
+        "--strict-parsing",
+        dest="strict_parsing",
+        default=None,
+        action=argparse.BooleanOptionalAction,
+        help=(
+            "Raise on XML syntax errors instead of recovering, and refuse a file in which "
+            "two elements claim one key, as load does"
+        ),
+    )
+    add.add_argument(
+        "--resolve",
+        choices=["exact", "latest-declared", "fail"],
+        default="exact",
+        help="How a reference to a versioned DDI object finds its end (default: exact)",
+    )
+    _add_memory_limit(add)
+    _add_engine(add)
+    add.set_defaults(handler=_store_add_command)
+
+    listing = commands.add_parser("list", help="List the datasets, with their HEAD")
+    listing.set_defaults(handler=_store_list_command)
+
+    show = commands.add_parser(
+        "show", help="Print a generation's manifest, or with --json its graph"
+    )
+    show.add_argument("dataset_id", type=_resolve_dataset_id, help="The dataset")
+    which = show.add_mutually_exclusive_group()
+    which.add_argument("--generation", type=int, help="The generation (default: HEAD)")
+    which.add_argument(
+        "--as-of",
+        type=_iso_time,
+        metavar="ISO-TIME",
+        help="The generation that was HEAD at this time (UTC unless it names an offset)",
+    )
+    show.add_argument(
+        "--json",
+        dest="json_output",
+        action="store_true",
+        help="Print the graph in the shape of export --format json",
+    )
+    show.set_defaults(handler=_store_show_command)
+
+    delta = commands.add_parser("diff", help="Print how one generation differs from another")
+    delta.add_argument("dataset_id", type=_resolve_dataset_id, help="The dataset")
+    delta.add_argument("old", type=int, help="The older generation")
+    delta.add_argument("new", type=int, help="The newer generation")
+    delta.add_argument(
+        "--json", dest="json_output", action="store_true", help="Print the rows that differ"
+    )
+    delta.set_defaults(handler=_store_diff_command)
+
+    changes = commands.add_parser(
+        "changes", help="Print the delta from one generation to another, or to HEAD"
+    )
+    changes.add_argument("dataset_id", type=_resolve_dataset_id, help="The dataset")
+    changes.add_argument(
+        "--since",
+        type=int,
+        required=True,
+        metavar="N",
+        help="The generation the consumer holds; 0 gives the whole of the newer one",
+    )
+    changes.add_argument("--to", type=int, metavar="M", help="The newer generation (default: HEAD)")
+    changes.add_argument(
+        "--json",
+        dest="json_output",
+        action="store_true",
+        help="Print one JSON row per line, then the generation and its Merkle root",
+    )
+    changes.set_defaults(handler=_store_changes_command)
+
+    stubs = commands.add_parser(
+        "stubs", help="List the nodes a dataset refers to and does not hold"
+    )
+    stubs.add_argument("dataset_id", type=_resolve_dataset_id, help="The dataset")
+    stubs.add_argument(
+        "--json", dest="json_output", action="store_true", help="Print the stubs as JSON"
+    )
+    stubs.set_defaults(handler=_store_stubs_command)
+
+    gc = commands.add_parser("gc", help="Remove all but a dataset's newest generations")
+    gc.add_argument("dataset_id", type=_resolve_dataset_id, help="The dataset")
+    gc.add_argument(
+        "--keep",
+        type=int,
+        required=True,
+        metavar="N",
+        help="How many generations to keep; HEAD always stays",
+    )
+    gc.set_defaults(handler=_store_gc_command)
+
+    for command in (add, listing, show, delta, changes, stubs, gc):
+        _add_store_dir(command)
+
+
+def _add_store_dir(parser: argparse.ArgumentParser) -> None:
+    """Attach ``--store DIR``, which sets ``Settings.store_dir``."""
+    parser.add_argument(
+        "--store",
+        dest="store_dir",
+        type=Path,
+        metavar="DIR",
+        help="The store's folder (default: ddigraph-store, or DDIGRAPH_STORE_DIR)",
+    )
+
+
+def _repair_command(args: argparse.Namespace, settings: Settings) -> None:
+    """Bring what Neo4j holds of a dataset back to the store's HEAD, and print what changed.
+
+    Raises:
+        SystemExit: If the store has no HEAD of the dataset or is damaged,
+            another process is writing the dataset, or a row is refused.
+    """
+    from ddigraph.lens.neo4j import Neo4jLens
+    from ddigraph.store import Store
+
+    driver = _create_driver(settings)
+    try:
+        lens = Neo4jLens(driver, database=settings.neo4j_database, batch_size=settings.chunk_size)
+        result = lens.repair(Store(settings.store_dir), args.dataset_id, dry_run=args.dry_run)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    finally:
+        driver.close()
+    if args.json_output:
+        print(msgspec.json.encode(result).decode())
+        return
+    verb = "would write" if result.dry_run else "wrote"
+    print(
+        f"Dataset {result.dataset_id!r} against generation {result.generation}: "
+        f"{len(result.buckets)} buckets differed; {verb} nodes: {result.added} added, "
+        f"{result.removed} removed, {result.changed} changed; relationships: "
+        f"{result.added_relationships} added, {result.removed_relationships} removed"
+    )
+
+
+def _match_command(args: argparse.Namespace, settings: Settings) -> None:
+    """Write the candidate links between two datasets, and with ``--neo4j`` send them to Neo4j.
+
+    Raises:
+        SystemExit: If the ``match`` extra is not installed, the store has no
+            HEAD of a dataset or is damaged, or an option is refused.
+    """
+    from ddigraph.match import LABEL, SEED, THRESHOLD, candidates, write_candidates
+    from ddigraph.store import Store
+
+    label = LABEL if args.label is None else args.label
+    try:
+        found = candidates(
+            Store(settings.store_dir),
+            args.left,
+            args.right,
+            label=label,
+            seed=SEED if args.seed is None else args.seed,
+            threshold=THRESHOLD if args.threshold is None else args.threshold,
+        )
+    except ImportError as exc:
+        raise SystemExit(
+            "Candidate matching needs the match extra: pip install 'ddigraph[match]'"
+        ) from exc
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with args.out.open("wb") as handle:
+        for candidate in found:
+            handle.write(msgspec.json.encode(candidate) + b"\n")
+    print(f"{len(found)} candidates between {args.left!r} and {args.right!r} in {args.out}")
+    if not args.write_neo4j:
+        return
+    driver = _create_driver(settings)
+    try:
+        removed, written = write_candidates(
+            driver,
+            found,
+            left=args.left,
+            right=args.right,
+            label=label,
+            database=settings.neo4j_database,
+        )
+    finally:
+        driver.close()
+    print(
+        f"Neo4j: {written} CANDIDATE_SAME_AS edges written, {removed} from an earlier run removed"
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -762,8 +1318,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ddigraph",
         description=(
-            "DDI ingestion tools for Neo4j - supports both DDI Codebook "
-            "and DDI-L FragmentInstance formats"
+            "DDI to knowledge graph tools - reads DDI Codebook, DDI-L FragmentInstance "
+            "and DDI-CDI files, and writes Neo4j, RDF, JSON, CSV and Arrow"
         ),
     )
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -771,7 +1327,7 @@ def build_parser() -> argparse.ArgumentParser:
     # load command
     load_parser = subcommands.add_parser(
         "load",
-        help="Stream a DDI XML file into Neo4j (auto-detects Codebook vs Lifecycle)",
+        help="Stream a DDI or RDF file into Neo4j (auto-detects the format)",
     )
     _add_connection_options(load_parser)
     _add_ingestion_tuning(load_parser)
@@ -795,23 +1351,27 @@ def build_parser() -> argparse.ArgumentParser:
     )
     load_parser.add_argument(
         "xml_path",
-        type=resolve_xml_path,
-        help="Filesystem path to the DDI XML input",
+        type=_resolve_xml_path,
+        help="Path to the DDI XML file, or to an RDF file ddigraph wrote",
     )
     load_parser.add_argument(
         "--format",
         dest="format",
-        choices=["auto", "codebook", "lifecycle", "rdf"],
+        choices=["auto", "codebook", "lifecycle", "cdi", *EXPERIMENTAL_FLAVORS, "rdf"],
         default="auto",
         help=(
-            "Input format: auto (detect), codebook, lifecycle, or rdf for a "
-            "Turtle/JSON-LD/N-Triples/RDF-XML graph (default: auto)"
+            "Input format: auto (detect), codebook, lifecycle, cdi, or rdf for a "
+            "Turtle/JSON-LD/N-Triples/RDF-XML graph (default: auto). The experimental "
+            "lifecycle4 (DDI-Lifecycle 4.0) and cdi11 (DDI-CDI 1.1) are never detected"
         ),
     )
     load_parser.add_argument(
         "--dataset-id",
-        type=resolve_dataset_id,
-        help="Identifier to assign to the ingested dataset (required for Codebook format)",
+        type=_resolve_dataset_id,
+        help=(
+            "Dataset to load into (default: for DDI XML, the file name without its "
+            "extension; for RDF, the file's only dataset)"
+        ),
     )
     load_parser.add_argument(
         "--dataset-name",
@@ -821,12 +1381,34 @@ def build_parser() -> argparse.ArgumentParser:
         "--json",
         dest="json_output",
         action="store_true",
-        help="Output ingestion totals as JSON",
+        help="Print the load result as JSON",
     )
     load_parser.add_argument(
         "--validate",
         action="store_true",
         help="Check the file against its official XSD first, and refuse to load it if invalid",
+    )
+    load_parser.add_argument(
+        "--store",
+        dest="load_store",
+        nargs="?",
+        const=True,
+        type=Path,
+        metavar="DIR",
+        help=(
+            "Write the file as its dataset's next generation in the store (DIR, or "
+            "ddigraph-store, or DDIGRAPH_STORE_DIR), and apply to Neo4j only the delta from "
+            "the generation it holds, so a reload removes what the file no longer holds. "
+            "Without DIR, put the option after the file"
+        ),
+    )
+    load_parser.add_argument(
+        "--fresh",
+        action="store_true",
+        help=(
+            "With --store: write the whole generation with CREATE, which is faster, into a "
+            "database that holds no ddigraph node yet"
+        ),
     )
     load_parser.set_defaults(handler=_load_command)
 
@@ -837,7 +1419,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     detect_parser.add_argument(
         "xml_path",
-        type=resolve_xml_path,
+        type=_resolve_xml_path,
         help="Filesystem path to the DDI XML input",
     )
     detect_parser.add_argument(
@@ -854,20 +1436,20 @@ def build_parser() -> argparse.ArgumentParser:
     export_parser = subcommands.add_parser(
         "export",
         help=(
-            "Export a DDI file to RDF, JSON, or CSV without touching Neo4j "
-            "(RDF formats need the [rdf] extra)"
+            "Export a DDI file to RDF, JSON, CSV, Arrow or neo4j-admin import files without "
+            "touching Neo4j (RDF formats need the [rdf] extra, arrow the [arrow] extra)"
         ),
     )
     export_parser.add_argument(
         "xml_path",
-        type=resolve_xml_path,
+        type=_resolve_xml_path,
         help="Path to a DDI Codebook, DDI-L FragmentInstance, or DDI-CDI file",
     )
     export_parser.add_argument(
         "-o",
         "--output",
         required=True,
-        help="Output file, or output directory when --format csv",
+        help="Output file, or output directory for csv, arrow and neo4j-import",
     )
     export_parser.add_argument(
         "--format",
@@ -876,27 +1458,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output format (default: turtle)",
     )
     export_parser.add_argument(
-        "--base-uri",
-        dest="base_uri",
-        default=None,
-        help=(
-            "IRI stem for subjects with no DDI URN. Recommended when "
-            "publishing; defaults to a urn:ddigraph: identifier rather than "
-            "inventing an http:// domain"
-        ),
-    )
-    export_parser.add_argument(
         "--dataset-id",
         dest="dataset_id",
-        type=resolve_dataset_id,
+        type=_resolve_dataset_id,
         default=None,
-        help="Dataset identifier for codebook input (default: the file stem)",
+        help="Dataset identifier (default: the file name without its extension)",
     )
     export_parser.add_argument(
         "--dataset-name",
         dest="dataset_name",
         default=None,
-        help="Human-readable dataset name for codebook input",
+        help="Human-readable name for the dataset",
     )
     export_parser.add_argument(
         "--json",
@@ -909,9 +1481,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Check the input against its official XSD first, and refuse it if invalid",
     )
+    _add_memory_limit(export_parser)
+    _add_engine(export_parser)
     export_parser.set_defaults(handler=_export_command)
 
-    # shapes command -- derives SHACL from DDISchema. It takes no input
+    # shapes command -- derives SHACL from the mapping spec. It takes no input
     # document because the shapes describe the vocabulary, not one file.
     shapes_parser = subcommands.add_parser(
         "shapes",
@@ -955,7 +1529,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     preview_parser.add_argument(
         "xml_path",
-        type=resolve_xml_path,
+        type=_resolve_xml_path,
         help="Path to a DDI Codebook, DDI-L FragmentInstance, or DDI-CDI file",
     )
     preview_parser.add_argument(
@@ -979,10 +1553,12 @@ def build_parser() -> argparse.ArgumentParser:
     preview_parser.add_argument(
         "--dataset-id",
         dest="dataset_id",
-        type=resolve_dataset_id,
+        type=_resolve_dataset_id,
         default=None,
-        help="Dataset identifier for codebook input (default: the file stem)",
+        help="Dataset identifier (default: the file name without its extension)",
     )
+    _add_memory_limit(preview_parser)
+    _add_engine(preview_parser)
     preview_parser.set_defaults(handler=_preview_command)
 
     # validate command -- checks a file against the official DDI XSDs that
@@ -995,7 +1571,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     validate_parser.add_argument(
         "xml_path",
-        type=resolve_xml_path,
+        type=_resolve_xml_path,
         help=(
             "A DDI Codebook, DDI-L FragmentInstance or DDI-CDI file, or an RDF "
             "export (.ttl, .nt, .jsonld, .rdf) to check against the shapes"
@@ -1011,9 +1587,23 @@ def build_parser() -> argparse.ArgumentParser:
     )
     validate_parser.add_argument(
         "--flavor",
-        choices=["auto", "codebook", "lifecycle", "cdi"],
+        choices=["auto", "codebook", "lifecycle", "cdi", *EXPERIMENTAL_FLAVORS],
         default="auto",
-        help="Force a DDI flavor instead of detecting it (default: auto)",
+        help=(
+            "Force a DDI flavor instead of detecting it (default: auto). "
+            "lifecycle4 and cdi11 are experimental and never detected"
+        ),
+    )
+    validate_parser.add_argument(
+        "--engine",
+        dest="validate_engine",
+        choices=["lxml", "rust"],
+        default="lxml",
+        help=(
+            "Which code checks the XSD: lxml (the default, and the reference) or rust, the "
+            "experimental validating automaton of ddigraph-core, the Rust engine, "
+            "which stops at the first issue; lxml decides what it cannot"
+        ),
     )
     validate_parser.add_argument(
         "--max-issues",
@@ -1032,33 +1622,128 @@ def build_parser() -> argparse.ArgumentParser:
 
     # bootstrap command -- the single schema-creation verb. It replaced
     # ``ensure-schema`` and ``ensure-fragment-schema``, which were deprecated
-    # in 0.4.0rc1 and removed in 0.5.0; fragments are included by default.
+    # in 0.4.0rc1 and removed in 0.5.0.
     bootstrap_parser = subcommands.add_parser(
         "bootstrap",
         help=(
-            "Create indexes and constraints. Includes DDI-L Lifecycle by "
-            "default; use --no-include-fragments for codebook-only."
+            "Create the key constraint and indexes the loads need; --drop-legacy first "
+            "drops the schema ddigraph 0.5 created"
         ),
     )
     _add_connection_options(bootstrap_parser)
     bootstrap_parser.add_argument(
-        "--include-fragments",
-        dest="include_fragments",
-        default=True,
-        action=argparse.BooleanOptionalAction,
-        help="Include DDI-L FragmentInstance schema (default: enabled)",
-    )
-    bootstrap_parser.add_argument(
-        "--include-cdi",
-        dest="include_cdi",
-        default=False,
-        action=argparse.BooleanOptionalAction,
+        "--drop-legacy",
+        dest="drop_legacy",
+        action="store_true",
         help=(
-            "Include DDI-CDI 1.0 schema (default: disabled -- no shipped "
-            "writer creates DDI-CDI nodes)"
+            "First drop every constraint and index whose name does not start with "
+            "ddigraph_ (LOOKUP indexes are kept), your own included; review them with "
+            "--dry-run first"
         ),
     )
-    bootstrap_parser.set_defaults(handler=_ensure_schema_command)
+    bootstrap_parser.add_argument(
+        "--dry-run",
+        dest="dry_run",
+        action="store_true",
+        help="Print the statements that would run, and run none",
+    )
+    bootstrap_parser.set_defaults(handler=_bootstrap_command)
+
+    # serve command -- the HTTP API. ``ddigraph.server`` needs the ``api``
+    # extra, so it is imported only when this command runs.
+    serve_parser = subcommands.add_parser(
+        "serve",
+        help=(
+            "Run the HTTP API (needs the [api] extra; /load and /bootstrap need DDIGRAPH_API_TOKEN)"
+        ),
+    )
+    serve_parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Address to listen on (default: 127.0.0.1)",
+    )
+    serve_parser.add_argument(
+        "--port",
+        type=int,
+        help="Port to listen on (default: 8000, or 8815 with --flight)",
+    )
+    serve_parser.add_argument(
+        "--flight",
+        action="store_true",
+        help="Serve the store, read only, with Arrow Flight instead (needs the [arrow] extra)",
+    )
+    serve_parser.add_argument(
+        "--allow-remote",
+        dest="allow_remote",
+        action="store_true",
+        help=(
+            "With --flight, listen on an address other machines can reach; Flight checks "
+            "no client, so put it behind TLS and authentication"
+        ),
+    )
+    _add_store_dir(serve_parser)
+    serve_parser.set_defaults(handler=_serve_command)
+
+    # store command -- the generations on disk; only add and gc write.
+    _add_store_parser(subcommands)
+
+    # repair command -- anti-entropy: Neo4j back to the store's HEAD.
+    repair_parser = subcommands.add_parser(
+        "repair",
+        help="Bring what Neo4j holds of a dataset back to the store's HEAD",
+    )
+    _add_connection_options(repair_parser)
+    _add_store_dir(repair_parser)
+    repair_parser.add_argument("dataset_id", type=_resolve_dataset_id, help="The dataset")
+    repair_parser.add_argument(
+        "--dry-run",
+        dest="dry_run",
+        action="store_true",
+        help="Find what differs, and write nothing",
+    )
+    repair_parser.add_argument(
+        "--json", dest="json_output", action="store_true", help="Print the result as JSON"
+    )
+    repair_parser.set_defaults(handler=_repair_command)
+
+    # match command -- candidate links between two datasets, scored by Splink.
+    match_parser = subcommands.add_parser(
+        "match",
+        help=(
+            "Score the nodes of one label in two datasets' HEADs as candidate links "
+            "(needs the [match] extra)"
+        ),
+    )
+    match_parser.add_argument("left", type=_resolve_dataset_id, help="One dataset")
+    match_parser.add_argument("right", type=_resolve_dataset_id, help="Another dataset")
+    match_parser.add_argument("--label", help="The type label of the nodes (default: Variable)")
+    match_parser.add_argument(
+        "--seed", type=int, help="The seed of Splink's random sampling (default: 42)"
+    )
+    match_parser.add_argument(
+        "--threshold",
+        type=float,
+        help="The lowest score to keep, from 0 to less than 1 (default: 0.5)",
+    )
+    match_parser.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        metavar="FILE",
+        help="The JSON Lines file to write, one candidate per line",
+    )
+    match_parser.add_argument(
+        "--neo4j",
+        dest="write_neo4j",
+        action="store_true",
+        help=(
+            "Also write them to Neo4j as CANDIDATE_SAME_AS edges, replacing those of an "
+            "earlier run for these datasets and label"
+        ),
+    )
+    _add_connection_options(match_parser)
+    _add_store_dir(match_parser)
+    match_parser.set_defaults(handler=_match_command)
 
     # version command -- prints the installed ddigraph version.
     version_parser = subcommands.add_parser(
@@ -1070,6 +1755,59 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _serve_command(args: argparse.Namespace, settings: Settings) -> None:
+    """Run the HTTP API, or with ``--flight`` the Arrow Flight server, until it is stopped.
+
+    Raises:
+        SystemExit: If the ``api`` extra (FastAPI, Uvicorn) is not installed.
+            ``ddigraph.server`` imports them when it starts the app, so an
+            ImportError can come from ``run`` as well as from the import.
+            For Flight, as :func:`_serve_flight` says.
+    """
+    if args.flight:
+        _serve_flight(args, settings)
+        return
+    try:
+        server = importlib.import_module("ddigraph.server")
+        server.run(settings, host=args.host, port=8000 if args.port is None else args.port)
+    except ImportError as exc:
+        raise SystemExit("The HTTP API needs the api extra: pip install 'ddigraph[api]'") from exc
+
+
+def _serve_flight(args: argparse.Namespace, settings: Settings) -> None:
+    """Serve the store with Arrow Flight until the process is stopped.
+
+    Raises:
+        SystemExit: If the address is not a loopback one and ``--allow-remote``
+            is not given, the ``arrow`` extra is not installed, or the server
+            cannot listen there.
+    """
+    from ddigraph import flight
+    from ddigraph.store import Store
+
+    if not (args.allow_remote or flight.is_loopback(args.host)):
+        raise SystemExit(
+            f"--host {args.host} lets other machines read the store, and Arrow Flight checks no "
+            "client: put it behind TLS and authentication, then add --allow-remote"
+        )
+    port = flight.DEFAULT_PORT if args.port is None else args.port
+    try:
+        server = flight.server(Store(settings.store_dir), host=args.host, port=port)
+    except ImportError as exc:
+        raise SystemExit(
+            "Arrow Flight needs the arrow extra: pip install 'ddigraph[arrow]'"
+        ) from exc
+    except OSError as exc:
+        raise SystemExit(str(exc)) from exc
+    print(
+        f"Serving the store in {settings.store_dir} with Arrow Flight on "
+        f"{flight.location(args.host, server.port)}; stop it with Ctrl-C",
+        flush=True,
+    )
+    with contextlib.suppress(KeyboardInterrupt):
+        server.serve()
+
+
 def _version_command(args: argparse.Namespace, settings: Settings) -> None:
     """Print the installed package version."""
     from ddigraph import __version__
@@ -1077,32 +1815,97 @@ def _version_command(args: argparse.Namespace, settings: Settings) -> None:
     print(__version__)
 
 
+def _invalid_settings(error: ValidationError) -> str:
+    """Name each setting that ``error`` refused, with the rule it broke.
+
+    The value is left out: the setting may be a password or a token.
+    """
+    return "; ".join(
+        f"setting {'.'.join(str(part) for part in entry['loc'])}: {entry['msg']}"
+        for entry in error.errors()
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     """CLI entrypoint configured via ``[project.scripts]``.
+
+    A reader that closes the pipe early, as ``| head -n 1`` does, ends the
+    command with status 1 and no traceback, as the "Note on SIGPIPE" in
+    Python's :mod:`signal` docs advises. On Windows too, where that write
+    fails another way (see :func:`_closed_pipe`).
 
     Args:
         argv: Optional argument vector. When ``None`` (the default), argparse
             consumes ``sys.argv[1:]``. Passed explicitly by tests and by
             programmatic callers.
     """
+    try:
+        try:
+            _main(argv)
+        finally:
+            # Flush here, so that a closed pipe fails inside the try.
+            sys.stdout.flush()
+    except OSError as error:
+        if not _closed_pipe(error):
+            raise
+        # Python flushes stdout again at exit: send what is left to devnull,
+        # so that this flush does not fail too.
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        sys.exit(1)
+
+
+def _closed_pipe(error: OSError) -> bool:
+    """Return whether an error is a write to a pipe whose reader is gone.
+
+    Linux and macOS raise :class:`BrokenPipeError`. Windows raises an
+    ``OSError`` with ``EINVAL`` ("Invalid argument") instead. A bad path
+    raises ``EINVAL`` on Windows too, but names its file, so an ``EINVAL``
+    without a file name is the pipe.
+
+    Args:
+        error: What a write to stdout, or the command, raised.
+
+    Returns:
+        True when the pipe's reader closed it.
+    """
+    if isinstance(error, BrokenPipeError):
+        return True
+    return sys.platform == "win32" and error.errno == errno.EINVAL and error.filename is None
+
+
+def _main(argv: Sequence[str] | None) -> None:
+    """Parse the arguments and the settings, then run the command (see :func:`main`).
+
+    Raises:
+        SystemExit: With status 2 and a usage message, if a setting from a
+            flag, the environment or ``.env`` breaks one of its rules.
+    """
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    settings = _settings_from_args(args)
+    try:
+        settings = _settings_from_args(args)
+    except ValidationError as exc:
+        parser.error(_invalid_settings(exc))
     configure_logging(settings)
+    if settings.session_timeout is not None:
+        logger.warning(
+            "--session-timeout is deprecated and has no effect (also when set as "
+            "DDIGRAPH_SESSION_TIMEOUT); use --transaction-timeout"
+        )
 
-    # Validate required args for codebook format
-    if getattr(args, "command", None) == "load":
-        ddi_format = getattr(args, "format", "auto")
-        if ddi_format == "auto":
-            ddi_format = detect_ddi_format(args.xml_path)
+    # Detect a load's format before any handler connects. This runs under
+    # --dry-run too, so a dry run also validates the command.
+    if getattr(args, "command", None) == "load" and getattr(args, "format", "auto") == "auto":
+        # RDF is recognised by extension; sniffing Turtle as XML fails.
+        try:
+            args.format = _detect_load_format(args.xml_path, huge_tree=settings.xml_huge_tree)
+        except ValueError as exc:
+            parser.error(str(exc))
+        logger.info(f"Auto-detected DDI format: {args.format}")
 
-        if ddi_format == "codebook" and not getattr(args, "dataset_id", None):
-            parser.error("--dataset-id is required for DDI Codebook format")
-
-    result = args.handler(args, settings)
-    if inspect.iscoroutine(result):
-        asyncio.run(result)
+    args.handler(args, settings)
 
 
-__all__ = ["AsyncGraphDatabase", "GraphDatabase", "build_parser", "main"]
+__all__ = ["build_parser", "main"]

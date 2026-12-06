@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DDI-CDI associations whose declared endpoint is not the emitted label.
+
+  The association map takes each endpoint label from the element name, so it
+  names the class that declares the association. That class is often
+  abstract or a superclass, while the node is written under the label of the
+  concrete tag:
+
+  * DataStructure_has_DataStructureComponent and
+    DataStructureComponent_isDefinedBy_RepresentedVariable declare
+    DataStructureComponent, but a MeasureComponent is a
+    CDIDataStructureComponent node.
+  * ConceptualVariable_measures_UnitType is inherited by InstanceVariable,
+    which is a CDIInstanceVariable node, not a CDIConceptualVariable one.
+  * CorrespondenceTable_hasContact_Agent declares Agent, but an Organization
+    is a CDIAgent node.
+  * RepresentedVariable_takesSubstantiveValuesFrom_SubstantiveValueDomain
+    declares SubstantiveValueDomain, which is a CDIValueDomain node.
+  * ClassificationFamily_isDefinedBy_Concept declares Concept, which has a
+    curated label (CDIConcept), but a ConceptualValue has none and is a
+    CDIGenericEntity node. Only this edge ends on a generic entity.
+
+  Some references point forward (the target comes later in the file) and
+  some point back, so both orders are covered.
+-->
+<Wrapper xmlns="http://ddi-cdi/1.0">
+  <WideDataStructure>
+    <Identifier><StringValue>wds-001</StringValue></Identifier>
+    <ObjectName>Labour Force Wide Structure</ObjectName>
+    <DataStructure_has_DataStructureComponent>
+      <Identifier><StringValue>mc-001</StringValue></Identifier>
+    </DataStructure_has_DataStructureComponent>
+  </WideDataStructure>
+
+  <MeasureComponent>
+    <Identifier><StringValue>mc-001</StringValue></Identifier>
+    <ObjectName>Employment Status Measure</ObjectName>
+    <DataStructureComponent_isDefinedBy_RepresentedVariable>
+      <Identifier><StringValue>rv-001</StringValue></Identifier>
+    </DataStructureComponent_isDefinedBy_RepresentedVariable>
+  </MeasureComponent>
+
+  <SubstantiveValueDomain>
+    <Identifier><StringValue>svd-001</StringValue></Identifier>
+    <ObjectName>Employment Status Values</ObjectName>
+  </SubstantiveValueDomain>
+
+  <RepresentedVariable>
+    <Identifier><StringValue>rv-001</StringValue></Identifier>
+    <ObjectName>Employment Status</ObjectName>
+    <RepresentedVariable_takesSubstantiveValuesFrom_SubstantiveValueDomain>
+      <Identifier><StringValue>svd-001</StringValue></Identifier>
+    </RepresentedVariable_takesSubstantiveValuesFrom_SubstantiveValueDomain>
+  </RepresentedVariable>
+
+  <InstanceVariable>
+    <Identifier><StringValue>iv-001</StringValue></Identifier>
+    <ObjectName>emp_status</ObjectName>
+    <ConceptualVariable_measures_UnitType>
+      <Identifier><StringValue>ut-001</StringValue></Identifier>
+    </ConceptualVariable_measures_UnitType>
+  </InstanceVariable>
+
+  <UnitType>
+    <Identifier><StringValue>ut-001</StringValue></Identifier>
+    <ObjectName>Person</ObjectName>
+  </UnitType>
+
+  <Organization>
+    <Identifier><StringValue>org-001</StringValue></Identifier>
+    <ObjectName>Central Statistics Office</ObjectName>
+  </Organization>
+
+  <CorrespondenceTable>
+    <Identifier><StringValue>ct-001</StringValue></Identifier>
+    <ObjectName>Occupation Concordance</ObjectName>
+    <CorrespondenceTable_hasContact_Agent>
+      <Identifier><StringValue>org-001</StringValue></Identifier>
+    </CorrespondenceTable_hasContact_Agent>
+  </CorrespondenceTable>
+
+  <!--
+    A forward reference to a generic entity. With a small chunk size the edge
+    arrives before the ConceptualValue and is held to the end of the file.
+    Either way it must end on CDIGenericEntity, the label the node gets, not
+    on CDIConcept, the declared class's label.
+  -->
+  <ClassificationFamily>
+    <Identifier><StringValue>cf-001</StringValue></Identifier>
+    <ObjectName>Occupation Classifications</ObjectName>
+    <ClassificationFamily_isDefinedBy_Concept>
+      <Identifier><StringValue>cv-001</StringValue></Identifier>
+    </ClassificationFamily_isDefinedBy_Concept>
+  </ClassificationFamily>
+
+  <ConceptualValue>
+    <Identifier><StringValue>cv-001</StringValue></Identifier>
+    <ObjectName>Employed</ObjectName>
+  </ConceptualValue>
+</Wrapper>

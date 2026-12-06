@@ -1,17 +1,52 @@
 version: 2
-updates:
-  - package-ecosystem: "pip"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
 
-  - package-ecosystem: "github-actions"
+updates:
+  # Keeps the actions the workflows use current.
+  - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
+      interval: monthly
     labels:
-      - "dependencies"
+      - dependencies
+    commit-message:
+      prefix: "ci"
+
+  # One grouped monthly PR for uv.lock, the only lock file (CI runs
+  # uv lock --check). ruff and mypy are bumped by hand, since a new release
+  # can change what they report. ddigraph-core is the Rust engine in rust/,
+  # pinned at ddigraph's own version and installed from rust/fallback here.
+  - package-ecosystem: uv
+    directory: "/"
+    schedule:
+      interval: monthly
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "deps"
+    groups:
+      python-dependencies:
+        patterns:
+          - "*"
+    ignore:
+      - dependency-name: "ruff"
+      - dependency-name: "mypy"
+      - dependency-name: "ddigraph-core"
+      # DuckPGQ loads on DuckDB 2.0 but its SQL/PGQ syntax does not parse, so
+      # the duckdb and match extras stay below 2 until it does.
+      - dependency-name: "duckdb"
+        update-types: ["version-update:semver-major"]
+
+  # One grouped monthly PR for rust/Cargo.lock, the engine's crates (PyO3
+  # among them). rust/fuzz is a workspace of its own that CI never builds.
+  - package-ecosystem: cargo
+    directory: "/rust"
+    schedule:
+      interval: monthly
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "deps(rust)"
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"

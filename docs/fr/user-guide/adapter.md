@@ -3,36 +3,37 @@
 !!! note "À qui s'adresse cette page ?"
     Cette page est destinée aux développeurs qui veulent envoyer les données de ddigraph vers
     une base de données ou un outil qui n'est pas intégré par défaut. **Si vous utilisez Neo4j,
-    RDF/SPARQL, Gremlin ou NetworkX, vous n'avez pas besoin de cette page** — ces adaptateurs
+    RDF/SPARQL, Gremlin, NetworkX ou pandas, vous n'avez pas besoin de cette page** — ces adaptateurs
     existent déjà et fonctionnent sans configuration supplémentaire.
 
 ## Comment fonctionnent les adaptateurs
 
-ddigraph sépare deux étapes : **lire** les données DDI depuis le XML, et les **écrire** dans
-une base de données. Un **adaptateur** est le pont entre ces deux étapes — il prend les données
-analysées et les écrit dans le stockage de votre choix.
+ddigraph sépare deux étapes : **lire** les données DDI depuis le XML, sous forme d'un flux de
+lots (l'IR du graphe), et **écrire** ce flux dans une base de données. Un **adaptateur** est le
+pont entre ces deux étapes. Dans ddigraph, on l'appelle une **lentille** (lens) : elle écrit le
+flux dans le stockage de votre choix, et sait le relire.
 
 Cela signifie que vous pouvez remplacer la partie stockage (Neo4j, NetworkX, votre propre base
-de données) sans rien changer à la façon dont les données DDI sont lues. L'analyseur produit
-toujours le même résultat ; l'adaptateur décide où il va.
+de données) sans rien changer à la façon dont les données DDI sont lues. Chaque variante donne
+le même genre de flux ; la lentille décide où il va.
 
 ```mermaid
 flowchart LR
-    subgraph Parsing
-        P[DDI XML Parser]
+    subgraph Analyse
+        P[ddigraph.ir.parse]
     end
-    subgraph Abstraction
-        G[DDIIngestGraph / FragmentBatch]
+    subgraph Flux
+        G[Flux de GraphChunk]
     end
-    subgraph Adapters
-        N[Neo4jGraphAdapter]
-        X[NetworkXAdapter]
-        C[Custom Adapter]
+    subgraph Lentilles
+        N[Neo4jLens]
+        X[NetworkXLens]
+        C[Votre lentille]
     end
     subgraph Backends
         Neo[(Neo4j)]
         NX[(NetworkX)]
-        Other[(Other)]
+        Other[(Autre)]
     end
     P --> G
     G --> N --> Neo
@@ -40,203 +41,202 @@ flowchart LR
     G --> C --> Other
 ```
 
-```mermaid
-flowchart LR
-    subgraph Parsing
-        P[DDI XML Parser]
-    end
-    subgraph Abstraction
-        G[DDIIngestGraph / FragmentBatch]
-    end
-    subgraph Adapters
-        N[Neo4jGraphAdapter]
-        X[NetworkXAdapter]
-        C[Custom Adapter]
-    end
-    subgraph Backends
-        Neo[(Neo4j)]
-        NX[(NetworkX)]
-        Other[(Other)]
-    end
-    P --> G
-    G --> N --> Neo
-    G --> X --> NX
-    G --> C --> Other
-```
+## L'interface Lens
 
-## L'interface GraphWriteAdapter
-
-Pour écrire un adaptateur personnalisé, votre classe doit implémenter l'interface
-`GraphWriteAdapter` — un ensemble standard de deux méthodes que votre classe doit avoir.
+Pour écrire un adaptateur personnalisé, écrivez une **lentille** (lens) : une
+classe qui écrit le graphe dans votre stockage et sait le relire. Une
+lentille a quatre méthodes : `ddl()`, `write()`, `purge()` et `read()`.
+Toutes les variantes de DDI lui parviennent de la même façon, sous forme de
+flux de `GraphChunk` produit par `ddigraph.iter_graph()` ou
+`ddigraph.ir.parse()`.
 
 En Python, une **interface** (appelée `Protocol`) est comme une fiche de poste :
-« Pour être un adaptateur graphe, votre classe doit avoir les méthodes `write_batch()`
-et `purge_dataset()`. » Votre classe n'a pas besoin d'hériter de quoi que ce soit — elle
-a juste besoin d'avoir ces méthodes avec les bonnes signatures.
+« Pour être une lentille, votre classe doit avoir ces quatre méthodes. » Votre
+classe n'a pas besoin d'hériter de quoi que ce soit — elle a juste besoin
+d'avoir ces méthodes avec les bonnes signatures. Le protocole est
+`ddigraph.lens.Lens` :
 
 ```python
-from ddigraph.schema.adapter import GraphWriteAdapter
+from collections.abc import Iterable, Iterator
+from typing import Protocol
+
+from ddigraph.ir.model import GraphChunk
+from ddigraph.lens import WriteResult
 
 
-class GraphWriteAdapter(Protocol):
-    def write_batch(
-        self,
-        graph: DDIIngestGraph,
-        *,
-        session_config: dict[str, object] | None = None,
-        transaction_config: dict[str, object] | None = None,
-    ) -> None | Awaitable[None]:
-        """Écrit un lot de données DDI dans le graphe."""
+class Lens(Protocol):
+    def ddl(self) -> list[str]:
+        """Renvoie les instructions qui préparent le backend, comme les contraintes."""
         ...
 
-    def purge_dataset(
-        self,
-        dataset_id: str,
-        *,
-        session_config: dict[str, object] | None = None,
-        transaction_config: dict[str, object] | None = None,
-    ) -> None | Awaitable[None]:
-        """Supprime tous les nœuds et relations d'un jeu de données."""
+    def write(
+        self, chunks: Iterable[GraphChunk], *, dataset_id: str, dry_run: bool = False
+    ) -> WriteResult:
+        """Écrit un flux, en ajoutant chaque nœud au jeu de données."""
+        ...
+
+    def purge(self, dataset_id: str) -> int:
+        """Supprime un jeu de données, en gardant les nœuds qu'un autre contient aussi."""
+        ...
+
+    def read(self, *, dataset_id: str | None = None) -> Iterator[GraphChunk]:
+        """Relit le graphe stocké sous forme de flux d'IR."""
         ...
 ```
 
 ## Par défaut : l'adaptateur Neo4j
 
-Le `Neo4jGraphAdapter` intégré est utilisé automatiquement quand vous créez un `DDILoader`
-sans spécifier d'adaptateur. Vous n'avez jamais besoin de le configurer manuellement :
+La lentille Neo4j intégrée, `ddigraph.lens.neo4j.Neo4jLens`, est utilisée
+automatiquement. `ddigraph.load()` et `ddigraph load` écrivent à travers elle.
+Vous n'avez jamais besoin de la configurer manuellement :
 
 ```python
-from ddigraph.ingest.loader import DDILoader
-from ddigraph.config import Settings
+import ddigraph
 
-# L'adaptateur Neo4j est créé automatiquement
-loader = DDILoader(driver, settings=Settings())
-await loader.load("ddi.xml", dataset_id="ds123")
+# La lentille Neo4j est créée automatiquement
+ddigraph.load("ddi.xml", target="bolt://localhost:7687", dataset_id="ds123")
 ```
 
-## Écrire votre propre adaptateur
+## Écrire votre propre adaptateur {#ecrire-votre-propre-adaptateur}
 
-Pour utiliser une base de données qui n'est pas intégrée, écrivez une classe avec les méthodes
-`write_batch()` et `purge_dataset()`, puis transmettez-la au chargeur :
+Pour utiliser une base de données qui n'est pas intégrée, écrivez une classe avec
+les quatre méthodes d'une lentille, puis transmettez-lui un flux :
 
 ```python
-from ddigraph.ingest.loader import DDILoader
-from ddigraph.schema.adapter import GraphWriteAdapter
+import ddigraph
+from ddigraph.lens import WriteResult
 
 
-class MyGraphAdapter(GraphWriteAdapter):
-    async def write_batch(self, graph, **kwargs):
-        # Convertir graph.nodes() / graph.relationships()
-        # en opérations d'écriture spécifiques au backend
-        for node in graph.nodes():
-            self.backend.create_node(node["label"], node["properties"])
-        for rel in graph.relationships():
-            self.backend.create_relationship(
-                rel["start"], rel["end"], rel["type"], rel["properties"]
-            )
+class MyLens:
+    def __init__(self, backend):
+        self.backend = backend
 
-    async def purge_dataset(self, dataset_id, **kwargs):
-        self.backend.delete_by_dataset(dataset_id)
+    def ddl(self):
+        return []  # les instructions qui préparent le backend, s'il en a besoin
+
+    def write(self, chunks, *, dataset_id, dry_run=False):
+        result = WriteResult(dry_run=dry_run)
+        for chunk in chunks:
+            for node in chunk.nodes:
+                if not dry_run:
+                    self.backend.create_node(node.key, node.label, node.properties, dataset_id)
+                result.nodes += 1
+            # Les deux extrémités d'une relation la précèdent dans le flux
+            for rel in chunk.relationships:
+                if not dry_run:
+                    self.backend.create_relationship(rel.type, rel.start, rel.end, rel.properties)
+                result.relationships += 1
+        return result
+
+    def purge(self, dataset_id):
+        return self.backend.delete_by_dataset(dataset_id)
+
+    def read(self, *, dataset_id=None):
+        raise NotImplementedError("utile seulement pour relire le graphe")
 
 
-adapter = MyGraphAdapter()
-loader = DDILoader(driver, adapter=adapter)
+lens = MyLens(my_backend)
+chunks = ddigraph.iter_graph("ddi.xml", dataset_id="ds123")
+print(lens.write(chunks, dataset_id="ds123"))
 ```
 
-Votre adaptateur reçoit un objet `DDIIngestGraph`. Appelez `graph.nodes()` pour obtenir une
-liste de nœuds et `graph.relationships()` pour une liste de relations — chacun sous forme de
-dictionnaire simple avec les clés `label`, `id` et `properties`.
+Votre lentille reçoit des `GraphChunk`. Chacun contient une liste `nodes` et une
+liste `relationships`. Un nœud est un `Node` : on lit ses champs comme des
+attributs, pas comme des clés.
+
+- `node.key` est sa clé : 32 caractères hexadécimaux, unique dans le graphe.
+- `node.label` est le label du nœud, par exemple `Variable`.
+- `node.identity` est ce dont la clé est tirée, par exemple
+  `Scoped(dataset='ds123', local_id='v1')`. `ddigraph.urn.text(node.identity)`
+  la donne sous forme d'URN.
+- `node.properties` contient ses champs. Un champ textuel est un `Text`, avec
+  une `value` et une `lang`.
+- `node.provenance` dit d'où il vient : `source`, `flavor` et `line`.
+- `node.unresolved` vaut `None` pour un vrai nœud. Pour un nœud provisoire,
+  il contient la raison pour laquelle la référence n'a pas été résolue.
+
+Une relation est un `Relationship`, avec `type`, `start`, `end`, `ordinal`,
+`resolution` et `properties`. Ses extrémités `start` et `end` sont des clés de
+nœud, et les deux la précèdent dans le flux. Aucune connaissance propre à DDI
+n'est nécessaire. [Identité des nœuds](identity.md) explique les clés et les
+nœuds provisoires.
+
+Une lentille devrait suivre les règles que partagent celles qui sont livrées.
+Elles sont écrites dans `ddigraph.lens.memory`, la lentille de référence :
+
+- **Fusionner sur la clé.** Écrire un nœud dont la clé est stockée le met à jour.
+- **Un nœud provisoire ne change jamais un nœud stocké.** Un vrai nœud remplit
+  un nœud provisoire sur place.
+- **Garder ce qui ne vous appartient pas.** Un rechargement fixe les propriétés
+  que la spécification attribue à l'étiquette, et ne touche jamais une
+  propriété ajoutée par un utilisateur.
+- **Noter l'appartenance.** Chaque nœud rejoint le jeu de données écrit, et y
+  garde sa provenance. `purge()` ne supprime que les nœuds qu'aucun autre jeu
+  de données ne contient.
+- **Contrôler d'abord.** `ddigraph.lens.memory.check_node()` et
+  `check_relationship()` refusent une étiquette, un type, une propriété ou
+  une valeur que la spécification ne connaît pas.
 
 ## Exemple : adaptateur NetworkX
 
-Le contrat d'adaptateur s'intègre aux bibliothèques de graphes populaires. Cet exemple envoie
-les enregistrements ingérés dans un `MultiDiGraph` NetworkX pour une analyse locale sans base de
-données :
+La lentille NetworkX est livrée avec ddigraph, sous le nom
+`ddigraph.lens.networkx.NetworkXLens`. Elle écrit le graphe dans un
+`MultiDiGraph` NetworkX pour une analyse locale sans base de données :
 
 ```python
 import networkx as nx
 
-from ddigraph.ingest.loader import DDILoader
-from ddigraph.schema.adapter import GraphWriteAdapter
+from ddigraph import iter_graph, urn
+from ddigraph.lens.networkx import NetworkXLens
 
-
-class NetworkXAdapter(GraphWriteAdapter):
-    def __init__(self):
-        self.graph = nx.MultiDiGraph()
-
-    async def write_batch(self, graph, **kwargs):
-        # Ajouter les nœuds avec labels et propriétés
-        for node in graph.nodes():
-            label = node["label"]
-            props = node["properties"]
-            self.graph.add_node(node["id"], label=label, **props)
-        # Ajouter les relations avec type et propriétés
-        for rel in graph.relationships():
-            self.graph.add_edge(
-                rel["start"],
-                rel["end"],
-                key=rel["type"],
-                **rel["properties"],
-            )
-
-    async def purge_dataset(self, dataset_id, **kwargs):
-        # Supprimer les nœuds correspondant au jeu de données
-        nodes_to_remove = [
-            n for n, d in self.graph.nodes(data=True) if d.get("dataset_id") == dataset_id
-        ]
-        self.graph.remove_nodes_from(nodes_to_remove)
-
-
-# Utilisation
-adapter = NetworkXAdapter()
-loader = DDILoader(driver=None, adapter=adapter)
-await loader.load("ddi.xml", dataset_id="ds123")
+lens = NetworkXLens()
+lens.write(iter_graph("ddi.xml", dataset_id="ds123"), dataset_id="ds123")
 
 # Analyser avec NetworkX
-print(f"Nœuds : {adapter.graph.number_of_nodes()}")
-print(f"Arêtes : {adapter.graph.number_of_edges()}")
+print(f"Nœuds : {lens.graph.number_of_nodes()}")
+print(f"Relations : {lens.graph.number_of_edges()}")
 
-# Trouver des chemins entre entités
-paths = nx.all_simple_paths(adapter.graph, source="var1", target="concept1", cutoff=3)
+# Trouver ce vers quoi mène une variable. Un identifiant de nœud est sa clé,
+# que ddigraph.urn calcule à partir de l'identité.
+v1 = urn.key(urn.Scoped("ds123", "v1"))
+print(sorted(lens.graph.nodes[n]["node_labels"][0] for n in nx.descendants(lens.graph, v1)))
 ```
 
-## Chargeur FragmentInstance
+## Fichiers FragmentInstance
 
-Le chargeur DDI-L FragmentInstance (`DDIFragmentLoader`) utilise un patron similaire avec
-`AsyncFragmentGraphWriter`, qui regroupe les fragments par type pour des requêtes UNWIND
-efficaces :
+Les fichiers DDI-L FragmentInstance suivent le même chemin que toutes les autres
+variantes. `ddigraph.ir.parse()` les lit, et une lentille les écrit. Il n'y a
+plus de chargeur ni de module d'écriture à part :
 
 ```python
-from ddigraph.ingest.fragment_loader import DDIFragmentLoader
+import ddigraph
 
-loader = DDIFragmentLoader(driver, settings=settings)
-result = await loader.load("questionnaire.xml")
+result = ddigraph.load("questionnaire.xml", target="bolt://localhost:7687")
 ```
 
-L'écrivain FragmentInstance gère :
+La lentille Neo4j gère :
 
-- La création de nœuds par lots selon le type d'élément
-- La création de relations regroupées par type de relation
-- La logique de réessai avec backoff exponentiel
-- Le marquage du point d'entrée
+- Une transaction d'écriture par morceau, que le pilote Neo4j réessaie en cas
+  d'erreur transitoire
+- La fusion des nœuds sur leur clé, et des relations sur leurs extrémités,
+  leur type et leur ordinal
+- Le marquage du point d'entrée, par une relation `HAS_ENTRY_POINT` depuis le
+  nœud Dataset
 
 ### Extension de l'écriture FragmentInstance
 
-Pour personnaliser la persistance des FragmentInstance, héritez de `AsyncFragmentGraphWriter` :
+Pour changer la façon dont DDI-L est stocké, écrivez votre propre lentille,
+comme dans [Écrire votre propre adaptateur](#ecrire-votre-propre-adaptateur).
+Ou lisez vous-même le flux :
 
 ```python
-from ddigraph.ingest.fragment_loader import AsyncFragmentGraphWriter, FragmentBatch
+from ddigraph import iter_graph
 
-
-class CustomFragmentWriter(AsyncFragmentGraphWriter):
-    async def write_batch(self, batch: FragmentBatch) -> dict[str, int]:
-        # Traitement personnalisé des lots
-        for element_type, fragments in batch.fragments_by_type.items():
-            for fragment in fragments:
-                self.custom_backend.store(fragment.to_dict())
-        for from_id, rel_type, to_id in batch.relationships:
-            self.custom_backend.link(from_id, rel_type, to_id)
-        return {"processed": batch.total_fragments()}
+for chunk in iter_graph("questionnaire.xml"):
+    for node in chunk.nodes:
+        custom_backend.store(node.key, node.label, node.properties)
+    for rel in chunk.relationships:
+        custom_backend.link(rel.start, rel.type, rel.end)
 ```
 
 ## Autres cibles d'adaptateurs
@@ -254,56 +254,77 @@ Le patron adaptateur prend en charge divers backends :
 ### Esquisse d'un adaptateur Gremlin
 
 ```python
-from gremlin_python.process.traversal import T
+from gremlin_python.process.graph_traversal import __
+
+from ddigraph import iter_graph
+from ddigraph.ir.model import Text
 
 
-class GremlinAdapter(GraphWriteAdapter):
-    def __init__(self, g):
-        self.g = g  # GraphTraversalSource
-
-    async def write_batch(self, graph, **kwargs):
-        for node in graph.nodes():
-            self.g.addV(node["label"]).property(T.id, node["id"])
-            for key, value in node["properties"].items():
-                self.g.property(key, value)
-        for rel in graph.relationships():
-            self.g.V(rel["start"]).addE(rel["type"]).to(__.V(rel["end"]))
+def write_sketch(g, path):
+    for chunk in iter_graph(path):
+        for node in chunk.nodes:
+            vertex = g.addV(node.label).property("key", node.key)
+            for name, value in node.properties.items():
+                if isinstance(value, Text):
+                    value = value.value  # cette esquisse laisse la langue de côté
+                vertex = vertex.property(name, value)
+            vertex.iterate()
+        for rel in chunk.relationships:
+            start = g.V().has("key", rel.start)
+            end = __.V().has("key", rel.end)
+            start.addE(rel.type).to(end).iterate()
 ```
+
+Le module `ddigraph.backends.gremlin` livré fait de même, avec des upserts groupés et
+idempotents sur `key`. Il renomme aussi la propriété `label`, que certains fournisseurs
+réservent, en `ddi_label`, et écrit une relation `IN_DATASET` de chaque nœud vers le
+sommet de son jeu de données.
 
 ## Bonnes pratiques
 
-1. **Opérations par lots** : accumulez les écritures et videz-les par lots pour de meilleures performances
-2. **Écritures idempotentes** : utilisez une sémantique MERGE/upsert pour gérer les réessais en toute sécurité
-3. **Gestion des erreurs** : implémentez une logique de réessai pour les défaillances transitoires
-4. **Support asynchrone** : retournez un `Awaitable` pour les backends asynchrones
-5. **Métriques** : émettez des métriques de temps et de comptage pour l'observabilité
+1. **Opérations par lots** : écrivez chaque lot en un seul envoi ou une seule transaction
+2. **Écritures idempotentes** : fusionnez les nœuds sur `key`, et les relations sur leurs extrémités, leur type et leur `ordinal`, pour qu'un rechargement ne change rien
+3. **Gestion des erreurs** : contrôlez un lot avant de l'écrire, et relancez en cas de défaillance passagère
+4. **Nœuds provisoires** : ne laissez jamais un nœud provisoire écraser un nœud déjà stocké
+5. **Décomptes** : renvoyez un `WriteResult` avec les nœuds, les nœuds provisoires et les relations écrits
 
 ## Intégration du schéma
 
-Les adaptateurs peuvent utiliser `DDISchema` pour obtenir des informations de schéma cohérentes :
+Un adaptateur peut lire la spécification de correspondance. Elle donne
+chaque étiquette, avec sa saveur et ses propriétés, et chaque type de
+relation :
 
 ```python
-from ddigraph.schema import DDISchema
+from ddigraph.mm import load_spec
 
-# Obtenir les définitions de nœuds
-for node in DDISchema.get_all_nodes(include_fragments=True):
-    print(f"{node.label}: id_field={node.id_field}, indexes={node.indexes}")
-
-# Générer les requêtes de contraintes pour votre backend
-queries = DDISchema.generate_constraint_queries(include_fragments=True)
+spec = load_spec()  # chaque étiquette et chaque type de relation du graphe
+for label in spec.labels[:3]:
+    print(label.name, label.flavor, [prop.name for prop in label.properties])
+print(len(spec.relationships), "types de relation")
 ```
 
 ## Exemples fonctionnels
 
-ddigraph fournit des adaptateurs pour RDF, NetworkX, pandas et Gremlin. Ce
-sont les meilleures références pour en écrire un nouveau, car tous suivent
-le patron que recommande cette page : consommer `ddigraph.iter_graph()`,
-plutôt que le protocole ci-dessus.
+ddigraph fournit des lentilles pour Neo4j, PostgreSQL et DuckDB, RDF,
+Oxigraph, NetworkX, pandas et la mémoire, et un module d'écriture pour
+Gremlin. Ce sont les meilleures références pour en
+écrire une nouvelle, car toutes suivent le patron que recommande
+[Ajouter de nouveaux backends de graphe](../project/contributing.md#ajouter-de-nouveaux-backends-de-graphe) :
+lire le flux de lots `GraphChunk`. Les modules de backend appellent
+`ddigraph.backends.graph_chunks()`. Cette fonction enveloppe
+`ddigraph.iter_graph()` et le lecteur RDF : elle lit donc aussi bien le XML
+DDI que les fichiers RDF, et `ddigraph.backends.write(lens, chunks)` écrit un
+flux dans n'importe quelle lentille.
 
-- [`ddigraph/backends/networkx.py`](https://github.com/pbisson44/ddigraph/blob/main/src/ddigraph/backends/networkx.py) - le plus court : un passage, nœuds puis arêtes
-- [`ddigraph/backends/pandas.py`](https://github.com/pbisson44/ddigraph/blob/main/src/ddigraph/backends/pandas.py) - garde tout en mémoire, pour une cible qui veut toutes les lignes d'un coup
-- [`ddigraph/backends/gremlin.py`](https://github.com/pbisson44/ddigraph/blob/main/src/ddigraph/backends/gremlin.py) - un stockage distant : upserts groupés et idempotents
-- [`ddigraph/rdf/writer.py`](https://github.com/pbisson44/ddigraph/blob/main/src/ddigraph/rdf/writer.py) - une cible avec son propre vocabulaire
+- [`ddigraph/lens/memory.py`](https://github.com/pbisson44/ddigraph/blob/main/src/ddigraph/lens/memory.py) - la lentille de référence : les règles, les contrôles et la boucle d'écriture communs
+- [`ddigraph/lens/networkx.py`](https://github.com/pbisson44/ddigraph/blob/main/src/ddigraph/lens/networkx.py) - la plus courte : la lentille de référence sur un `MultiDiGraph`
+- [`ddigraph/lens/pandas.py`](https://github.com/pbisson44/ddigraph/blob/main/src/ddigraph/lens/pandas.py) - garde tout en mémoire, pour une cible qui veut toutes les lignes d'un coup
+- [`ddigraph/lens/neo4j.py`](https://github.com/pbisson44/ddigraph/blob/main/src/ddigraph/lens/neo4j.py) - une base de données : une transaction par lot, des instructions générées à partir de la spécification
+- [`ddigraph/lens/sql.py`](https://github.com/pbisson44/ddigraph/blob/main/src/ddigraph/lens/sql.py) - de simples tables dans PostgreSQL ou DuckDB : une transaction par lot, une colonne par type de valeur
+- [`ddigraph/lens/rdf.py`](https://github.com/pbisson44/ddigraph/blob/main/src/ddigraph/lens/rdf.py) - une cible avec son propre vocabulaire
+- [`ddigraph/lens/oxigraph.py`](https://github.com/pbisson44/ddigraph/blob/main/src/ddigraph/lens/oxigraph.py) - sans correspondance à elle : elle reprend la lentille RDF et garde son graphe dans un triplestore Oxigraph
+- [`ddigraph/backends/gremlin.py`](https://github.com/pbisson44/ddigraph/blob/main/src/ddigraph/backends/gremlin.py) - un stockage distant : upserts groupés et idempotents, sans lecteur
 
-Consultez [Architecture](architecture.md) pour la conception de bout en bout et
+Consultez [Architecture](architecture.md) pour la conception de bout en bout,
+[Identité des nœuds](identity.md) pour les clés et les nœuds provisoires, et
 [DDI-L FragmentInstance](fragments.md) pour les détails spécifiques aux fragments.

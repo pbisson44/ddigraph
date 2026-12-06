@@ -20,38 +20,25 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import msgspec
 import pytest
 
+from ddigraph.conform import Canonical, canonical
 from ddigraph.graph.view import iter_graph
-from ddigraph.schema.ddi_graph import Node
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
-def _key(node: Node) -> tuple[str, str]:
-    return node.label, repr(sorted(node.identity.items()))
-
-
-def _canonical(path: Path) -> tuple[list[str], list[str]]:
-    """The whole projected graph as sorted, comparable strings."""
-    nodes: list[str] = []
-    relationships: list[str] = []
-    for chunk in iter_graph(path, dataset_id="ns-test"):
-        nodes.extend(
-            repr((*_key(node), sorted(node.properties.items(), key=str))) for node in chunk.nodes
-        )
-        relationships.extend(
-            repr(
-                (
-                    rel.type,
-                    _key(rel.start),
-                    _key(rel.end),
-                    sorted((rel.properties or {}).items(), key=str),
-                )
-            )
-            for rel in chunk.relationships
-        )
-    return sorted(nodes), sorted(relationships)
+def _canonical(path: Path) -> Canonical:
+    """The whole IR, comparable: the file's path left out of each provenance."""
+    form = canonical(iter_graph(path, dataset_id="ns-test"))
+    nodes = []
+    for node in form.nodes:
+        if node.provenance is not None:
+            provenance = msgspec.structs.replace(node.provenance, source="")
+            node = msgspec.structs.replace(node, provenance=provenance)
+        nodes.append(node)
+    return Canonical(nodes=tuple(nodes), relationships=form.relationships)
 
 
 def _with_default_namespace(source: Path, root: str, namespace: str, tmp_path: Path) -> Path:
@@ -72,12 +59,10 @@ def test_a_namespaced_codebook_projects_identically(
     source = FIXTURES / fixture
     namespaced = _with_default_namespace(source, "codeBook", namespace, tmp_path)
 
-    expected_nodes, expected_relationships = _canonical(source)
-    nodes, relationships = _canonical(namespaced)
+    expected = _canonical(source)
 
-    assert expected_nodes, "the fixture projected nothing; the comparison would be vacuous"
-    assert nodes == expected_nodes
-    assert relationships == expected_relationships
+    assert len(expected.nodes) > 1, "the fixture projected nothing; the comparison is vacuous"
+    assert _canonical(namespaced) == expected
 
 
 def test_a_cdi_document_in_the_published_namespace_projects_identically(

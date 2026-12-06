@@ -1,21 +1,13 @@
-"""Generated schema definitions derived from the bundled DDI XSDs.
+"""Tables generated from the metamodel and the mapping spec.
 
-This package holds the output of ``scripts/generate_schema_definitions.py``.
-Modules under this directory are **regenerated** from the XSD files in
-``schemas/``; do not edit them by hand. Edit
-``src/ddigraph/schema/_overrides/schema_overrides.toml`` to adjust the
-generator's output.
+This package holds the output of ``scripts/generate_schema_definitions.py``:
+``cdi``, ``lifecycle`` and ``codebook`` from the metamodel, which
+``scripts/build_metamodel.py`` builds from the XSDs in ``schemas/``, and
+``model`` from the mapping spec (``src/ddigraph/mm/overlay/*.toml``). Do not
+edit these modules by hand: change the XSDs, the spec or the scripts, and
+run them again.
 
-The generator and these artefacts are part of an in-progress migration to
-make XSDs the single source of truth for ``NodeDefinition`` and
-``RelationshipDefinition`` data. While the migration is in flight the
-runtime continues to import from
-``ddigraph.schema.definitions``; once the snapshot test in
-``tests/test_generated_schema.py`` is green for every flavor, the
-literals there will be replaced by re-exports from this package.
-
-This module is private. Importers outside ``ddigraph.schema`` should not
-depend on the names defined here.
+This package is private: nothing outside ``ddigraph`` should import it.
 """
 
 __all__: list[str] = []

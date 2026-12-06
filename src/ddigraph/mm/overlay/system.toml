@@ -1,0 +1,85 @@
+# The graph model of ddigraph 0.6.0.
+#
+# This file is the one place the model is written down. ddigraph.mm.load_spec
+# reads and checks it; scripts/generate_schema_definitions.py turns it into
+# src/ddigraph/schema/_generated/model.py (the labels, the properties each label
+# owns, the relationships, the Neo4j DDL and the Cypher the Neo4j lens runs).
+# Run `make schemas` after you change it.
+#
+# [flavors.<flavor>] gives what every label of a flavor shares:
+#   identity    the identity kinds of ddigraph.urn, in the order they are tried;
+#               ddigraph.mm.spec.IDENTITY_KINDS fixes them for each flavor
+#   properties  name = type, owned by every label of the flavor. A type is str,
+#               int, float, bool, text (a string with its language) or list
+#   required    the properties every node of the flavor has
+#   multilingual
+#               true when each text property keeps one text per language:
+#               the spec adds p_translations and p_translation_langs (lists)
+#               after each text property p, and p holds the primary text (the
+#               rules are in ddigraph.ir.model)
+# [flavors.<flavor>.labels] gives each label, with what it adds:
+#   role        its role under its parent, when its identity can be derived
+#   properties, required, indexes
+#               an index is a RANGE index, which refuses a value over about
+#               8 KB, so no text property (such as a label or a description)
+#               and no other free text is indexed; a name, which is text but
+#               short, is the one exception
+# [[relationships]] gives relationship types that share their ends:
+#   types, start, end   an end is a label as flavor.Label, or a flavor for all
+#                       its labels
+#   ordered             each edge carries an ordinal, part of its identity
+#   properties, required
+#
+# Rules the model follows:
+# - Every node is :DDINode plus its label. Its key, identity and content_hash
+#   belong to the lens, as do the readable ddi_id, agency, version, urn and
+#   dataset_id the flavors own below.
+# - A lens sets every property it owns on every load, so a value gone from the
+#   source is gone from the graph. It never touches any other property.
+# - A reference to another node is an edge, never a property. The old lookup
+#   fields (file_id, universe_id, question_id, category_ids, variable_ids,
+#   ncube_ids, code_scheme_id, parent_*_id, variable_id, concept and the
+#   control construct references) became the edges below.
+# - Gone: id, fragment_id, cdi_id, the <label>_id identity fields, dataset_ids
+#   and Question.text. Codebook question text is question_text, as in DDI-L.
+# - Dataset membership is the IN_DATASET edge, and a DDI-L file's top level is
+#   a HAS_ENTRY_POINT edge from its Dataset.
+
+# The Dataset node every load joins. Its key_scheme names the key scheme
+# (ddigraph.urn.KEY_SCHEME).
+#
+# The model is split by flavor: system.toml (the Dataset and the edges every
+# flavor shares), codebook.toml, lifecycle.toml and cdi.toml. load_spec merges
+# them; a flavor is given in one file only.
+
+[flavors.system]
+identity = ["scoped"]
+
+[flavors.system.labels.Dataset]
+required = ["dataset_id", "key_scheme"]
+indexes = ["name"]
+properties.dataset_id = "str"
+properties.key_scheme = "str"
+properties.name = "text"
+properties.label = "text"
+properties.urn = "str"
+properties.agency = "str"
+properties.version = "str"
+properties.reusable_id = "str"
+properties.reusable_version = "str"
+properties.reusable_urn = "str"
+properties.reusable_agency = "str"
+properties.reusable_type_of_object = "str"
+
+# System relationships: a lens writes these for every load.
+[[relationships]]
+types = ["IN_DATASET"]
+start = ["codebook", "lifecycle", "cdi"]
+end = ["system.Dataset"]
+required = ["source", "flavor"]
+properties = { source = "str", flavor = "str", line = "int" }
+
+[[relationships]]
+types = ["HAS_ENTRY_POINT"]
+start = ["system.Dataset"]
+end = ["lifecycle"]
