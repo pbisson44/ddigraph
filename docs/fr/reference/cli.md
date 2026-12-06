@@ -22,6 +22,7 @@ DDI-CDI.
 | `load` | Charger en flux un fichier DDI ou RDF dans Neo4j (détection automatique du format) |
 | `export` | Écrire un fichier DDI en RDF, JSON, CSV, Arrow, ou en fichiers qu'importe `neo4j-admin`. Aucune base requise |
 | `shapes` | Écrire les formes SHACL du vocabulaire DDI |
+| `dcat-ap` | Écrire une notice de catalogue DCAT-AP 3.0.1 des études de fichiers DDI (requiert l'extra `rdf`). Aucune base requise |
 | `preview` | Résumer le contenu d'un fichier DDI. Aucune base requise |
 | `validate` | Vérifier un fichier DDI contre son XSD officiel, ou un fichier RDF contre les formes SHACL |
 | `detect` | Détecter le format DDI d'un fichier sans le charger |
@@ -190,6 +191,29 @@ tel type passe s'il correspond à la forme de l'une ou l'autre variante.
 | `--flavor` | N'écrire que les formes d'une variante : `codebook`, `lifecycle`, `cdi`, ou une [variante expérimentale](#variantes-experimentales), `lifecycle4` ou `cdi11` (par défaut : les trois variantes stables) |
 | `--format` | `turtle`, `ntriples`, `jsonld` ou `rdfxml` (par défaut : `turtle`) |
 | `--json` | Afficher le résumé du résultat en JSON |
+
+## Notices DCAT-AP
+
+`dcat-ap` écrit un catalogue DCAT-AP 3.0.1 pour les portails de données.
+Chaque étude des fichiers devient un `dcat:Dataset`, et chaque fichier de
+données une `dcat:Distribution`. Ce que le DDI ne contient pas, comme
+l'éditeur, la licence et les thèmes, vient d'un fichier de paramètres
+TOML. Voir [Notices DCAT-AP](../user-guide/dcat-ap.md).
+
+```bash
+ddigraph dcat-ap survey.xml -c catalogue.toml -o record.ttl --validate
+```
+
+| Option | Description |
+| -------- | ------------- |
+| `xml_path` | Un ou plusieurs fichiers DDI, de toute variante |
+| `-c`, `--catalogue` | Le fichier de paramètres TOML (obligatoire) |
+| `-o`, `--output` | Fichier de sortie de la notice (obligatoire) |
+| `--format` | `turtle`, `ntriples`, `jsonld` ou `rdfxml` (par défaut : `turtle`) |
+| `--validate` | Vérifier la notice contre les formes SHACL DCAT-AP 3.0.1 fournies (requiert `[shacl]`), et sortir avec 1 si elle n'est pas conforme |
+| `--json` | Afficher le résumé du résultat en JSON |
+| `--memory-limit MB` | Mémoire que l'analyse peut utiliser pour trier (par défaut : 256) |
+| `--engine {auto,lxml,rust}` | Le code qui lit le fichier (par défaut : `auto`) |
 
 ## Aperçu d'un fichier
 
@@ -488,7 +512,9 @@ survey.xml: only FragmentInstance documents can be loaded; this file's root elem
 ```
 
 `export` et `preview` le refusent de la même façon. Enregistrez le contenu
-comme un FragmentInstance, puis chargez ce fichier.
+comme un FragmentInstance, puis chargez ce fichier. Pour le DDI 3.3, la
+commande `ddi to-fragment` de ddi-l le fait : voir
+[Utiliser ddigraph avec ddi-l et ddi2sdmx](../user-guide/sister-packages.md#charger-une-ddiinstance).
 
 ### Fichiers non fiables et volumineux
 

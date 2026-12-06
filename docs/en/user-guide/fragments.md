@@ -61,8 +61,10 @@ message that names the root, before anything is written or purged:
 survey.xml: only FragmentInstance documents can be loaded; this file's root element is <DDIInstance>. Save the DDI-L content as a FragmentInstance and load that file.
 ```
 
-Save the content as a FragmentInstance, then load that file. A file with
-any other root is refused when its format is detected. See
+Save the content as a FragmentInstance, then load that file. For DDI 3.3,
+ddi-l's `ddi to-fragment` does it: see
+[Use ddigraph with ddi-l and ddi2sdmx](sister-packages.md#load-a-ddiinstance). A file with any other root is refused
+when its format is detected. See
 [Format Detection](../reference/cli.md#format-detection).
 
 ## Quick Start

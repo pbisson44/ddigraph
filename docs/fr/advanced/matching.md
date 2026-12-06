@@ -17,6 +17,10 @@ jeux de données du [dépôt](../user-guide/store.md), et donne un score à
 chaque paire avec [Splink](https://moj-analytical-services.github.io/splink/).
 Une paire avec son score est un **candidat**.
 
+Le [module 24](../curriculum/module-24-match-scores.md) du programme de
+formation l'enseigne pas à pas : comment lire un score, et comment
+choisir un seuil.
+
 ## Un candidat n'est pas un fait
 
 Un candidat est une hypothèse. Le score dit à quel point l'hypothèse est

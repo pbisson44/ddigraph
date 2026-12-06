@@ -470,6 +470,20 @@ ddigraph store list --store history
 ddigraph store show lfs --store history
 ```
 
+## Apparier deux jeux de données
+
+Demande l'extra `match`. Chaque candidat est une supposition : vérifiez-le
+avant de lui faire confiance.
+
+<!-- runnable -->
+
+```bash
+ddigraph store add tests/fixtures/lfs_codebook.xml --store pairs
+ddigraph store add tests/fixtures/lfs_lifecycle.xml --store pairs
+ddigraph match lfs_codebook lfs_lifecycle --store pairs --out candidates.jsonl
+ddigraph match lfs_codebook lfs_lifecycle --store pairs --threshold 0 --out all.jsonl
+```
+
 ## Où chaque sujet est enseigné
 
 | Sujet | Module |
@@ -487,3 +501,4 @@ ddigraph store show lfs --store history
 | Les modèles de langage | [14](module-14-grounding-a-model.md), [15](module-15-tools-over-the-graph.md) |
 | NetworkX, pandas, SQL, Gremlin | [18](module-18-networkx.md), [19](module-19-pandas.md), [20](module-20-sql.md), [22](module-22-gremlin.md) |
 | L'API HTTP et Arrow Flight | [23](module-23-serve-the-graph.md) |
+| L'appariement de deux jeux de données, les scores et les seuils | [24](module-24-match-scores.md) |

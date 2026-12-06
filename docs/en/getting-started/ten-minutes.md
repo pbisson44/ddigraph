@@ -270,7 +270,7 @@ You now know the core workflow: install, connect, bootstrap, load, query. Here a
 - **[Node Identity](../user-guide/identity.md)** -- how each node is named, and how references find their end.
 - **[DDI-L FragmentInstance Guide](../user-guide/fragments.md)** -- deep dive into DDI Lifecycle support.
 - **[Custom Adapters](../user-guide/adapter.md)** -- writing your own lens over the graph IR.
-- **[Training curriculum](../curriculum/index.md)** -- 23 modules, from a first look at a file to a track for each backend.
+- **[Training curriculum](../curriculum/index.md)** -- 24 modules, from a first look at a file to a track for each backend.
 - **[Performance Tuning](../advanced/tuning.md)** -- chunk sizes and the other knobs.
 - **[FAQ](../project/faq.md)** -- common questions and troubleshooting.
 

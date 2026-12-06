@@ -1,7 +1,8 @@
 ---
 description: >-
-  Un cours de 23 modules pour lire des métadonnées DDI en graphes avec
-  ddigraph : les fondements, le travail avancé, et un parcours par moteur.
+  Un cours de 24 modules pour lire des métadonnées DDI en graphes avec
+  ddigraph : les fondements, le travail avancé, un parcours par moteur, et
+  des sujets comme l'appariement de deux jeux de données.
 ---
 
 # Programme de formation
@@ -27,7 +28,8 @@ liste toutes les options.
     vous garderez leur historique, vous construirez votre propre pipeline, et
     vous y ancrerez un modèle de langage. Enfin, vous porterez le même graphe
     dans NetworkX, pandas, SQL, un entrepôt RDF, Gremlin, et un service HTTP
-    ou Arrow Flight.
+    ou Arrow Flight. Un dernier module trouve les variables que deux jeux de
+    données partagent, et vous apprend à lire ses scores.
 
 !!! tip "Chaque exemple est testé"
     Chaque bloc de code des modules s'exécute dans les tests du projet, et la
@@ -38,7 +40,7 @@ liste toutes les options.
 
 ## L'organisation du cours
 
-Le programme compte **23 modules** en trois niveaux. Chaque module donne ses
+Le programme compte **24 modules** en quatre niveaux. Chaque module donne ses
 prérequis en haut de page, et le tableau ci-dessous les reprend.
 
 - **Niveau 1 : Fondements** (modules 1 à 7). Vous installez ddigraph, lisez
@@ -54,6 +56,10 @@ prérequis en haut de page, et le tableau ci-dessous les reprend.
   s'il demande un serveur, et quatre d'entre eux s'exécutent dans votre
   processus Python sans aucun serveur : NetworkX, pandas, la partie DuckDB
   de SQL, et RDF avec Oxigraph.
+- **Niveau 4 : Sujets** (module 24). Une tâche chacun, facultatifs eux
+  aussi. Le module 24 trouve les variables que deux jeux de données
+  partagent, et montre comment lire un score d'appariement et choisir un
+  seuil.
 
 Les durées sont celles que donne chaque module : seul (en autonomie), ou en
 classe avec un instructeur (avec instructeur).
@@ -86,6 +92,8 @@ classe avec un instructeur (avec instructeur).
 | 21 | [RDF et SPARQL avec Oxigraph](module-21-rdf-sparql.md) | 45 min | 60 min | 8 | Aucun |
 | 22 | [Gremlin](module-22-gremlin.md) | 40 min | 55 min | 7 | Gremlin |
 | 23 | [Servir le graphe : HTTP et Arrow Flight](module-23-serve-the-graph.md) | 50 min | 65 min | 11 | Aucun |
+| | **Niveau 4 : Sujets** (facultatifs) | | | | |
+| 24 | [Trouver la même variable dans deux jeux de données](module-24-match-scores.md) | 45 min | 60 min | 11 | Aucun |
 
 Chaque module commence par des **objectifs d'apprentissage** numérotés (O1,
 O2, ...) : ce que vous saurez faire à la fin. Chaque exercice et chaque
@@ -134,7 +142,7 @@ l'installation.
 | Atelier d'une journée | 1–7 | 6 h 30 | 4 h 40 | Tout le niveau 1, jusqu'à un premier chargement dans Neo4j |
 | Formation intensive de trois jours | 1–16 | 15 h 50, environ 5 h 20 par jour | 11 h 40 | Les niveaux 1 et 2, avec le projet de synthèse |
 | Journée des moteurs | au choix parmi 17–23 | jusqu'à 7 h 10 | jusqu'à 5 h 20 | Les parcours des moteurs que vous utilisez |
-| En autonomie | 1–23, un module par séance | | 17 h | 23 séances de 30 à 60 min, environ 4 à 6 semaines |
+| En autonomie | 1–24, un module par séance | | 17 h 45 min | 24 séances de 30 à 60 min, environ 4 à 6 semaines |
 
 ## Installation
 

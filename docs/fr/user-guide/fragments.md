@@ -64,7 +64,8 @@ survey.xml: only FragmentInstance documents can be loaded; this file's root elem
 ```
 
 Enregistrez le contenu comme un FragmentInstance, puis chargez ce
-fichier. Un fichier avec toute autre racine est refusé dès la détection
+fichier. Pour le DDI 3.3, la commande `ddi to-fragment` de ddi-l le fait :
+voir [Utiliser ddigraph avec ddi-l et ddi2sdmx](sister-packages.md#charger-une-ddiinstance). Un fichier avec toute autre racine est refusé dès la détection
 de son format. Voir [Détection de format](../reference/cli.md#detection-de-format).
 
 ## Démarrage rapide

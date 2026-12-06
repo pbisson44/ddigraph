@@ -33,7 +33,7 @@ ni l'installation, comme le fait la
 | Atelier d'une journée | 1–7 | 6 h 30 | 4 h 40 | Tout le niveau 1, jusqu'à un premier chargement dans Neo4j |
 | Formation intensive de trois jours | 1–16 | 15 h 50, environ 5 h 20 par jour | 11 h 40 | Les niveaux 1 et 2, avec le projet de synthèse |
 | Journée des moteurs | au choix parmi 17–23 | jusqu'à 7 h 10 | jusqu'à 5 h 20 | Les parcours des moteurs que vous utilisez |
-| En autonomie | 1–23, un module par séance | | 17 h | 23 séances de 30 à 60 min, environ 4 à 6 semaines |
+| En autonomie | 1–24, un module par séance | | 17 h 45 min | 24 séances de 30 à 60 min, environ 4 à 6 semaines |
 
 ## Utiliser les objectifs d'apprentissage
 
@@ -295,6 +295,17 @@ vous en réparez un.
 - Arrow Flight sert à ceux qui déplacent de grands tableaux entre
   programmes. Sautez-le pour un public général.
 
+### Module 24 : Trouver la même variable dans deux jeux de données
+
+- Avant tout code, demandez au groupe d'apparier à l'œil les variables
+  des deux trimestres. Comparez ensuite sa réponse avec ce que trouve
+  `match`.
+- Passez le plus de temps sur la section 7. Demandez qui, dans la salle,
+  paierait pour une paire fausse, et qui pour une paire manquée, avant
+  de choisir un seuil.
+- Répétez-le : un candidat est une supposition. La décision retourne
+  dans DDI, jamais dans une fusion.
+
 ## Erreurs courantes
 
 | Erreur | Module | Correction |
@@ -352,6 +363,10 @@ vous en réparez un.
 | Shape (SHACL) | Forme (SHACL) |
 | Dataset | Jeu de données |
 | Grounding pack | Dossier d'ancrage |
+| Candidate | Candidat |
+| Score | Score |
+| Threshold | Seuil |
+| Blocking | Blocage |
 
 ## Recueillir les commentaires
 

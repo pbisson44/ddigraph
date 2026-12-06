@@ -90,7 +90,7 @@ Expected output:
 <!-- output -->
 
 ```text
-{"status":"ok","version":"0.6.0","neo4j":"..."}
+{"status":"ok","version":"0.6.1","neo4j":"..."}
 ```
 
 `/health` always answers, and needs no token. `neo4j` is `"ok"` when the

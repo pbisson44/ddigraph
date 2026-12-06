@@ -1,7 +1,8 @@
 # DDI Schemas
 
-This directory contains official DDI Alliance schemas for three DDI families, and the
-next versions of two of them, which ddigraph reads as experimental flavors.
+This directory contains official DDI Alliance schemas for three DDI families, the
+next versions of two of them, which ddigraph reads as experimental flavors, and
+the DCAT-AP shapes that ddigraph checks its catalogue records against.
 
 ## Schema Families
 
@@ -12,6 +13,7 @@ next versions of two of them, which ddigraph reads as experimental flavors.
 | **DDI-CDI** | `ddi-cdi/` | [ddi-cdi/ddi-cdi](https://github.com/ddi-cdi/ddi-cdi) | 1.0 |
 | **DDI-Lifecycle 4.0** (experimental) | `ddi-l4/` | [DDI-Lifecycle dev output](https://docs.ddialliance.org/DDI-Lifecycle/dev/output) | 4.0-pr |
 | **DDI-CDI 1.1** (experimental) | `ddi-cdi-1.1/` | [ddi-cdi/ddi-cdi](https://github.com/ddi-cdi/ddi-cdi) | 1.1beta |
+| **DCAT-AP SHACL shapes** | `dcat-ap/` | [SEMICeu/DCAT-AP](https://github.com/SEMICeu/DCAT-AP) | 3.0.1 |
 
 ### DDI-Lifecycle (DDI-L)
 
@@ -37,6 +39,14 @@ variables, questions, and code schemes.
 DDI Cross-Domain Integration 1.0 XML Schema and OWL/Turtle ontology. Provides
 a domain-independent model for research data documentation spanning multiple
 DDI lineages.
+
+### DCAT-AP shapes
+
+The SHACL shapes that SEMIC publishes with DCAT-AP 3.0.1: `shapes.ttl` checks
+the cardinality of each property and `range.ttl` the class of each value.
+`ddigraph dcat-ap --validate` checks its records against both. They are not a
+DDI schema, but they are pinned and checked the same way. Copyright European
+Union, licensed under CC-BY 4.0.
 
 ## Updating Schemas
 

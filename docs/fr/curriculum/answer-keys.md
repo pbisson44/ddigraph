@@ -163,7 +163,7 @@ print(ddigraph.__version__)
 
 ```text
 True
-0.6.0
+0.6.1
 ```
 
 `sys.version_info` se compare comme un tuple : `(3, 14, 0) >= (3, 12)`
@@ -5908,5 +5908,199 @@ envoyer `null` vous-même, et il lit HEAD tel qu'il est à ce
 moment. Un ticket n'est pas non plus un secret : Flight ne vérifie
 aucun client, et c'est pour cela qu'il n'écoute que sur
 `127.0.0.1`.
+
+## [Module 24 : Trouver la même variable dans deux jeux de données](module-24-match-scores.md)
+
+### Exercices
+
+**Exercice 1 (O1, O2).**
+
+```bash
+ddigraph store add tests/fixtures/lfs_codebook.xml
+ddigraph store add tests/fixtures/lfs_lifecycle.xml
+ddigraph match lfs_codebook lfs_lifecycle --out first.jsonl
+ddigraph match lfs_codebook lfs_lifecycle --out second.jsonl
+cmp first.jsonl second.jsonl && echo "same file"
+```
+
+```text
+Generation 1 of dataset 'lfs_codebook': 80 nodes, 48 relationships
+Generation 1 of dataset 'lfs_lifecycle': 87 nodes, 108 relationships
+7 candidates between 'lfs_codebook' and 'lfs_lifecycle' in first.jsonl
+7 candidates between 'lfs_codebook' and 'lfs_lifecycle' in second.jsonl
+same file
+```
+
+Les deux fichiers décrivent la même enquête, mais leurs nœuds ont des
+identités différentes : un ID Codebook est rattaché à son jeu de
+données, et un élément DDI-L a un URN. Le graphe contient donc deux
+nœuds pour chaque variable, et `match` trouve les sept paires. La même
+graine, sur les mêmes générations, donne le même fichier : `cmp`
+n'affiche rien quand deux fichiers sont égaux.
+
+**Exercice 2 (O3).**
+
+```python
+from ddigraph import ir
+from ddigraph.match import candidates
+from ddigraph.store import Store
+
+store = Store("ddigraph-store")
+for dataset in ("lfs_codebook", "lfs_lifecycle"):
+    path = f"tests/fixtures/{dataset}.xml"
+    store.write(dataset, ir.parse(path, dataset_id=dataset), memory_limit=64 * 2**20)
+
+names = {}
+for dataset in ("lfs_codebook", "lfs_lifecycle"):
+    for chunk in store.read(dataset):
+        for node in chunk.nodes:
+            if node.label == "Variable":
+                names[node.key] = node.properties["name"].value
+
+found = candidates(store, "lfs_codebook", "lfs_lifecycle")
+for candidate in sorted(found, key=lambda c: (-c.score, names[c.start])):
+    print(f"{candidate.score:.2f}  {names[candidate.start]:8} {names[candidate.end]}")
+```
+
+```text
+0.77  AGE      AGE
+0.77  AGEGRP   AGEGRP
+0.77  EDUC     EDUC
+0.77  HOURS    HOURS
+0.77  ILOSTAT  ILOSTAT
+0.77  REGION   REGION
+0.77  SEX      SEX
+```
+
+Splink apprend des données elles-mêmes combien de fois les autres
+paires concordent. Ici, chaque variable a une jumelle exacte, donc
+plus de paires tirées au hasard concordent. L'accord semble moins
+rare, il compte donc moins, et le même genre de paire obtient un score
+plus bas. C'est pourquoi on compare les scores d'un appariement entre
+eux, et pas avec ceux d'un autre.
+
+**Exercice 3 (O4).**
+
+Tout seuil au-dessus de 0,02 et jusqu'à 0,07 convient, par exemple
+0,05 :
+
+```bash
+cp tests/fixtures/lfs_codebook.xml lfs_q3.xml
+python - <<'EOF'
+from pathlib import Path
+
+text = Path("lfs_q3.xml").read_text(encoding="utf-8")
+text = text.replace("third quarter", "fourth quarter")
+text = text.replace('name="SEX"', 'name="GENDER"')
+text = text.replace("Sex of the person", "Gender of the person")
+text = text.replace('name="HOURS"', 'name="HRSMAIN"')
+text = text.replace("Highest level of education", "Highest certificate, diploma or degree")
+text = text.replace("<labl>Age group</labl>", "<labl>Age group of the person</labl>")
+Path("lfs_q4.xml").write_text(text, encoding="utf-8")
+EOF
+ddigraph store add lfs_q3.xml > /dev/null
+ddigraph store add lfs_q4.xml > /dev/null
+ddigraph match lfs_q3 lfs_q4 --threshold 0.05 --out candidates.jsonl
+```
+
+```text
+6 candidates between 'lfs_q3' and 'lfs_q4' in candidates.jsonl
+```
+
+Il garde les cinq paires de la section 4 et HOURS avec HRSMAIN : six
+paires justes, aucune fausse. Seule SEX avec GENDER est manquée.
+Rappelez-vous que vous n'avez pu choisir 0,05 que parce que vous
+connaissiez la bonne réponse.
+
+**Exercice 4 (O5).**
+
+```python
+from pathlib import Path
+
+from ddigraph import ir
+from ddigraph.match import candidates
+from ddigraph.store import Store
+
+text = Path("tests/fixtures/lfs_codebook.xml").read_text(encoding="utf-8")
+text = text.replace("third quarter", "fourth quarter")
+text = text.replace('name="SEX"', 'name="GENDER"')
+text = text.replace("Sex of the person", "Gender of the person")
+text = text.replace('name="HOURS"', 'name="HRSMAIN"')
+text = text.replace("Highest level of education", "Highest certificate, diploma or degree")
+text = text.replace("<labl>Age group</labl>", "<labl>Age group of the person</labl>")
+text = text.replace('name="REGION"', 'name="PROV"')
+text = text.replace("Region of residence", "Province of residence")
+Path("lfs_q4.xml").write_text(text, encoding="utf-8")
+
+store = Store("ddigraph-store")
+for dataset, path in (("lfs_q3", "tests/fixtures/lfs_codebook.xml"), ("lfs_q4", "lfs_q4.xml")):
+    store.write(dataset, ir.parse(path, dataset_id=dataset), memory_limit=64 * 2**20)
+
+names = {}
+for chunk in store.read("lfs_q3"):
+    for node in chunk.nodes:
+        if node.label == "Variable":
+            names[node.key] = node.properties["name"].value
+
+found = candidates(store, "lfs_q3", "lfs_q4", threshold=0)
+print(sorted({names[c.start] for c in found}))
+```
+
+```text
+['AGE', 'AGEGRP', 'EDUC', 'HOURS', 'ILOSTAT']
+```
+
+REGION et SEX n'ont aucun candidat, même à 0. Le blocage ne les a
+jamais comparées : `REGION` et `PROV` n'ont pas les mêmes trois
+premières lettres, ni « Region of residence » et « Province of
+residence » les mêmes cinq premières. Aucun seuil ne fait revenir une
+telle paire. Seule une personne qui connaît l'enquête, ou un regard sur
+les questions et les catégories, la trouve.
+
+### Quiz
+
+**Question 1 (O1) : Deux fichiers Codebook ont chacun une variable d'ID `V2`. Vous chargez les deux. Combien de nœuds font les deux variables ?**
+
+**B.** Un ID Codebook n'a de sens que dans son fichier, alors
+ddigraph le rattache au jeu de données :
+`urn:ddigraph:scoped:lfs_q3:V2` et `urn:ddigraph:scoped:lfs_q4:V2`.
+A et C sont tentantes, mais un ID ou un nom seul ne dit pas que deux
+choses sont les mêmes. C'est pour cela que `ddigraph match` existe.
+
+**Question 2 (O1) : `ddigraph match` trouve un candidat avec un score de 0,95. Que fait ddigraph des deux nœuds ?**
+
+**C.** Un candidat est une supposition, jamais un fait, même à 0,95.
+Une personne, ou une règle de confiance, décide. Vous enregistrez
+ensuite la décision dans DDI, comme le dit B, mais à la main, dans
+le prochain fichier que vous chargez.
+
+**Question 3 (O2) : Quel champ d'une ligne du fichier des candidats dit de quelles versions des jeux de données il vient ?**
+
+**B.** `generation` contient les HEAD des deux jeux de données. A
+est tentante, mais `model` nomme la version de Splink et ses
+réglages, pas les données. Après une nouvelle génération, relancez
+`match`.
+
+**Question 4 (O3) : Une paire a 0,89 dans un appariement, et une autre paire 0,77 dans un appariement sur d'autres données. Que pouvez-vous dire ?**
+
+**B.** Splink apprend des données de chaque appariement combien de
+fois les autres paires concordent. Le même genre de paire peut donc
+avoir 0,89 dans l'un et 0,77 dans l'autre, comme l'a montré
+l'exercice 2. Comparez les scores au sein d'un même appariement. C
+est tentante, mais une paire parfaite obtient rarement 1.
+
+**Question 5 (O4) : Vous baissez le seuil de 0,5 à 0. Que se passe-t-il ?**
+
+**B.** À la section 7, passer de 0,5 à 0 a gardé trois paires de
+plus : une juste, deux fausses. D est tentante, mais le seuil ne
+fait que filtrer les paires que Splink a déjà comparées. C'est le
+blocage qui décide quelles paires il compare.
+
+**Question 6 (O5) : Les variables `SEX` et `GENDER`, libellées Sex of the person et Gender of the person, n'ont aucun candidat, même avec un seuil de 0. Pourquoi ?**
+
+**B.** C'est le blocage. Une paire qu'il ne compare jamais n'est
+jamais un candidat, quel que soit le seuil. A est tentante, mais un
+seuil de 0 garde toutes les paires comparées, même celles dont le
+score vaut 0.
 
 <!-- answer-keys:end -->

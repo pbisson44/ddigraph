@@ -528,6 +528,15 @@ The `same graph` line is the most important test of any lens: what you
 read back must be what you wrote. ddigraph calls it **PutGet**, and checks
 it for every lens it ships.
 
+!!! note "PutGet is proved for the memory lens"
+    Tests check PutGet on many graphs. For the memory lens, there is also
+    a proof, written in Lean, a language for checking proofs by computer.
+    It covers every chunk of nodes with distinct keys, written to an empty
+    lens. It proves a second law too, **GetPut**: write back what a read
+    gives, and nothing changes. The proof is about a model of the lens,
+    not its Python code.
+    [Proofs](../advanced/proofs.md) says what the model leaves out.
+
 This lens keeps each dataset apart. A full lens does more: it shares a node
 that two datasets hold, keeps a property it does not own, and checks each
 value's type. Those are the seven rules of `ddigraph.lens.memory`. A lens

@@ -277,7 +277,7 @@ Vous maîtrisez désormais le flux de travail principal : installer, connecter, 
 - **[Identité des nœuds](../user-guide/identity.md)** -- comment chaque nœud est nommé, et comment une référence trouve sa cible.
 - **[Guide DDI-L FragmentInstance](../user-guide/fragments.md)** -- exploration approfondie de la prise en charge de DDI Lifecycle.
 - **[Adaptateurs personnalisés](../user-guide/adapter.md)** -- écrire votre propre lentille sur l'IR du graphe.
-- **[Programme de formation](../curriculum/index.md)** -- 23 modules, du premier coup d'œil à un fichier jusqu'à un parcours pour chaque moteur.
+- **[Programme de formation](../curriculum/index.md)** -- 24 modules, du premier coup d'œil à un fichier jusqu'à un parcours pour chaque moteur.
 - **[Optimisation des performances](../advanced/tuning.md)** -- taille des lots et autres réglages.
 - **[FAQ](../project/faq.md)** -- questions fréquentes et dépannage.
 

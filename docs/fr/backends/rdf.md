@@ -9,6 +9,9 @@ ddigraph lit et écrit du RDF. Vous pouvez transformer un fichier DDI en
 Turtle, JSON-LD, N-Triples ou RDF/XML, le vérifier avec des formes SHACL, et
 le relire ensuite.
 
+Pour décrire plutôt vos études pour un portail de données, écrivez une
+notice DCAT-AP. Voir [Notices DCAT-AP](../user-guide/dcat-ap.md).
+
 ## Installation
 
 Le support RDF est un extra optionnel :

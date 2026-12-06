@@ -7,6 +7,58 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ---
 
+## 0.6.1 — 2026-12-06
+
+0.6.1 adds DCAT-AP catalogue records, a new course module, a page on the
+sister packages ddi-l and ddi2sdmx, two notes on the proofs, and newer
+dependencies. The graph does not change, and the existing CLI and Python
+API work as before.
+
+### Added
+
+- **`ddigraph dcat-ap` writes DCAT-AP 3.0.1 catalogue records.** It reads
+  DDI Codebook, DDI-L and DDI-CDI files and writes one `dcat:Catalog`, with
+  a `dcat:Dataset` for each study and a `dcat:Distribution` for each data
+  file. What DDI does not hold (the publisher, contact point, licence,
+  themes and the like) comes from a TOML settings file, with defaults for
+  every dataset and overrides for one. Codes of the EU vocabularies, such
+  as `SOCI` or `CC_BY_4_0`, turn into their IRIs. `--validate` checks the
+  record against the official shapes and exits 1 if it does not conform.
+  The new user-guide page, DCAT-AP Records, explains the settings.
+- **`ddigraph.rdf.dcat_ap`**, the Python API behind the command:
+  `load_settings`, `build_catalogue` and `validate_record`. It needs the
+  `rdf` extra, and validation the `shacl` extra.
+- **The DCAT-AP 3.0.1 SHACL shapes are bundled** in `schemas/dcat-ap`
+  (`shapes.ttl` and `range.ttl` from SEMIC, CC-BY 4.0, pinned by SHA-256
+  in `scripts/update_schemas.py`).
+
+### Documentation
+
+- The training curriculum has a 24th module, "Find the same variable in two
+  datasets", in English and French. It teaches `ddigraph match`: how to read
+  a score as a probability, and how to choose a threshold by counting the
+  right, wrong and missed pairs. It opens a new tier, Tier 4: Topics.
+- Modules 4 and 12 now say what Lean proves: two identities never share a
+  text form, and the memory lens keeps PutGet and GetPut.
+- A new User Guide page, "Use ddigraph with ddi-l and ddi2sdmx", in English
+  and French, covers ddigraph's two sister packages and which one does what.
+  It shows how ddi-l's `ddi to-fragment` turns a DDI 3.3 `DDIInstance`,
+  which ddigraph refuses, into a `FragmentInstance` it loads. It also shows
+  how ddi2sdmx turns the same study into SDMX, and how its provenance meets
+  ddigraph's RDF on each item's DDI URN, so a query finds the question
+  behind each SDMX component. The pages that explain the refusal, and the
+  README, now point to it.
+- "Standards Interoperability" has a new section, "Match by URN with
+  ddi2sdmx": when ddi2sdmx wrote the SDMX structure, its provenance links
+  each DDI variable to its SDMX dimension by URN, not by name.
+
+### Dependencies
+
+- `uv.lock` is refreshed: 13 packages, among them cryptography 51.0.1,
+  fastapi 0.165.2 and sqlglot 30.38.0.
+- ddigraph-core 0.6.1 is the same engine, built with blake3 1.8.9.
+- Development and CI: mutmut 3.10.0, and astral-sh/setup-uv 10.4.2.
+
 ## 0.6.0 — 2026-12-03
 
 0.6.0 builds one graph from every DDI flavor, which changes the graph and

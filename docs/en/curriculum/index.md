@@ -1,7 +1,8 @@
 ---
 description: >-
-  A 23-module course that teaches you to read DDI metadata into graphs with
-  ddigraph: the foundations, advanced work, and a track for each backend.
+  A 24-module course that teaches you to read DDI metadata into graphs with
+  ddigraph: the foundations, advanced work, a track for each backend, and
+  topics such as matching two datasets.
 ---
 
 # Training curriculum
@@ -24,7 +25,8 @@ This is the place to learn ddigraph step by step. The
     Neo4j. Then you will export them as RDF, keep their history, build your
     own pipeline, and ground a language model in them. Last, you take the
     same graph to NetworkX, pandas, SQL, an RDF store, Gremlin, and an HTTP
-    or Arrow Flight service.
+    or Arrow Flight service. A last module finds the variables two datasets
+    share, and teaches you to read its scores.
 
 !!! tip "Every example is tested"
     Each code block in the modules runs in the project's tests, and the
@@ -35,7 +37,7 @@ This is the place to learn ddigraph step by step. The
 
 ## How the course is organized
 
-The curriculum has **23 modules** in three tiers. Each module lists its
+The curriculum has **24 modules** in four tiers. Each module lists its
 prerequisites at the top, and the table below repeats them.
 
 - **Tier 1: Foundations** (Modules 1 to 7). You install ddigraph, read your
@@ -48,6 +50,9 @@ prerequisites at the top, and the table below repeats them.
   They are optional: take the ones you use. Each says whether it needs a
   server, and four of them run in your Python process with no server at
   all: NetworkX, pandas, the DuckDB part of SQL, and RDF with Oxigraph.
+- **Tier 4: Topics** (Module 24). One task each, also optional. Module 24
+  finds the variables two datasets share, and shows how to read a match
+  score and choose a threshold.
 
 The times are the ones each module gives: working alone (self-paced), or in
 a class with an instructor (instructor-led).
@@ -80,6 +85,8 @@ a class with an instructor (instructor-led).
 | 21 | [RDF and SPARQL with Oxigraph](module-21-rdf-sparql.md) | 45 min | 60 min | 8 | None |
 | 22 | [Gremlin](module-22-gremlin.md) | 40 min | 55 min | 7 | Gremlin |
 | 23 | [Serve the graph: HTTP and Arrow Flight](module-23-serve-the-graph.md) | 50 min | 65 min | 11 | None |
+| | **Tier 4: Topics** (optional) | | | | |
+| 24 | [Find the same variable in two datasets](module-24-match-scores.md) | 45 min | 60 min | 11 | None |
 
 Each module starts with numbered **learning objectives** (O1, O2, ...): what
 you can do by the end of it. Each exercise and quiz question is tagged with
@@ -126,7 +133,7 @@ Each total adds up the modules' own times, without breaks or setup.
 | Full-day workshop | 1–7 | 6 h 30 min | 4 h 40 min | All of Tier 1, up to a first load into Neo4j |
 | Three-day intensive | 1–16 | 15 h 50 min, about 5 h 20 min a day | 11 h 40 min | Tiers 1 and 2, with the capstone |
 | Backend day | your pick of 17–23 | up to 7 h 10 min | up to 5 h 20 min | The tracks for the backends you use |
-| Self-paced | 1–23, one module per session | | 17 h | 23 sessions of 30 to 60 min, about 4 to 6 weeks |
+| Self-paced | 1–24, one module per session | | 17 h 45 min | 24 sessions of 30 to 60 min, about 4 to 6 weeks |
 
 ## Setup
 

@@ -19,6 +19,12 @@ Initiative) XML metadata into knowledge graphs. Supports **DDI Codebook**, **DDI
 FragmentInstance** and **DDI-CDI** with streaming parsing and batched writes. Every flavor
 becomes one graph model, written to Neo4j, RDF, Gremlin, NetworkX and pandas.
 
+**Sister packages:** [ddi-l](https://github.com/pbisson44/ddi-l) writes, edits, validates and
+lints DDI Lifecycle XML, and converts a `DDIInstance` into the `FragmentInstance` ddigraph
+loads. [ddi2sdmx](https://github.com/pbisson44/ddi2sdmx) turns DDI into SDMX structures, with
+provenance that names each DDI item by the URN ddigraph uses. See
+[Use ddigraph with ddi-l and ddi2sdmx](https://pbisson44.github.io/ddigraph/user-guide/sister-packages/).
+
 [Documentation](https://pbisson44.github.io/ddigraph/) |
 [Getting Started](https://pbisson44.github.io/ddigraph/getting-started/installation/) |
 [Training curriculum](https://pbisson44.github.io/ddigraph/curriculum/) |
@@ -177,7 +183,7 @@ ddigraph load your-file.xml --dataset-id demo
 Full documentation is available at **[pbisson44.github.io/ddigraph](https://pbisson44.github.io/ddigraph/)** in English and French.
 
 - [Getting Started](https://pbisson44.github.io/ddigraph/getting-started/installation/) -- Installation, quick start, 10-minute tutorial
-- [Training curriculum](https://pbisson44.github.io/ddigraph/curriculum/) -- 23 modules: the foundations, advanced work, and a track for each backend
+- [Training curriculum](https://pbisson44.github.io/ddigraph/curriculum/) -- 24 modules: the foundations, advanced work, a track for each backend, and topics such as matching two datasets
 - [User Guide](https://pbisson44.github.io/ddigraph/user-guide/architecture/) -- Architecture, node identity, DDI formats, relationships, adapters, HTTP API
 - [Backends](https://pbisson44.github.io/ddigraph/backends/neo4j/) -- Neo4j, RDF/SPARQL,
   PostgreSQL and DuckDB, Gremlin, NetworkX, pandas

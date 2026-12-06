@@ -131,6 +131,16 @@ def test_the_bundled_families_include_the_experimental_ones() -> None:
     assert module.FAMILIES["ddi-cdi-1.1"].tag == "v1.1beta"
 
 
+def test_the_dcat_ap_shapes_are_pinned_files_of_release_3_0_1() -> None:
+    module = _script()
+    family = module.FAMILIES["dcat-ap"]
+
+    assert family.dest_dir == "dcat-ap"
+    assert family.version == "3.0.1"
+    assert set(family.files) == {"shapes.ttl", "range.ttl"}
+    assert all("/3.0.1/releases/3.0.1/" in pin.url for pin in family.files.values())
+
+
 def test_an_archive_copy_has_lf_line_ends_and_leaves_binary_files_alone(tmp_path: Path) -> None:
     module = _script()
     source = tmp_path / "source"

@@ -9,6 +9,9 @@ ddigraph reads and writes RDF. You can turn a DDI file into Turtle,
 JSON-LD, N-Triples or RDF/XML, check it against SHACL shapes, and read it
 back again.
 
+To describe your studies for a data portal instead, write a DCAT-AP
+record. See [DCAT-AP Records](../user-guide/dcat-ap.md).
+
 ## Install
 
 RDF support is an optional extra:

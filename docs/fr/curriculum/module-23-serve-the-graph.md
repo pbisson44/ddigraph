@@ -94,7 +94,7 @@ Résultat attendu :
 <!-- output -->
 
 ```text
-{"status":"ok","version":"0.6.0","neo4j":"..."}
+{"status":"ok","version":"0.6.1","neo4j":"..."}
 ```
 
 `/health` répond toujours, sans jeton. `neo4j` vaut `"ok"` quand le Neo4j

@@ -229,8 +229,8 @@ ddigraph load path/to/survey.xml --dataset-id my-survey
 
     ---
 
-    23 modules in three tiers: the foundations, advanced work, and a track
-    for each backend. Each has objectives, exercises, a quiz and checked
+    24 modules in four tiers: the foundations, advanced work, a track for
+    each backend, and topics such as matching two datasets. Each has objectives, exercises, a quiz and checked
     output, and CI runs its code.
 
     - [Course overview](curriculum/index.md)

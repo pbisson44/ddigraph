@@ -21,7 +21,7 @@
     both sides are in Neo4j. That covers the `SDMXDataStructure`,
     `SDMXDimension`, `SDMXMeasure`, `SDMXAttribute`, `SDMXCodelist`,
     `SDMXCode` and `SDMXDataType` nodes. It also covers the `MAPS_TO_*`,
-    `ALIGNED_WITH`, `HAS_LOCAL_REPRESENTATION`, `HAS_DIMENSION`,
+    `ALIGNED_WITH`, `HAS_LOCAL_REPRESENTATION`, `HAS_DIMENSION`, `HAS_ATTRIBUTE`,
     `HAS_SDMX_CODE` and `CORRESPONDS_TO_SDMX` relationships. The DDI side is
     what `ddigraph load` writes for a DDI-L file. The `demo/load_sdmx_lfs.py`
     script in the source repository is one worked example.
@@ -34,6 +34,11 @@
     does, so it is never confused with a DDI node's `ddi_id` or `key`. They
     are not `DDINode`s, so `--replace` leaves them alone. Their edges to a
     DDI node go when a purge deletes that node.
+
+    ddigraph's sister package [ddi2sdmx](https://pbisson44.github.io/ddi2sdmx/)
+    writes the SDMX side from the same DDI file. Its provenance says which
+    DDI variable each SDMX component came from, so you can
+    [match by URN](#match-by-urn-with-ddi2sdmx) instead of by name.
 
 ---
 
@@ -170,6 +175,67 @@ SET m.match_type = 'id',
     m.confidence = 0.9
 RETURN v.name, d.sdmx_id, m.match_type
 ```
+
+### Match by URN with ddi2sdmx
+
+A match by name or ID is a guess. When
+[ddi2sdmx](https://pbisson44.github.io/ddi2sdmx/) wrote the SDMX structure,
+you need not guess. Its provenance file says which DDI variable each SDMX
+component came from, by the variable's DDI URN. `ddigraph load` keeps the
+same URN in each DDI-L node's `urn` property.
+
+This reads the pairs from the provenance with rdflib. The file comes from
+`ddi2sdmx convert --output-prov pets_prov.ttl`, as on
+[Use ddigraph with ddi-l and ddi2sdmx](../user-guide/sister-packages.md#turn-the-study-into-sdmx):
+
+```python
+import re
+
+from rdflib import Graph
+
+# An SDMX component URN ends with =AGENCY:DSD(VERSION).ID
+COMPONENT = re.compile(r"=(?P<agency>[^:]+):(?P<dsd>[^(]+)\((?P<version>[^)]+)\)\.(?P<id>.+)$")
+
+prov = Graph().parse("pets_prov.ttl")
+pairs = [
+    {**COMPONENT.search(str(component)).groupdict(), "urn": str(variable)}
+    for component, variable in prov.query(
+        """
+        PREFIX prov: <http://www.w3.org/ns/prov#>
+        PREFIX ddi2sdmx: <https://ddi2sdmx.example.org/prov#>
+        SELECT ?component ?variable WHERE {
+          ?component prov:wasDerivedFrom ?variable ;
+                     ddi2sdmx:sdmxType "Dimension" .
+        }
+        """
+    )
+]
+```
+
+Each pair holds the dimension's ID, such as `REGION`, and the URN of its
+variable. It also holds the agency, ID and version of the dimension's DSD,
+such as `EXAMPLE`, `PETS` and `1.0.0`. Two DSDs can both have a `REGION`
+dimension, so the match goes through the right DSD. Pass the list to
+Cypher as the `pairs` parameter:
+
+<!-- cypher: illustrative -->
+
+```cypher
+// Link each variable to the dimension ddi2sdmx made from it, in its own DSD
+UNWIND $pairs AS pair
+MATCH (v:Variable {urn: pair.urn})
+MATCH (:SDMXDataStructure {sdmx_id: pair.dsd, agency: pair.agency, version: pair.version})
+      -[:HAS_DIMENSION]->(d:SDMXDimension {sdmx_id: pair.id})
+MERGE (v)-[m:MAPS_TO_DIMENSION]->(d)
+SET m.match_type = 'provenance',
+    m.matched_on = datetime(),
+    m.confidence = 1.0
+RETURN v.name, d.sdmx_id, m.match_type
+```
+
+A time dimension has the type `"TimeDimension"`. For attributes, ask for
+`"DataAttribute"`, reach the `SDMXAttribute` from its DSD with
+`HAS_ATTRIBUTE`, and link it with `MAPS_TO_ATTRIBUTE`.
 
 ### Aligning Value Domains
 

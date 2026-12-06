@@ -4,7 +4,9 @@ The script downloads release archives for DDI-Codebook (DDI-C) and DDI Cross-Dom
 Integration (DDI-CDI), validates them, and refreshes ``schemas/ddi-c``,
 ``schemas/ddi-cdi`` and ``schemas/ddi-cdi-1.1``. DDI-Lifecycle 4.0 has no release
 archive yet, so ``schemas/ddi-l4`` comes from single files at URLs, each pinned by its
-SHA-256. Cached copies are reused on later runs.
+SHA-256. The SHACL shapes of DCAT-AP 3.0.1 (``schemas/dcat-ap``), which ``ddigraph
+dcat-ap`` checks its records against, come the same way from the SEMIC repository.
+Cached copies are reused on later runs.
 
 DDI-Lifecycle 3.x (``schemas/ddi``) is vendored, not synced: no upstream tag has its
 3.1/3.2/3.3 layout, and its 3.3 schemas carry local patches that a sync would erase.
@@ -74,7 +76,7 @@ class PinnedFile:
 
 @dataclass(frozen=True)
 class FileFamily:
-    """A DDI schema family made of single files at URLs, each pinned by its SHA-256."""
+    """A schema family made of single files at URLs, each pinned by its SHA-256."""
 
     family: str
     description: str
@@ -108,6 +110,10 @@ class _Validation:
 
 
 _L4_OUTPUT = "https://docs.ddialliance.org/DDI-Lifecycle/dev/output"
+
+# The 3.0.1 ref of SEMIC's DCAT-AP repository; its release folder holds the shapes
+# published at https://semiceu.github.io/DCAT-AP/releases/3.0.1/html/shacl/.
+_DCAT_AP_SHACL = "https://raw.githubusercontent.com/SEMICeu/DCAT-AP/3.0.1/releases/3.0.1/html/shacl"
 
 Family = SchemaFamily | FileFamily | VendoredFamily
 
@@ -181,6 +187,23 @@ FAMILIES: Mapping[str, Family] = {
             "xml.xsd": PinnedFile(
                 f"{_L4_OUTPUT}/xml.xsd",
                 "398d525b15f717a5c238fcfe8d62f23c43afed79a4d9640b10cc03bbaf5f087a",
+            ),
+        },
+    ),
+    "dcat-ap": FileFamily(
+        family="dcat-ap",
+        description="DCAT-AP 3.0.1 SHACL shapes (SEMIC, CC-BY 4.0)",
+        source="https://github.com/SEMICeu/DCAT-AP",
+        version="3.0.1",
+        dest_dir="dcat-ap",
+        files={
+            "shapes.ttl": PinnedFile(
+                f"{_DCAT_AP_SHACL}/shapes.ttl",
+                "7fe9815e0f32b10f5cbce74fa6ccd0290aae3ef9e5080fb84e2d8093eb984d1d",
+            ),
+            "range.ttl": PinnedFile(
+                f"{_DCAT_AP_SHACL}/range.ttl",
+                "24d3bfd0fa17a3d0e877c9ebb91c8174124e5038538e1bf081b2cb679ad0f1b2",
             ),
         },
     ),
