@@ -1,0 +1,5113 @@
+
+
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Module 9 du cours ddigraph : comment les listes de codes, les codes et les catégories forment un graphe, comment atteindre les catégories d&#x27;une liste dans tous les cas, et comment l&#x27;export RDF les écrit en SKOS, et les classifications en XKOS.">
+      
+      
+      
+        <link rel="canonical" href="https://pbisson44.github.io/ddigraph/fr/curriculum/module-09-code-lists-skos-xkos/">
+      
+      
+      
+      
+        <link rel="prev" href="../module-08-linked-data/">
+      
+      
+        <link rel="next" href="../module-10-one-query-many-engines/">
+      
+      
+        
+          <link rel="alternate" href="/ddigraph/" hreflang="en">
+        
+          <link rel="alternate" href="/ddigraph/fr/" hreflang="fr">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/ddigraph.svg">
+      <meta name="generator" content="zensical-0.1.5">
+    
+    
+      
+        <title>9. Listes de codes, SKOS et XKOS - ddigraph</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Aller au contenu
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Ne plus montrer cela">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            
+            ddigraph 0.6 lit toutes les variantes DDI dans un seul graphe. Vous venez
+    de la 0.5 ? <a href="../../project/upgrading/">Passer à la 0.6</a>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../.." title="ddigraph" class="md-header__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ddigraph
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              9. Listes de codes, SKOS et XKOS
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode clair"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Passer au mode clair" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode sombre"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Passer au mode sombre" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Suivre le thème du système"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Suivre le thème du système" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      
+<div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/curriculum/module-09-code-lists-skos-xkos/" hreflang="en" class="md-select__link" data-dg-base="/ddigraph/">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/fr/curriculum/module-09-code-lists-skos-xkos/" hreflang="fr" class="md-select__link" data-dg-base="/ddigraph/fr/">
+              Français
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Recherche</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Recherche">
+  <button type="button" class="md-search__button">
+    Recherche
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  Pour commencer
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Programme de formation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/architecture/" class="md-tabs__link">
+          
+  
+  Guide de l'utilisateur
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../backends/neo4j/" class="md-tabs__link">
+          
+  
+  Backends
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/cli/" class="md-tabs__link">
+          
+  
+  Référence
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../advanced/tuning/" class="md-tabs__link">
+          
+  
+  Avancé
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/presentation/" class="md-tabs__link">
+          
+  
+  Projet
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ddigraph" class="md-nav__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    ddigraph
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Accueil
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Pour commencer
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Pour commencer
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démarrage rapide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/ten-minutes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10 minutes avec ddigraph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vos premières requêtes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Programme de formation
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Programme de formation
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 1 : les bases
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 1 : les bases
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-01-metadata-as-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Ce qu'est DDI, et pourquoi un graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-02-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Préparer l'environnement
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-03-look-before-you-load/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Regarder avant de charger
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-04-nodes-edges-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Nœuds, relations et identité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-05-query-in-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Interroger en mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-06-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Prouver que c'est juste
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-07-first-database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Votre première base de graphes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 2 : avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 2 : avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-08-linked-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Données liées
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Listes de codes, SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Listes de codes, SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-listes-de-codes-codes-et-categories" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Listes de codes, codes et catégories
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-voir-les-deux-formes-ddi-l" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Voir les deux formes DDI-L
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-un-seul-chemin-pour-les-deux-formes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Un seul chemin pour les deux formes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-le-meme-chemin-sur-chaque-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Le même chemin sur chaque backend
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-les-listes-de-codes-en-skos" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Les listes de codes en SKOS
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-classifications-et-correspondances-xkos" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Classifications et correspondances : XKOS
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-les-niveaux" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Les niveaux
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercices
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifiez-vos-acquis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérifiez vos acquis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-10-one-query-many-engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Une requête, plusieurs moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-11-history-and-diffs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. Historique et différences
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-12-your-own-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Votre propre pipeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-13-big-broken-untrusted/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Fichiers gros, cassés ou douteux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-14-grounding-a-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Ancrer un modèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-15-tools-over-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Des outils sur le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-16-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  16. Projets de synthèse
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 3 : parcours par moteur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 3 : parcours par moteur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-17-neo4j-in-depth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  17. Neo4j en profondeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-18-networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  18. NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-19-pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  19. pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-20-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. SQL : DuckDB et PostgreSQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-21-rdf-sparql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. RDF et SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-22-gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  22. Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-23-serve-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  23. Servir le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 4 : sujets
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 4 : sujets
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-24-match-scores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  24. Même variable, deux jeux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../instructor-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'instructeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Aide-mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../answer-keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Corrigés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'utilisateur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide de l'utilisateur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Comment ddigraph charge vos données
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Identité des nœuds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/relationships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Modèle des relations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/fragments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-L FragmentInstance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sister-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Utiliser ddigraph avec ddi-l et ddi2sdmx
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/lifecycle4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-Lifecycle 4.0 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/cdi11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-CDI 1.1 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le dépôt
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Requêtes sur tous les moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/adapter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adaptateurs personnalisés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API HTTP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/dcat-ap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notices DCAT-AP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Backends
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Backends
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/neo4j/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Neo4j
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF / SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/postgresql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PostgreSQL / DuckDB
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Référence
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Référence
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/metamodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Métamodèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ns/1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vocabulaire RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Glossaire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/tuning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Optimisation des performances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/bulk-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Import en masse et gros fichiers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rust-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le moteur Rust
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le bac à sable
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/arrow-flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Arrow Flight
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/matching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Liens candidats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Preuves (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/graph-vs-relational/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graphe vs Relationnel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Préparation pour l'IA
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/interoperability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interopérabilité des standards
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rdf-case-study/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Étude de cas : RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Projet
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Projet
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/presentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Présentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  FAQ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contribuer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Assurance qualité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Passer à la 0.6
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Journal des modifications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-listes-de-codes-codes-et-categories" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Listes de codes, codes et catégories
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-voir-les-deux-formes-ddi-l" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Voir les deux formes DDI-L
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-un-seul-chemin-pour-les-deux-formes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Un seul chemin pour les deux formes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-le-meme-chemin-sur-chaque-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Le même chemin sur chaque backend
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-les-listes-de-codes-en-skos" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Les listes de codes en SKOS
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-classifications-et-correspondances-xkos" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Classifications et correspondances : XKOS
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-les-niveaux" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Les niveaux
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercices
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifiez-vos-acquis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérifiez vos acquis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Accueil
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Programme de formation
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../module-08-linked-data/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Niveau 2 : avancé
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="module-9-listes-de-codes-et-classifications-skos-et-xkos">Module 9 : Listes de codes et classifications : SKOS et XKOS<a class="headerlink" href="#module-9-listes-de-codes-et-classifications-skos-et-xkos" title="Lien permanent">&para;</a></h1>
+<div class="admonition info">
+<p class="admonition-title">Objectifs d'apprentissage</p>
+<p>À la fin de ce module, vous saurez :</p>
+<ul>
+<li><strong>O1.</strong> Décrire comment une liste de codes, ses codes et ses catégories forment un graphe dans chaque variante DDI, et pourquoi un code DDI 3.2 ou 3.3 est un nœud à part entière.</li>
+<li><strong>O2.</strong> Trouver les catégories d'une liste de codes, que ses codes aient un identifiant ou non, avec le chemin <code>CONTAINS*0..1</code> puis <code>HAS_CATEGORY</code>, en Python et en Cypher.</li>
+<li><strong>O3.</strong> Interroger la forme SKOS d'une liste de codes (<code>skos:ConceptScheme</code>, <code>skos:Concept</code>, <code>skos:inScheme</code>, <code>skos:notation</code>), et relier ses catégories à une classification publiée.</li>
+<li><strong>O4.</strong> Lire la forme XKOS d'une classification dans <code>tests/fixtures/lfs_correspondence.xml</code> : ses correspondances, leurs paires de concepts et ses niveaux.</li>
+</ul>
+</div>
+<p><strong>Prérequis :</strong> <a href="../module-08-linked-data/">Module 8</a></p>
+<p><strong>Durée :</strong> 45 min en autonomie / 60 min avec instructeur.</p>
+<p><strong>Besoins :</strong> Aucun serveur. L'extra <code>rdf</code> ; les onglets DuckDB et Oxigraph de la section 4 demandent aussi les extras <code>duckdb</code> et <code>oxigraph</code>. L'onglet Neo4j de la section 4 utilise le serveur du module 7.</p>
+<p><strong>Nouveau dans ce module :</strong> <code>Code</code>, <code>Category</code>, <code>CONTAINS*0..1</code>, <code>skos:ConceptScheme</code>, <code>skos:Concept</code>, <code>skos:inScheme</code>, <code>skos:notation</code>, <code>skos:exactMatch</code>, <code>xkos:Correspondence</code>, <code>xkos:madeOf</code>, <code>xkos:sourceConcept</code>, <code>xkos:targetConcept</code>, <code>xkos:ClassificationLevel</code>, <code>build_graph</code></p>
+<hr />
+<h2 id="1-listes-de-codes-codes-et-categories">1. Listes de codes, codes et catégories<a class="headerlink" href="#1-listes-de-codes-codes-et-categories" title="Lien permanent">&para;</a></h2>
+<p>Une question d'enquête a souvent un ensemble fixe de réponses. Le DDI les
+décrit en trois parties :</p>
+<ul>
+<li>Une <strong>catégorie</strong> est le sens d'une réponse, comme « Employed » (en
+  emploi).</li>
+<li>Un <strong>code</strong> est la valeur qu'un fichier de données enregistre pour elle,
+  comme <code>1</code>. Un code renvoie à sa catégorie.</li>
+<li>Une <strong>liste de codes</strong> est l'ensemble ordonné des codes qu'emploie une
+  question ou une variable. Elle contient toutes les réponses possibles :
+  la liste Labour force status (ILO), la situation d'activité au sens du
+  BIT, en a trois, Employed, Unemployed et Not in the labour force (en
+  emploi, au chômage, hors de la population active).</li>
+</ul>
+<p>La même catégorie, « Yes », peut donc avoir le code <code>1</code> dans une liste et
+<code>Y</code> dans une autre. C'est pourquoi le DDI sépare codes et catégories.</p>
+<p>Le DDI-Lifecycle écrit une liste de codes une seule fois et laisse
+plusieurs questions l'employer. Dans l'enquête d'exemple,
+<code>tests/fixtures/lfs_lifecycle.xml</code>, la liste Yes or no (oui ou non) sert à
+trois questions : WORK, LOOK et AVAIL. Le DDI-Codebook n'a pas ce partage.
+Chaque variable liste ses propres catégories : deux variables oui ou non
+répéteraient chacune « Yes » et « No ».</p>
+<p>Chaque variante DDI place ces parties dans le graphe à sa façon :</p>
+<table>
+<thead>
+<tr>
+<th>Variante</th>
+<th>Chemin de la liste à ses réponses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDI-Lifecycle à la manière de 3.1, code sans identifiant</td>
+<td><code>CodeList -HAS_CATEGORY-&gt; Category</code></td>
+</tr>
+<tr>
+<td>DDI-Lifecycle 3.2 et 3.3, code avec identifiant</td>
+<td><code>CodeList -CONTAINS-&gt; Code -HAS_CATEGORY-&gt; Category</code>, et la valeur du code est la propriété <code>value</code> du code</td>
+</tr>
+<tr>
+<td>DDI-Codebook</td>
+<td>Pas de liste : <code>Variable -USES_CATEGORY-&gt; Category</code>, et la valeur du code est la propriété <code>code</code> de la catégorie</td>
+</tr>
+<tr>
+<td>DDI-CDI</td>
+<td><code>CDICodeList -HAS_CODE-&gt; CDICode -DENOTES-&gt; CDICategory</code> ; la valeur est sur la notation que le code <code>USES</code></td>
+</tr>
+</tbody>
+</table>
+<p>Au module 4, vous avez vu la règle derrière la deuxième ligne : un élément
+qui a sa propre identité est un nœud. DDI 3.2 et 3.3 donnent un identifiant
+à chaque <code>Code</code> : le code est donc un nœud. Sa liste de codes le
+<code>CONTAINS</code>, dans l'ordre, et c'est le code qui porte l'arête
+<code>HAS_CATEGORY</code>. Un code sans identifiant n'est qu'une partie de sa liste :
+l'arête part alors de la <code>CodeList</code>.</p>
+<p>Un nœud code garde aussi sa valeur, comme <code>1</code>, dans sa propriété <code>value</code>.
+La valeur est sur le code, pas sur la catégorie, car une même catégorie
+peut avoir un code différent dans chaque liste.</p>
+<h2 id="2-voir-les-deux-formes-ddi-l">2. Voir les deux formes DDI-L<a class="headerlink" href="#2-voir-les-deux-formes-ddi-l" title="Lien permanent">&para;</a></h2>
+<p><code>tests/fixtures/lfs_lifecycle.xml</code> est écrit à la manière de DDI 3.3 :
+chaque code a un identifiant. Les fichiers plus anciens sont différents.
+Un centre d'archives de données garde souvent sa propre copie des
+métadonnées d'une enquête, sous sa propre agence, et un outil plus ancien
+peut l'écrire à la manière de DDI 3.1, avec des codes sans identifiant.</p>
+<p>Cet exemple fait une telle copie. Il change l'agence, pour que les URN de
+la copie diffèrent de celles de l'original. Puis <code>re.sub</code> retire les
+quatre éléments qui donnent à chaque code son identité : son URN, son
+agence, son identifiant et sa version. Enfin, il compte les arêtes de
+liste de codes des deux fichiers :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"example.nso"</span><span class="p">,</span> <span class="s2">"example.archive"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s1">'&lt;l:Code isUniversallyUnique="true"&gt;\s*&lt;r:URN&gt;.*?&lt;/r:Version&gt;'</span><span class="p">,</span> <span class="s2">"&lt;l:Code&gt;"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"archive.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">,</span> <span class="s2">"archive.xml"</span><span class="p">):</span>
+    <span class="n">labels</span><span class="p">,</span> <span class="n">shapes</span> <span class="o">=</span> <span class="p">{},</span> <span class="n">Counter</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+            <span class="n">labels</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span>
+        <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"CONTAINS"</span><span class="p">,</span> <span class="s2">"HAS_CATEGORY"</span><span class="p">):</span>
+                <span class="n">shapes</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">labels</span><span class="p">[</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">]</span><span class="si">}</span><span class="s2"> -</span><span class="si">{</span><span class="n">edge</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s2">-&gt; </span><span class="si">{</span><span class="n">labels</span><span class="p">[</span><span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">shape</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">shapes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s2"> x </span><span class="si">{</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>tests/fixtures/lfs_lifecycle.xml
+  23 x CodeList -CONTAINS-&gt; Code
+  23 x Code -HAS_CATEGORY-&gt; Category
+archive.xml
+  23 x CodeList -HAS_CATEGORY-&gt; Category
+</code></pre></div>
+<p>Les six listes de codes contiennent 23 codes en tout. Dans l'original,
+chaque code est un nœud, entre sa liste et sa catégorie. Dans la copie,
+les codes ont quitté le graphe, et chaque liste pointe droit vers ses
+catégories. Une requête qui suit <code>CodeList -HAS_CATEGORY-&gt;</code> trouve les
+23 catégories dans la copie, et aucune dans l'original. La plupart des
+fichiers faits aujourd'hui ressemblent à l'original.</p>
+<h2 id="3-un-seul-chemin-pour-les-deux-formes">3. Un seul chemin pour les deux formes<a class="headerlink" href="#3-un-seul-chemin-pour-les-deux-formes" title="Lien permanent">&para;</a></h2>
+<p>La solution : accepter zéro ou une étape <code>CONTAINS</code> avant <code>HAS_CATEGORY</code>.
+Zéro étape part de la liste de codes elle-même. Une étape part de chacun de
+ses codes. Cette fonction fait cela sur le flux du graphe :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"example.nso"</span><span class="p">,</span> <span class="s2">"example.archive"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s1">'&lt;l:Code isUniversallyUnique="true"&gt;\s*&lt;r:URN&gt;.*?&lt;/r:Version&gt;'</span><span class="p">,</span> <span class="s2">"&lt;l:Code&gt;"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"archive.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">categories</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Map each code list's label to the labels of its categories."""</span>
+    <span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+            <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+        <span class="n">edges</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">ends</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">kind</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">edge</span><span class="o">.</span><span class="n">end</span> <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">edges</span> <span class="k">if</span> <span class="n">edge</span><span class="o">.</span><span class="n">start</span> <span class="o">==</span> <span class="n">start</span> <span class="ow">and</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="n">kind</span><span class="p">]</span>
+
+    <span class="n">found</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">==</span> <span class="s2">"CodeList"</span><span class="p">:</span>
+            <span class="n">steps</span> <span class="o">=</span> <span class="p">[</span><span class="n">key</span><span class="p">,</span> <span class="o">*</span><span class="n">ends</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"CONTAINS"</span><span class="p">)]</span>  <span class="c1"># zéro étape, puis une étape</span>
+            <span class="n">found</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"label"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">nodes</span><span class="p">[</span><span class="n">category</span><span class="p">]</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"label"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span>
+                <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">steps</span>
+                <span class="k">for</span> <span class="n">category</span> <span class="ow">in</span> <span class="n">ends</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="s2">"HAS_CATEGORY"</span><span class="p">)</span>
+            <span class="p">]</span>
+    <span class="k">return</span> <span class="n">found</span>
+
+
+<span class="n">survey</span> <span class="o">=</span> <span class="n">categories</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">code_list</span><span class="p">,</span> <span class="n">answers</span> <span class="ow">in</span> <span class="n">survey</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">code_list</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">answers</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Same for archive.xml:"</span><span class="p">,</span> <span class="n">categories</span><span class="p">(</span><span class="s2">"archive.xml"</span><span class="p">)</span> <span class="o">==</span> <span class="n">survey</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Sex: Male, Female
+Age group: 15-24, 25-34, 35-44, 45-54, 55-64, 65 and over
+Yes or no: Yes, No
+Labour force status (ILO): Employed, Unemployed, Not in the labour force
+Region: Capital region, North, South, East, West
+Highest level of education: Primary or less (ISCED 0-1), Lower secondary (ISCED 2), Upper secondary (ISCED 3), Post-secondary non-tertiary (ISCED 4), Tertiary (ISCED 5-8)
+Same for archive.xml: True
+</code></pre></div>
+<p>Les deux fichiers donnent la même réponse, et chaque liste de codes vient
+entière, dans son ordre. Toute l'idée tient dans la liste <code>steps</code> : la
+liste de codes, puis chaque code qu'elle contient.</p>
+<h2 id="4-le-meme-chemin-sur-chaque-backend">4. Le même chemin sur chaque backend<a class="headerlink" href="#4-le-meme-chemin-sur-chaque-backend" title="Lien permanent">&para;</a></h2>
+<p>L'idée est la même sur chaque backend : partir de la liste de codes ou de
+l'un de ses codes, puis suivre <code>HAS_CATEGORY</code>. Chaque onglet ci-dessous
+écrit les deux fichiers, comme jeux de données <code>m09-survey</code> et
+<code>m09-archive</code>, et liste les catégories de chaque liste de codes. Chaque
+onglet trie les libellés, pour que tous les onglets les affichent dans le
+même ordre. Choisissez votre backend : chaque onglet affiche les mêmes
+lignes, car c'est un seul graphe. L'onglet Neo4j demande le serveur et les
+variables <code>DDIGRAPH_NEO4J_*</code> définies au module 2.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Memory</label><label for="__tabbed_1_2">Neo4j</label><label for="__tabbed_1_3">DuckDB</label><label for="__tabbed_1_4">Oxigraph</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>Le parcours Python de la section 3, sur une lentille qui contient les deux fichiers :</p>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemoryLens</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"example.nso"</span><span class="p">,</span> <span class="s2">"example.archive"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s1">'&lt;l:Code isUniversallyUnique="true"&gt;\s*&lt;r:URN&gt;.*?&lt;/r:Version&gt;'</span><span class="p">,</span> <span class="s2">"&lt;l:Code&gt;"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"archive.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+<span class="n">lens</span> <span class="o">=</span> <span class="n">MemoryLens</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">dataset</span> <span class="ow">in</span> <span class="p">(</span>
+    <span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">,</span> <span class="s2">"m09-survey"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"archive.xml"</span><span class="p">,</span> <span class="s2">"m09-archive"</span><span class="p">),</span>
+<span class="p">):</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="p">),</span> <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="p">)</span>
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">lens</span><span class="o">.</span><span class="n">read</span><span class="p">():</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="n">edges</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">ends</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">kind</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">edge</span><span class="o">.</span><span class="n">end</span> <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">edges</span> <span class="k">if</span> <span class="n">edge</span><span class="o">.</span><span class="n">start</span> <span class="o">==</span> <span class="n">start</span> <span class="ow">and</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="n">kind</span><span class="p">]</span>
+
+
+<span class="n">found</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">==</span> <span class="s2">"CodeList"</span><span class="p">:</span>
+        <span class="n">steps</span> <span class="o">=</span> <span class="p">[</span><span class="n">key</span><span class="p">,</span> <span class="o">*</span><span class="n">ends</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"CONTAINS"</span><span class="p">)]</span>  <span class="c1"># zéro étape, puis une étape</span>
+        <span class="n">found</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"urn"</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+            <span class="n">nodes</span><span class="p">[</span><span class="n">cat</span><span class="p">]</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"label"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span>
+            <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">steps</span>
+            <span class="k">for</span> <span class="n">cat</span> <span class="ow">in</span> <span class="n">ends</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="s2">"HAS_CATEGORY"</span><span class="p">)</span>
+        <span class="p">)</span>
+<span class="k">for</span> <span class="n">code_list</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">found</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">code_list</span><span class="p">,</span> <span class="n">found</span><span class="p">[</span><span class="n">code_list</span><span class="p">])</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>urn:ddi:example.archive:cl-agegroup:1 ['15-24', '25-34', '35-44', '45-54', '55-64', '65 and over']
+urn:ddi:example.archive:cl-education:1 ['Lower secondary (ISCED 2)', 'Post-secondary non-tertiary (ISCED 4)', 'Primary or less (ISCED 0-1)', 'Tertiary (ISCED 5-8)', 'Upper secondary (ISCED 3)']
+urn:ddi:example.archive:cl-ilo:1 ['Employed', 'Not in the labour force', 'Unemployed']
+urn:ddi:example.archive:cl-region:1 ['Capital region', 'East', 'North', 'South', 'West']
+urn:ddi:example.archive:cl-sex:1 ['Female', 'Male']
+urn:ddi:example.archive:cl-yesno:1 ['No', 'Yes']
+urn:ddi:example.nso:cl-agegroup:1 ['15-24', '25-34', '35-44', '45-54', '55-64', '65 and over']
+urn:ddi:example.nso:cl-education:1 ['Lower secondary (ISCED 2)', 'Post-secondary non-tertiary (ISCED 4)', 'Primary or less (ISCED 0-1)', 'Tertiary (ISCED 5-8)', 'Upper secondary (ISCED 3)']
+urn:ddi:example.nso:cl-ilo:1 ['Employed', 'Not in the labour force', 'Unemployed']
+urn:ddi:example.nso:cl-region:1 ['Capital region', 'East', 'North', 'South', 'West']
+urn:ddi:example.nso:cl-sex:1 ['Female', 'Male']
+urn:ddi:example.nso:cl-yesno:1 ['No', 'Yes']
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p><code>[:CONTAINS*0..1]</code> veut dire zéro ou une arête <code>CONTAINS</code>. Le nœud vide <code>()</code> est la liste de codes elle-même, ou l'un de ses codes. L'onglet purge ses deux jeux de données à la fin :</p>
+<!-- runnable: neo4j -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">neo4j</span><span class="w"> </span><span class="kn">import</span> <span class="n">GraphDatabase</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.neo4j</span><span class="w"> </span><span class="kn">import</span> <span class="n">Neo4jLens</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"example.nso"</span><span class="p">,</span> <span class="s2">"example.archive"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s1">'&lt;l:Code isUniversallyUnique="true"&gt;\s*&lt;r:URN&gt;.*?&lt;/r:Version&gt;'</span><span class="p">,</span> <span class="s2">"&lt;l:Code&gt;"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"archive.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+<span class="n">QUERY</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">MATCH (cl:CodeList)-[:IN_DATASET]-&gt;(d:Dataset)</span>
+<span class="s2">WHERE d.dataset_id IN ['m09-survey', 'm09-archive']</span>
+<span class="s2">MATCH (cl)-[:CONTAINS*0..1]-&gt;()-[:HAS_CATEGORY]-&gt;(cat:Category)</span>
+<span class="s2">RETURN cl.urn AS code_list, collect(cat.label) AS categories</span>
+<span class="s2">ORDER BY code_list</span>
+<span class="s2">"""</span>
+<span class="n">auth</span> <span class="o">=</span> <span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"DDIGRAPH_NEO4J_USER"</span><span class="p">],</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"DDIGRAPH_NEO4J_PASSWORD"</span><span class="p">])</span>
+<span class="k">with</span> <span class="n">GraphDatabase</span><span class="o">.</span><span class="n">driver</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"DDIGRAPH_NEO4J_URI"</span><span class="p">],</span> <span class="n">auth</span><span class="o">=</span><span class="n">auth</span><span class="p">)</span> <span class="k">as</span> <span class="n">driver</span><span class="p">:</span>
+    <span class="n">lens</span> <span class="o">=</span> <span class="n">Neo4jLens</span><span class="p">(</span><span class="n">driver</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">dataset</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">,</span> <span class="s2">"m09-survey"</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"archive.xml"</span><span class="p">,</span> <span class="s2">"m09-archive"</span><span class="p">),</span>
+    <span class="p">):</span>
+        <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="n">dataset</span><span class="p">)</span>
+        <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="p">),</span> <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="p">)</span>
+    <span class="n">records</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">driver</span><span class="o">.</span><span class="n">execute_query</span><span class="p">(</span><span class="n">QUERY</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"code_list"</span><span class="p">],</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"categories"</span><span class="p">]))</span>
+    <span class="k">for</span> <span class="n">dataset</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"m09-survey"</span><span class="p">,</span> <span class="s2">"m09-archive"</span><span class="p">):</span>
+        <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="n">dataset</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>urn:ddi:example.archive:cl-agegroup:1 ['15-24', '25-34', '35-44', '45-54', '55-64', '65 and over']
+urn:ddi:example.archive:cl-education:1 ['Lower secondary (ISCED 2)', 'Post-secondary non-tertiary (ISCED 4)', 'Primary or less (ISCED 0-1)', 'Tertiary (ISCED 5-8)', 'Upper secondary (ISCED 3)']
+urn:ddi:example.archive:cl-ilo:1 ['Employed', 'Not in the labour force', 'Unemployed']
+urn:ddi:example.archive:cl-region:1 ['Capital region', 'East', 'North', 'South', 'West']
+urn:ddi:example.archive:cl-sex:1 ['Female', 'Male']
+urn:ddi:example.archive:cl-yesno:1 ['No', 'Yes']
+urn:ddi:example.nso:cl-agegroup:1 ['15-24', '25-34', '35-44', '45-54', '55-64', '65 and over']
+urn:ddi:example.nso:cl-education:1 ['Lower secondary (ISCED 2)', 'Post-secondary non-tertiary (ISCED 4)', 'Primary or less (ISCED 0-1)', 'Tertiary (ISCED 5-8)', 'Upper secondary (ISCED 3)']
+urn:ddi:example.nso:cl-ilo:1 ['Employed', 'Not in the labour force', 'Unemployed']
+urn:ddi:example.nso:cl-region:1 ['Capital region', 'East', 'North', 'South', 'West']
+urn:ddi:example.nso:cl-sex:1 ['Female', 'Male']
+urn:ddi:example.nso:cl-yesno:1 ['No', 'Yes']
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>Les tables de la lentille SQL contiennent le même graphe. Une clause <code>WITH</code> liste les étapes : chaque liste de codes elle-même, puis chaque code qu'elle <code>CONTAINS</code>. Une étiquette que plusieurs variantes partagent, comme <code>CodeList</code>, a une ligne par variante dans <code>ddigraph_labels</code> : prenez donc les clés <code>DISTINCT</code> :</p>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SQLLens</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"example.nso"</span><span class="p">,</span> <span class="s2">"example.archive"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s1">'&lt;l:Code isUniversallyUnique="true"&gt;\s*&lt;r:URN&gt;.*?&lt;/r:Version&gt;'</span><span class="p">,</span> <span class="s2">"&lt;l:Code&gt;"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"archive.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+<span class="n">lens</span> <span class="o">=</span> <span class="n">SQLLens</span><span class="p">(</span><span class="n">duckdb</span><span class="o">.</span><span class="n">connect</span><span class="p">())</span>
+<span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">dataset</span> <span class="ow">in</span> <span class="p">(</span>
+    <span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">,</span> <span class="s2">"m09-survey"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"archive.xml"</span><span class="p">,</span> <span class="s2">"m09-archive"</span><span class="p">),</span>
+<span class="p">):</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="p">),</span> <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="p">)</span>
+
+<span class="n">SQL</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">WITH lists (key) AS (</span>
+<span class="s2">    SELECT DISTINCT key FROM ddigraph_labels WHERE type_label = 'CodeList'</span>
+<span class="s2">),</span>
+<span class="s2">steps (list, step) AS (</span>
+<span class="s2">    SELECT key, key FROM lists</span>
+<span class="s2">    UNION ALL</span>
+<span class="s2">    SELECT r.start_key, r.end_key</span>
+<span class="s2">    FROM ddigraph_relationships AS r</span>
+<span class="s2">    JOIN lists ON lists.key = r.start_key</span>
+<span class="s2">    WHERE r.type = 'CONTAINS'</span>
+<span class="s2">)</span>
+<span class="s2">SELECT urn.string_value, list(label.string_value ORDER BY label.string_value)</span>
+<span class="s2">FROM steps</span>
+<span class="s2">JOIN ddigraph_relationships AS h ON h.start_key = steps.step AND h.type = 'HAS_CATEGORY'</span>
+<span class="s2">JOIN ddigraph_properties AS urn ON urn.key = steps.list AND urn.name = 'urn'</span>
+<span class="s2">JOIN ddigraph_properties AS label ON label.key = h.end_key AND label.name = 'label'</span>
+<span class="s2">GROUP BY urn.string_value</span>
+<span class="s2">ORDER BY urn.string_value</span>
+<span class="s2">"""</span>
+<span class="k">for</span> <span class="n">code_list</span><span class="p">,</span> <span class="n">labels</span> <span class="ow">in</span> <span class="n">lens</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="n">SQL</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">code_list</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>urn:ddi:example.archive:cl-agegroup:1 ['15-24', '25-34', '35-44', '45-54', '55-64', '65 and over']
+urn:ddi:example.archive:cl-education:1 ['Lower secondary (ISCED 2)', 'Post-secondary non-tertiary (ISCED 4)', 'Primary or less (ISCED 0-1)', 'Tertiary (ISCED 5-8)', 'Upper secondary (ISCED 3)']
+urn:ddi:example.archive:cl-ilo:1 ['Employed', 'Not in the labour force', 'Unemployed']
+urn:ddi:example.archive:cl-region:1 ['Capital region', 'East', 'North', 'South', 'West']
+urn:ddi:example.archive:cl-sex:1 ['Female', 'Male']
+urn:ddi:example.archive:cl-yesno:1 ['No', 'Yes']
+urn:ddi:example.nso:cl-agegroup:1 ['15-24', '25-34', '35-44', '45-54', '55-64', '65 and over']
+urn:ddi:example.nso:cl-education:1 ['Lower secondary (ISCED 2)', 'Post-secondary non-tertiary (ISCED 4)', 'Primary or less (ISCED 0-1)', 'Tertiary (ISCED 5-8)', 'Upper secondary (ISCED 3)']
+urn:ddi:example.nso:cl-ilo:1 ['Employed', 'Not in the labour force', 'Unemployed']
+urn:ddi:example.nso:cl-region:1 ['Capital region', 'East', 'North', 'South', 'West']
+urn:ddi:example.nso:cl-sex:1 ['Female', 'Male']
+urn:ddi:example.nso:cl-yesno:1 ['No', 'Yes']
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>En SPARQL, <code>?</code> après un prédicat veut dire zéro ou une fois : <code>ddigraph:contains?/ddigraph:hasCategory</code> est le même chemin :</p>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.oxigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">OxigraphLens</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"example.nso"</span><span class="p">,</span> <span class="s2">"example.archive"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s1">'&lt;l:Code isUniversallyUnique="true"&gt;\s*&lt;r:URN&gt;.*?&lt;/r:Version&gt;'</span><span class="p">,</span> <span class="s2">"&lt;l:Code&gt;"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"archive.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+<span class="n">lens</span> <span class="o">=</span> <span class="n">OxigraphLens</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">dataset</span> <span class="ow">in</span> <span class="p">(</span>
+    <span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">,</span> <span class="s2">"m09-survey"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"archive.xml"</span><span class="p">,</span> <span class="s2">"m09-archive"</span><span class="p">),</span>
+<span class="p">):</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="p">),</span> <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="p">)</span>
+
+<span class="n">SPARQL</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">PREFIX ddigraph: &lt;https://pbisson44.github.io/ddigraph/ns/1.0/&gt;</span>
+<span class="s2">PREFIX skos: &lt;http://www.w3.org/2004/02/skos/core#&gt;</span>
+<span class="s2">SELECT ?list (GROUP_CONCAT(?label; separator="|") AS ?labels) WHERE {</span>
+<span class="s2">  ?list a ddigraph:CodeList ;</span>
+<span class="s2">        ddigraph:contains?/ddigraph:hasCategory/skos:prefLabel ?label .</span>
+<span class="s2">}</span>
+<span class="s2">GROUP BY ?list</span>
+<span class="s2">ORDER BY ?list</span>
+<span class="s2">"""</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">lens</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">SPARQL</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"list"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"labels"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"|"</span><span class="p">)))</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>urn:ddi:example.archive:cl-agegroup:1 ['15-24', '25-34', '35-44', '45-54', '55-64', '65 and over']
+urn:ddi:example.archive:cl-education:1 ['Lower secondary (ISCED 2)', 'Post-secondary non-tertiary (ISCED 4)', 'Primary or less (ISCED 0-1)', 'Tertiary (ISCED 5-8)', 'Upper secondary (ISCED 3)']
+urn:ddi:example.archive:cl-ilo:1 ['Employed', 'Not in the labour force', 'Unemployed']
+urn:ddi:example.archive:cl-region:1 ['Capital region', 'East', 'North', 'South', 'West']
+urn:ddi:example.archive:cl-sex:1 ['Female', 'Male']
+urn:ddi:example.archive:cl-yesno:1 ['No', 'Yes']
+urn:ddi:example.nso:cl-agegroup:1 ['15-24', '25-34', '35-44', '45-54', '55-64', '65 and over']
+urn:ddi:example.nso:cl-education:1 ['Lower secondary (ISCED 2)', 'Post-secondary non-tertiary (ISCED 4)', 'Primary or less (ISCED 0-1)', 'Tertiary (ISCED 5-8)', 'Upper secondary (ISCED 3)']
+urn:ddi:example.nso:cl-ilo:1 ['Employed', 'Not in the labour force', 'Unemployed']
+urn:ddi:example.nso:cl-region:1 ['Capital region', 'East', 'North', 'South', 'West']
+urn:ddi:example.nso:cl-sex:1 ['Female', 'Male']
+urn:ddi:example.nso:cl-yesno:1 ['No', 'Yes']
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>En Cypher, écrivez toujours le chemin ainsi :</p>
+<div class="highlight"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">cl</span><span class="p">:</span><span class="n">CodeList</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">CONTAINS</span><span class="p">*</span><span class="m">0</span><span class="p">..</span><span class="m">1</span><span class="o">]-&gt;</span><span class="p">()</span><span class="o">-[</span><span class="p">:</span><span class="n">HAS_CATEGORY</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">cat</span><span class="p">:</span><span class="n">Category</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">cl</span><span class="p">.</span><span class="n">label</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">code_list</span><span class="p">,</span><span class="w"> </span><span class="k">collect</span><span class="p">(</span><span class="n">cat</span><span class="p">.</span><span class="n">label</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">categories</span>
+</code></pre></div>
+<p><code>(cl:CodeList)-[:HAS_CATEGORY]-&gt;(cat)</code> a l'air juste et fonctionne sur
+d'anciens fichiers, mais manque sans le dire toutes les catégories d'un
+fichier DDI 3.3. Le <a href="../../user-guide/relationships/">modèle des relations</a>
+explique la règle.</p>
+<p>Pour voir le chemin dans Neo4j Browser, chargez l'enquête d'exemple avec
+<code>ddigraph load tests/fixtures/lfs_lifecycle.xml --dataset-id m09-survey</code>.
+Lancez ensuite cette requête. Elle dessine la liste de codes Yes or no, ses
+deux codes et ses deux catégories, et les trois questions qui emploient la
+liste :</p>
+<div class="highlight"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="p">:</span><span class="n">QuestionItem</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">USES_CODELIST</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">cl</span><span class="p">:</span><span class="n">CodeList</span><span class="w"> </span><span class="p">{</span><span class="n">urn</span><span class="p">:</span><span class="w"> </span><span class="s">'urn:ddi:example.nso:cl-yesno:1'</span><span class="p">})</span><span class="o">-[</span><span class="p">:</span><span class="n">CONTAINS</span><span class="p">*</span><span class="m">0</span><span class="p">..</span><span class="m">1</span><span class="o">]-&gt;</span><span class="p">()</span><span class="o">-[</span><span class="p">:</span><span class="n">HAS_CATEGORY</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">cat</span><span class="p">:</span><span class="n">Category</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">p</span>
+</code></pre></div>
+<p>Le même graphe dans trois visionneuses : choisissez un onglet. Chaque cercle
+est un nœud, coloré selon son type, comme le dit la légende sous l'image.
+Chaque flèche est une relation, nommée par son type. Trois questions,
+WORK, LOOK et AVAIL, pointent vers une seule liste de codes : le DDI-L
+écrit la liste une fois. Cliquez sur une image pour la voir en grand.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:3"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><input id="__tabbed_2_3" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Neo4j</label><label for="__tabbed_2_2">Gremlin</label><label for="__tabbed_2_3">NetworkX</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><a href="../images/neo4j-code-list-categories.png"><img alt="Neo4j Browser montre la liste de codes Yes or no, ses deux codes, ses catégories Yes et No, et les questions WORK, LOOK et AVAIL qui l'emploient" loading="lazy" src="../images/neo4j-code-list-categories.png" /></a></p>
+</div>
+<div class="tabbed-block">
+<p><a href="../images/gremlin-code-list-categories.png"><img alt="gremlin-visualizer montre la liste de codes Yes or no, ses deux codes, ses catégories Yes et No, et les questions WORK, LOOK et AVAIL qui l'emploient, depuis Gremlin Server" loading="lazy" src="../images/gremlin-code-list-categories.png" /></a></p>
+<p>Gremlin Server n'a pas de visionneuse. Cette image vient de l'outil libre
+<a href="https://github.com/prabushitha/gremlin-visualizer">gremlin-visualizer</a>,
+qui dessine ce que renvoie ce parcours, avec ses propres couleurs :</p>
+<div class="highlight"><pre><span></span><code><span class="n">g</span><span class="o">.</span><span class="na">V</span><span class="o">().</span><span class="na">has</span><span class="o">(</span><span class="s1">'CodeList'</span><span class="o">,</span><span class="s1">'urn'</span><span class="o">,</span><span class="s1">'urn:ddi:example.nso:cl-yesno:1'</span><span class="o">).</span><span class="na">union</span><span class="o">(</span><span class="n">identity</span><span class="o">(),</span><span class="w"> </span><span class="n">out</span><span class="o">(</span><span class="s1">'CONTAINS'</span><span class="o">),</span><span class="w"> </span><span class="n">out</span><span class="o">(</span><span class="s1">'HAS_CATEGORY'</span><span class="o">),</span><span class="w"> </span><span class="n">out</span><span class="o">(</span><span class="s1">'CONTAINS'</span><span class="o">).</span><span class="na">out</span><span class="o">(</span><span class="s1">'HAS_CATEGORY'</span><span class="o">),</span><span class="w"> </span><span class="k">in</span><span class="o">(</span><span class="s1">'USES_CODELIST'</span><span class="o">).</span><span class="na">hasLabel</span><span class="o">(</span><span class="s1">'QuestionItem'</span><span class="o">)).</span><span class="na">dedup</span><span class="o">()</span>
+</code></pre></div>
+<p>Ici, la physique de l'outil est coupée et chaque nœud est placé comme dans
+l'onglet NetworkX. Vous pourriez faire de même en faisant glisser les nœuds.</p>
+</div>
+<div class="tabbed-block">
+<p><a href="../images/networkx-code-list-categories.png"><img alt="La liste de codes Yes or no, ses deux codes, ses catégories Yes et No, et les questions WORK, LOOK et AVAIL qui l'emploient, dessinés par NetworkX et matplotlib" loading="lazy" src="../images/networkx-code-list-categories.png" /></a></p>
+<p>NetworkX n'a pas de visionneuse non plus. Cette image est dessinée avec
+<code>networkx.draw_networkx</code> et matplotlib, à partir du graphe que donne <code>to_networkx</code>.</p>
+</div>
+</div>
+</div>
+<h2 id="5-les-listes-de-codes-en-skos">5. Les listes de codes en SKOS<a class="headerlink" href="#5-les-listes-de-codes-en-skos" title="Lien permanent">&para;</a></h2>
+<p>Le module 8 a montré que l'export RDF emploie des termes publiés. Pour les
+listes de codes, ces termes viennent de <strong>SKOS</strong> :</p>
+<ul>
+<li>une liste de codes, un schéma de codes ou un schéma de catégories est un
+  <code>skos:ConceptScheme</code> ;</li>
+<li>une catégorie est un <code>skos:Concept</code> ;</li>
+<li>la catégorie est <code>skos:inScheme</code> de sa liste de codes, même quand un code
+  se trouve entre les deux ;</li>
+<li>un libellé est un <code>skos:prefLabel</code>, et le <code>code</code> d'une catégorie
+  Codebook est son <code>skos:notation</code>.</li>
+</ul>
+<p>Un <code>Code</code> DDI-L ne reçoit pas de classe SKOS. Sa catégorie est le concept :
+c'est elle qui porte le libellé. La <code>value</code> du code reste
+<code>ddigraph:value</code>. <code>build_graph</code>, de <code>ddigraph.rdf.writer</code>,
+donne le graphe RDF d'un flux en mémoire, sans fichier. Cette requête
+n'emploie que des termes SKOS. Elle compte les concepts de chaque schéma,
+et donne la même réponse pour les deux formes :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.rdf.writer</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_graph</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"example.nso"</span><span class="p">,</span> <span class="s2">"example.archive"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s1">'&lt;l:Code isUniversallyUnique="true"&gt;\s*&lt;r:URN&gt;.*?&lt;/r:Version&gt;'</span><span class="p">,</span> <span class="s2">"&lt;l:Code&gt;"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"archive.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+<span class="n">QUERY</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">PREFIX skos: &lt;http://www.w3.org/2004/02/skos/core#&gt;</span>
+<span class="s2">SELECT ?list (COUNT(?concept) AS ?answers) WHERE {</span>
+<span class="s2">  ?scheme a skos:ConceptScheme ; skos:prefLabel ?list .</span>
+<span class="s2">  ?concept a skos:Concept ; skos:inScheme ?scheme .</span>
+<span class="s2">}</span>
+<span class="s2">GROUP BY ?list</span>
+<span class="s2">ORDER BY ?list</span>
+<span class="s2">"""</span>
+<span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">,</span> <span class="s2">"archive.xml"</span><span class="p">):</span>
+    <span class="n">graph</span> <span class="o">=</span> <span class="n">build_graph</span><span class="p">(</span><span class="n">iter_graph</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"  "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">list</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">answers</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">QUERY</span><span class="p">)))</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>tests/fixtures/lfs_lifecycle.xml
+  Age group 6, Highest level of education 5, Labour force status (ILO) 3, Region 5, Sex 2, Yes or no 2
+archive.xml
+  Age group 6, Highest level of education 5, Labour force status (ILO) 3, Region 5, Sex 2, Yes or no 2
+</code></pre></div>
+<p>SKOS masque le code. C'est ce que veut un outil SKOS : un schéma et ses
+concepts. Les triplets <code>ddigraph:contains</code> et <code>ddigraph:hasCategory</code> sont
+toujours là, dans le sens du graphe, pour qui a besoin des codes.</p>
+<p>En DDI-CDI, le code est un nœud avec une valeur, et c'est le code qui est
+<code>skos:inScheme</code> de sa liste de codes. La catégorie qu'il <code>DENOTES</code> est un
+<code>skos:Concept</code>. Une requête SKOS sur une liste de codes CDI passe donc par
+le code : <code>?code skos:inScheme ?scheme ; ddigraph:denotes ?category</code>.</p>
+<h2 id="6-classifications-et-correspondances-xkos">6. Classifications et correspondances : XKOS<a class="headerlink" href="#6-classifications-et-correspondances-xkos" title="Lien permanent">&para;</a></h2>
+<p>Une <strong>classification statistique</strong>, comme une classification des
+industries, des professions ou des niveaux d'éducation, est une liste de
+codes plus structurée. Elle a des <strong>niveaux</strong>, comme les sections et les
+divisions. Une nouvelle version vient souvent avec une <strong>correspondance</strong> :
+une table qui dit quel poste de l'ancienne version correspond à quel poste
+de la nouvelle.</p>
+<p><strong>XKOS</strong> étend SKOS pour cela. ddigraph écrit :</p>
+<ul>
+<li><code>xkos:Correspondence</code> pour une table de correspondance, et pour une
+  correspondance de systèmes de concepts DDI-CDI ;</li>
+<li><code>xkos:ConceptAssociation</code> pour chaque carte de concepts, la ligne qui
+  associe un concept source à un concept cible ;</li>
+<li><code>xkos:madeOf</code> de la correspondance vers chacune de ses cartes ;</li>
+<li><code>xkos:sourceConcept</code> et <code>xkos:targetConcept</code> depuis chaque carte.</li>
+</ul>
+<p><code>tests/fixtures/lfs_correspondence.xml</code> contient une correspondance de
+chaque sorte. La première relie les six groupes d'âge de l'enquête aux
+quatre grands groupes d'âge qu'emploient souvent les tableaux du marché du
+travail. La seconde relie les niveaux de la CITE 1997, l'ancienne
+Classification internationale type de l'éducation (ISCED en anglais), à
+ceux de la CITE 2011. Les enquêtes européennes sur les forces de travail
+ont fait ce passage en 2014. Cette requête liste les paires, avec des
+termes XKOS et SKOS seulement :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.rdf.writer</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_graph</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">build_graph</span><span class="p">(</span><span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_correspondence.xml"</span><span class="p">))</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">PREFIX skos: &lt;http://www.w3.org/2004/02/skos/core#&gt;</span>
+<span class="s2">PREFIX xkos: &lt;http://rdf-vocabulary.ddialliance.org/xkos#&gt;</span>
+<span class="s2">SELECT ?correspondence ?source ?target WHERE {</span>
+<span class="s2">  ?correspondence a xkos:Correspondence ;</span>
+<span class="s2">                  xkos:madeOf ?map .</span>
+<span class="s2">  ?map xkos:sourceConcept/skos:prefLabel ?source ;</span>
+<span class="s2">       xkos:targetConcept/skos:prefLabel ?target .</span>
+<span class="s2">}</span>
+<span class="s2">ORDER BY ?correspondence ?source</span>
+<span class="s2">"""</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">correspondence</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">source</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">target</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>urn:ddi:example.nso:age-lfs-broad:1: 15-24 -&gt; 15-24
+urn:ddi:example.nso:age-lfs-broad:1: 25-34 -&gt; 25-54
+urn:ddi:example.nso:age-lfs-broad:1: 35-44 -&gt; 25-54
+urn:ddi:example.nso:age-lfs-broad:1: 45-54 -&gt; 25-54
+urn:ddi:example.nso:age-lfs-broad:1: 55-64 -&gt; 55-64
+urn:ddi:example.nso:age-lfs-broad:1: 65 and over -&gt; 65 and over
+urn:ddi:example.nso:isced1997-2011:1: 0 Pre-primary -&gt; 0 Early childhood education
+urn:ddi:example.nso:isced1997-2011:1: 1 Primary -&gt; 1 Primary
+urn:ddi:example.nso:isced1997-2011:1: 2 Lower secondary -&gt; 2 Lower secondary
+urn:ddi:example.nso:isced1997-2011:1: 3 Upper secondary -&gt; 3 Upper secondary
+urn:ddi:example.nso:isced1997-2011:1: 4 Post-secondary non-tertiary -&gt; 4 Post-secondary non-tertiary
+urn:ddi:example.nso:isced1997-2011:1: 5A Tertiary, theory-based (first stage) -&gt; 6 Bachelor's or equivalent
+urn:ddi:example.nso:isced1997-2011:1: 5A Tertiary, theory-based (first stage) -&gt; 7 Master's or equivalent
+urn:ddi:example.nso:isced1997-2011:1: 5B Tertiary, practical (first stage) -&gt; 5 Short-cycle tertiary
+urn:ddi:example.nso:isced1997-2011:1: 6 Advanced research (second stage of tertiary) -&gt; 8 Doctoral or equivalent
+</code></pre></div>
+<p>En SPARQL, <code>a/b</code> est un <strong>chemin de propriétés</strong> : suivre <code>a</code>, puis <code>b</code>.
+Ici, il va de la carte de concepts au concept, puis à son libellé.</p>
+<p>Une correspondance n'est pas toujours un pour un. Trois groupes d'âge se
+fondent en un seul grand groupe, 25-54. Et un niveau de la CITE 1997, 5A,
+se divise en deux niveaux de la CITE 2011 : 6, licence, et 7, master. Une
+requête doit donc s'attendre à une source avec plusieurs cibles, et à une
+cible avec plusieurs sources.</p>
+<h2 id="7-les-niveaux">7. Les niveaux<a class="headerlink" href="#7-les-niveaux" title="Lien permanent">&para;</a></h2>
+<p>XKOS appelle un niveau de classification un <code>xkos:ClassificationLevel</code>.
+ddigraph donne cette classe à un <code>ClassificationLevel</code> DDI-L, à un
+<code>CategoryGroup</code> Codebook et à un <code>ConceptGroup</code>.</p>
+<p>Le fichier Codebook d'exemple n'a pas de groupe de catégories : cet
+exemple en ajoute un à une copie. Dans la variable AGEGRP, il regroupe
+trois groupes d'âge en 25-54, l'âge de pleine activité qu'emploient les
+tableaux du marché du travail. Un <code>&lt;catgryGrp&gt;</code> désigne ses catégories par
+leurs identifiants : la copie donne donc d'abord un identifiant à ces
+trois catégories :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.rdf.writer</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_graph</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">code</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"2"</span><span class="p">,</span> <span class="s2">"25-34"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"3"</span><span class="p">,</span> <span class="s2">"35-44"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"4"</span><span class="p">,</span> <span class="s2">"45-54"</span><span class="p">)):</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"&lt;catgry&gt;&lt;catValu&gt;</span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s2">&lt;/catValu&gt;&lt;labl&gt;</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">&lt;/labl&gt;"</span><span class="p">,</span>
+        <span class="sa">f</span><span class="s1">'&lt;catgry ID="AGEGRP-</span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">"&gt;&lt;catValu&gt;</span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">&lt;/catValu&gt;&lt;labl&gt;</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1">&lt;/labl&gt;'</span><span class="p">,</span>
+    <span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
+    <span class="s2">"&lt;labl&gt;Age group&lt;/labl&gt;"</span><span class="p">,</span>
+    <span class="s1">'&lt;labl&gt;Age group&lt;/labl&gt;&lt;catgryGrp catgry="AGEGRP-2 AGEGRP-3 AGEGRP-4"&gt;&lt;labl&gt;25-54&lt;/labl&gt;&lt;/catgryGrp&gt;'</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"grouped.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">build_graph</span><span class="p">(</span><span class="n">iter_graph</span><span class="p">(</span><span class="s2">"grouped.xml"</span><span class="p">))</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">PREFIX ddigraph: &lt;https://pbisson44.github.io/ddigraph/ns/1.0/&gt;</span>
+<span class="s2">PREFIX rdfs: &lt;http://www.w3.org/2000/01/rdf-schema#&gt;</span>
+<span class="s2">PREFIX skos: &lt;http://www.w3.org/2004/02/skos/core#&gt;</span>
+<span class="s2">PREFIX xkos: &lt;http://rdf-vocabulary.ddialliance.org/xkos#&gt;</span>
+<span class="s2">SELECT ?level ?member WHERE {</span>
+<span class="s2">  ?group a xkos:ClassificationLevel ;</span>
+<span class="s2">         rdfs:label ?level ;</span>
+<span class="s2">         ddigraph:groups/skos:prefLabel ?member .</span>
+<span class="s2">}</span>
+<span class="s2">ORDER BY ?member</span>
+<span class="s2">"""</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">level</span><span class="p">,</span> <span class="s2">"-&gt;"</span><span class="p">,</span> <span class="n">row</span><span class="o">.</span><span class="n">member</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>25-54 -&gt; 25-34
+25-54 -&gt; 35-44
+25-54 -&gt; 45-54
+</code></pre></div>
+<p>Le libellé du niveau est un <code>rdfs:label</code>, pas un <code>skos:prefLabel</code>, car un
+niveau n'est pas un concept SKOS. On atteint ses membres par l'arête
+<code>ddigraph:groups</code> : ddigraph n'écrit ni <code>xkos:levels</code>, ni <code>xkos:depth</code>, ni
+<code>xkos:classifiedUnder</code>.</p>
+<p>La table de correspondance de la CITE dans <code>lfs_correspondence.xml</code> nomme
+aussi un niveau source et un niveau cible. DDI-CDI 1.0 a une classe
+<code>Level</code>, mais ddigraph la lit comme un <code>CDIGenericEntity</code> dont
+l'<code>entity_type</code> vaut <code>Level</code>. Elle ne garde donc que des termes
+<code>ddigraph:</code>, et la table l'atteint par <code>ddigraph:hasSource</code> et
+<code>ddigraph:hasTarget</code>, pas par des termes XKOS :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.rdf.writer</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_graph</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">build_graph</span><span class="p">(</span><span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_correspondence.xml"</span><span class="p">))</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">PREFIX ddigraph: &lt;https://pbisson44.github.io/ddigraph/ns/1.0/&gt;</span>
+<span class="s2">PREFIX rdfs: &lt;http://www.w3.org/2000/01/rdf-schema#&gt;</span>
+<span class="s2">SELECT ?table ?source ?target WHERE {</span>
+<span class="s2">  ?table a ddigraph:CDICorrespondenceTable ;</span>
+<span class="s2">         ddigraph:hasSource/rdfs:label ?source ;</span>
+<span class="s2">         ddigraph:hasTarget/rdfs:label ?target .</span>
+<span class="s2">}</span>
+<span class="s2">"""</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">table</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">source</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">target</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>urn:ddi:example.nso:isced1997-2011:1: ISCED 1997 levels -&gt; ISCED 2011 levels
+</code></pre></div>
+<p>Voilà pourquoi le <code>HAS_SOURCE</code> d'une carte de concepts est un
+<code>xkos:sourceConcept</code>, alors que celui d'une table de correspondance ne
+l'est pas : la source de la table est un niveau, pas un concept. La page
+<a href="../../advanced/skos-xkos/">SKOS et XKOS</a> donne la correspondance complète,
+et ce qu'elle laisse de côté.</p>
+<hr />
+<h2 id="exercices">Exercices<a class="headerlink" href="#exercices" title="Lien permanent">&para;</a></h2>
+<div class="admonition example">
+<p class="admonition-title">Mise en situation</p>
+<p>Votre organisme tient les niveaux d'éducation de la CITE 2011 en SKOS.
+Un partenaire vous envoie les métadonnées de l'Enquête sur la
+population active en DDI-L et en DDI-CDI. Vous devez vérifier qu'on
+retrouve les réponses de chaque liste de codes, quel que soit le style
+du fichier, et les relier aux niveaux publiés.</p>
+</div>
+<p><strong>Exercice 1 (O1).</strong> Dans <code>tests/fixtures/lfs_cdi.xml</code>, partez de la liste
+de codes nommée « Labour force status (ILO) ». Suivez chaque arête
+<code>HAS_CODE</code> vers un code. De chaque code, suivez <code>USES</code> vers sa notation,
+qui porte la <code>value</code>, et <code>DENOTES</code> vers sa catégorie. Affichez le <code>name</code> de
+la liste, la valeur du code et le <code>name</code> de la catégorie.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_cdi.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="n">edges</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">ends</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">kind</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">nodes</span><span class="p">[</span><span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">]</span> <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">edges</span> <span class="k">if</span> <span class="n">edge</span><span class="o">.</span><span class="n">start</span> <span class="o">==</span> <span class="n">start</span> <span class="ow">and</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="n">kind</span><span class="p">]</span>
+
+
+<span class="k">for</span> <span class="n">code_list</span> <span class="ow">in</span> <span class="n">nodes</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+    <span class="k">if</span> <span class="n">code_list</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"Labour force status (ILO)"</span><span class="p">:</span>
+        <span class="k">continue</span>
+    <span class="k">for</span> <span class="n">code</span> <span class="ow">in</span> <span class="n">ends</span><span class="p">(</span><span class="n">code_list</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="s2">"HAS_CODE"</span><span class="p">):</span>
+        <span class="p">(</span><span class="n">notation</span><span class="p">,)</span> <span class="o">=</span> <span class="n">ends</span><span class="p">(</span><span class="n">code</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="s2">"USES"</span><span class="p">)</span>
+        <span class="p">(</span><span class="n">category</span><span class="p">,)</span> <span class="o">=</span> <span class="n">ends</span><span class="p">(</span><span class="n">code</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="s2">"DENOTES"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span>
+            <span class="n">code_list</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+            <span class="s2">"-HAS_CODE-&gt;"</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"code </span><span class="si">{</span><span class="n">notation</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s1">'value'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="s2">"-DENOTES-&gt;"</span><span class="p">,</span>
+            <span class="n">category</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+        <span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>
+</code></pre></div>
+<p>DDI-CDI fait toujours du code un nœud : il a un identifiant, et sa
+valeur se trouve sur la notation qu'il <code>USES</code>. Les noms des arêtes
+diffèrent de DDI-L, mais l'idée est la même : liste, code, catégorie.
+La liste a ses trois codes, dans leur ordre.</p>
+</details>
+<p><strong>Exercice 2 (O2).</strong> Le script d'un collègue trouve les catégories par
+une arête directe <code>CodeList -HAS_CATEGORY-&gt;</code> seulement. Il marchait sur la
+copie du centre d'archives. Pour <code>tests/fixtures/lfs_lifecycle.xml</code> et la
+copie <code>archive.xml</code> de la section 2, comptez les catégories que trouve
+l'arête directe, et celles que trouve le chemin <code>CONTAINS*0..1</code>.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>tests/fixtures/lfs_lifecycle.xml: direct 0, with CONTAINS*0..1 23
+archive.xml: direct 23, with CONTAINS*0..1 23
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"example.nso"</span><span class="p">,</span> <span class="s2">"example.archive"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s1">'&lt;l:Code isUniversallyUnique="true"&gt;\s*&lt;r:URN&gt;.*?&lt;/r:Version&gt;'</span><span class="p">,</span> <span class="s2">"&lt;l:Code&gt;"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"archive.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">,</span> <span class="s2">"archive.xml"</span><span class="p">):</span>
+    <span class="n">labels</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+            <span class="n">labels</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span>
+        <span class="n">edges</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">)</span>
+    <span class="n">lists</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">labels</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">label</span> <span class="o">==</span> <span class="s2">"CodeList"</span><span class="p">}</span>
+    <span class="n">steps</span> <span class="o">=</span> <span class="n">lists</span> <span class="o">|</span> <span class="p">{</span><span class="n">edge</span><span class="o">.</span><span class="n">end</span> <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">edges</span> <span class="k">if</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="s2">"CONTAINS"</span> <span class="ow">and</span> <span class="n">edge</span><span class="o">.</span><span class="n">start</span> <span class="ow">in</span> <span class="n">lists</span><span class="p">}</span>
+    <span class="n">direct</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">edge</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="s2">"HAS_CATEGORY"</span> <span class="ow">and</span> <span class="n">edge</span><span class="o">.</span><span class="n">start</span> <span class="ow">in</span> <span class="n">lists</span> <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">edges</span><span class="p">)</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">edge</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="s2">"HAS_CATEGORY"</span> <span class="ow">and</span> <span class="n">edge</span><span class="o">.</span><span class="n">start</span> <span class="ow">in</span> <span class="n">steps</span> <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">edges</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: direct </span><span class="si">{</span><span class="n">direct</span><span class="si">}</span><span class="s2">, with CONTAINS*0..1 </span><span class="si">{</span><span class="n">found</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>tests/fixtures/lfs_lifecycle.xml: direct 0, with CONTAINS*0..1 23
+archive.xml: direct 23, with CONTAINS*0..1 23
+</code></pre></div>
+<p><code>steps</code> contient les listes de codes et les codes qu'elles contiennent :
+les départs à zéro étape et à une étape. L'arête directe manque les
+23 catégories du fichier DDI 3.3, et aucune erreur ne vous prévient. Un
+compte comme celui-ci est une vérification peu coûteuse à lancer sur
+chaque nouveau fichier.</p>
+</details>
+<p><strong>Exercice 3 (O3).</strong> Construisez le graphe RDF de
+<code>tests/fixtures/lfs_codebook.xml</code> avec <code>build_graph</code>. Pour la variable
+ILOSTAT, listez chaque catégorie qu'elle emploie
+(<code>ddigraph:usesCategory</code>), avec son <code>skos:notation</code> et son libellé, triées
+par notation.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>1 Employed
+2 Unemployed
+3 Not in the labour force
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.rdf.writer</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_graph</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">build_graph</span><span class="p">(</span><span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">))</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">PREFIX ddigraph: &lt;https://pbisson44.github.io/ddigraph/ns/1.0/&gt;</span>
+<span class="s2">PREFIX skos: &lt;http://www.w3.org/2004/02/skos/core#&gt;</span>
+<span class="s2">SELECT ?code ?label WHERE {</span>
+<span class="s2">  ?variable ddigraph:name "ILOSTAT" ;</span>
+<span class="s2">            ddigraph:usesCategory ?category .</span>
+<span class="s2">  ?category skos:prefLabel ?label ;</span>
+<span class="s2">            skos:notation ?code .</span>
+<span class="s2">}</span>
+<span class="s2">ORDER BY ?code</span>
+<span class="s2">"""</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">code</span><span class="p">,</span> <span class="n">row</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>1 Employed
+2 Unemployed
+3 Not in the labour force
+</code></pre></div>
+<p>Une catégorie Codebook garde la valeur de son code (<code>catValu</code>) dans sa
+propriété <code>code</code>, que SKOS écrit en <code>skos:notation</code>. <code>USES_CATEGORY</code>
+n'a pas de terme publié : elle reste <code>ddigraph:usesCategory</code>. Une
+catégorie DDI-L n'a pas de notation : en DDI-L, la valeur appartient au
+code, dans sa propriété <code>value</code>, pas à la catégorie.</p>
+</details>
+<p><strong>Exercice 4 (O3).</strong> Les niveaux de la CITE 2011 de votre organisme sont
+le graphe SKOS ci-dessous. Les adresses sont inventées pour ce cours :
+l'UNESCO publie la CITE 2011, mais pas à ces adresses. Ajoutez le graphe au
+graphe RDF de <code>tests/fixtures/lfs_lifecycle.xml</code>. Puis, avec un
+<code>CONSTRUCT</code> SPARQL, ajoutez un <code>skos:exactMatch</code> de chaque catégorie dont
+le libellé nomme un seul niveau, comme « (ISCED 2) », vers ce niveau.
+Affichez chaque lien, trié.</p>
+<div class="highlight"><pre><span></span><code>@prefix skos: &lt;http://www.w3.org/2004/02/skos/core#&gt; .
+@prefix isced: &lt;https://example.org/isced2011/&gt; .
+isced:levels a skos:ConceptScheme ; skos:prefLabel "ISCED 2011 levels of education"@en .
+isced:0 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "0" ; skos:prefLabel "Early childhood education"@en .
+isced:1 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "1" ; skos:prefLabel "Primary education"@en .
+isced:2 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "2" ; skos:prefLabel "Lower secondary education"@en .
+isced:3 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "3" ; skos:prefLabel "Upper secondary education"@en .
+isced:4 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "4" ; skos:prefLabel "Post-secondary non-tertiary education"@en .
+isced:5 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "5" ; skos:prefLabel "Short-cycle tertiary education"@en .
+isced:6 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "6" ; skos:prefLabel "Bachelor's or equivalent level"@en .
+isced:7 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "7" ; skos:prefLabel "Master's or equivalent level"@en .
+isced:8 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "8" ; skos:prefLabel "Doctoral or equivalent level"@en .
+</code></pre></div>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>urn:ddi:example.nso:cat-education-2:1 exactMatch https://example.org/isced2011/2
+urn:ddi:example.nso:cat-education-3:1 exactMatch https://example.org/isced2011/3
+urn:ddi:example.nso:cat-education-4:1 exactMatch https://example.org/isced2011/4
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.rdf.writer</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_graph</span>
+
+<span class="n">PUBLISHED</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">@prefix skos: &lt;http://www.w3.org/2004/02/skos/core#&gt; .</span>
+<span class="s2">@prefix isced: &lt;https://example.org/isced2011/&gt; .</span>
+<span class="s2">isced:levels a skos:ConceptScheme ; skos:prefLabel "ISCED 2011 levels of education"@en .</span>
+<span class="s2">isced:0 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "0" ; skos:prefLabel "Early childhood education"@en .</span>
+<span class="s2">isced:1 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "1" ; skos:prefLabel "Primary education"@en .</span>
+<span class="s2">isced:2 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "2" ; skos:prefLabel "Lower secondary education"@en .</span>
+<span class="s2">isced:3 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "3" ; skos:prefLabel "Upper secondary education"@en .</span>
+<span class="s2">isced:4 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "4" ; skos:prefLabel "Post-secondary non-tertiary education"@en .</span>
+<span class="s2">isced:5 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "5" ; skos:prefLabel "Short-cycle tertiary education"@en .</span>
+<span class="s2">isced:6 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "6" ; skos:prefLabel "Bachelor's or equivalent level"@en .</span>
+<span class="s2">isced:7 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "7" ; skos:prefLabel "Master's or equivalent level"@en .</span>
+<span class="s2">isced:8 a skos:Concept ; skos:inScheme isced:levels ; skos:notation "8" ; skos:prefLabel "Doctoral or equivalent level"@en .</span>
+<span class="s2">"""</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">build_graph</span><span class="p">(</span><span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">))</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">PUBLISHED</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"turtle"</span><span class="p">)</span>
+
+<span class="n">links</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">PREFIX skos: &lt;http://www.w3.org/2004/02/skos/core#&gt;</span>
+<span class="s2">CONSTRUCT { ?category skos:exactMatch ?level }</span>
+<span class="s2">WHERE {</span>
+<span class="s2">  ?category a skos:Concept ; skos:prefLabel ?label .</span>
+<span class="s2">  ?level skos:inScheme &lt;https://example.org/isced2011/levels&gt; ; skos:notation ?code .</span>
+<span class="s2">  FILTER (CONTAINS(STR(?label), CONCAT("(ISCED ", ?code, ")")))</span>
+<span class="s2">}</span>
+<span class="s2">"""</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">category</span><span class="p">,</span> <span class="n">match</span><span class="p">,</span> <span class="n">level</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">links</span><span class="p">):</span>
+    <span class="n">graph</span><span class="o">.</span><span class="n">add</span><span class="p">((</span><span class="n">category</span><span class="p">,</span> <span class="n">match</span><span class="p">,</span> <span class="n">level</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">category</span><span class="p">,</span> <span class="s2">"exactMatch"</span><span class="p">,</span> <span class="n">level</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>urn:ddi:example.nso:cat-education-2:1 exactMatch https://example.org/isced2011/2
+urn:ddi:example.nso:cat-education-3:1 exactMatch https://example.org/isced2011/3
+urn:ddi:example.nso:cat-education-4:1 exactMatch https://example.org/isced2011/4
+</code></pre></div>
+<p>ddigraph n'écrit aucun <code>skos:exactMatch</code> : relier, c'est votre
+décision, donc c'est à vous de le construire. Le premier cycle du
+secondaire, le deuxième cycle du secondaire et le post-secondaire non
+supérieur correspondent chacun à un niveau. « Primary or less
+(ISCED 0-1) » et « Tertiary (ISCED 5-8) » couvrent plusieurs niveaux :
+ce ne sont pas des correspondances exactes, et le filtre les saute.
+SKOS a <code>skos:narrowMatch</code> pour elles : « Tertiary » est plus large que
+le niveau 6. Ce lien est aussi un jugement : c'est à une personne de le
+faire.</p>
+</details>
+<p><strong>Exercice 5 (O4).</strong> Dans le graphe RDF de
+<code>tests/fixtures/lfs_correspondence.xml</code>, comptez les cartes de concepts de
+chaque <code>xkos:Correspondence</code>. Employez <code>COUNT</code> et <code>GROUP BY</code>.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>urn:ddi:example.nso:age-lfs-broad:1 6
+urn:ddi:example.nso:isced1997-2011:1 9
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.rdf.writer</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_graph</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">build_graph</span><span class="p">(</span><span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_correspondence.xml"</span><span class="p">))</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">PREFIX xkos: &lt;http://rdf-vocabulary.ddialliance.org/xkos#&gt;</span>
+<span class="s2">SELECT ?correspondence (COUNT(?map) AS ?maps) WHERE {</span>
+<span class="s2">  ?correspondence a xkos:Correspondence ; xkos:madeOf ?map .</span>
+<span class="s2">}</span>
+<span class="s2">GROUP BY ?correspondence</span>
+<span class="s2">ORDER BY ?correspondence</span>
+<span class="s2">"""</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">correspondence</span><span class="p">,</span> <span class="n">row</span><span class="o">.</span><span class="n">maps</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>urn:ddi:example.nso:age-lfs-broad:1 6
+urn:ddi:example.nso:isced1997-2011:1 9
+</code></pre></div>
+<p>La première est une correspondance de systèmes de concepts : une carte
+par groupe d'âge. La seconde est une table de correspondance avec neuf
+cartes pour huit niveaux de la CITE 1997, puisque 5A apparaît deux
+fois. Les deux sortes tiennent leurs cartes par <code>HAS_CONCEPT_MAP</code> : les
+deux sont donc <code>xkos:madeOf</code> de leurs cartes.</p>
+</details>
+<hr />
+<h2 id="quiz">Quiz<a class="headerlink" href="#quiz" title="Lien permanent">&para;</a></h2>
+<details class="question" open="open">
+<summary>Question 1 (O1) : Pourquoi un code d'une liste DDI 3.3 est-il un nœud à part entière, alors qu'un code d'une liste DDI 3.1 ne l'est pas ?</summary>
+<p><strong>A.</strong> ddigraph crée un nœud pour chaque élément XML.</p>
+<p><strong>B.</strong> Un code DDI 3.3 a son propre identifiant, et un élément qui a sa propre identité est un nœud.</p>
+<p><strong>C.</strong> Les codes DDI 3.3 ont toujours une valeur, et les valeurs demandent des nœuds.</p>
+<p><strong>D.</strong> L'option <code>--flavor lifecycle</code> transforme les codes en nœuds.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> C'est l'identité qui décide, comme au module 4. C est
+tentant, puisqu'un code a bien une valeur, mais un code DDI 3.1 en
+a une aussi, et il reste une partie de sa liste. A est faux : un
+code sans identifiant n'est pas un nœud.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 2 (O2) : <code>MATCH (cl:CodeList)-[:HAS_CATEGORY]-&gt;(cat) RETURN cat.label</code> ne renvoie aucune ligne sur un fichier DDI 3.3 qui a des listes de codes. Quelle est la raison la plus probable ?</summary>
+<p><strong>A.</strong> Le fichier a été chargé sans <code>--replace</code>.</p>
+<p><strong>B.</strong> Les catégories sont des nœuds provisoires.</p>
+<p><strong>C.</strong> Chaque code a un identifiant : l'arête <code>HAS_CATEGORY</code> part donc du <code>Code</code>, une étape <code>CONTAINS</code> sous la liste de codes.</p>
+<p><strong>D.</strong> Neo4j a besoin de <code>HAS_CATEGORY*</code>, avec une étoile.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>C.</strong> Employez <code>(cl:CodeList)-[:CONTAINS*0..1]-&gt;()-[:HAS_CATEGORY]-&gt;(cat)</code>.
+B est tentant quand une requête ne renvoie rien, mais un nœud
+provisoire serait quand même trouvé. D suivrait des chaînes de
+catégories, qui n'existent pas.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 3 (O3) : Dans la forme SKOS d'une liste de codes DDI 3.3, quel nœud est le <code>skos:Concept</code> du schéma ?</summary>
+<p><strong>A.</strong> Le <code>Code</code>, avec la catégorie comme libellé.</p>
+<p><strong>B.</strong> La <code>Category</code>, qui est <code>skos:inScheme</code> de la liste de codes.</p>
+<p><strong>C.</strong> Le code et la catégorie, chacun dans le schéma.</p>
+<p><strong>D.</strong> Aucun : SKOS ne sait pas décrire une liste de codes avec des codes.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Un code DDI-L ne reçoit pas de classe SKOS. Sa catégorie est
+le concept, et c'est elle qui porte le libellé. A est tentant, car
+dans le graphe le code est le nœud voisin de la liste, mais SKOS le
+saute. Les triplets <code>ddigraph:contains</code> et <code>ddigraph:hasCategory</code>
+gardent le code pour qui en a besoin.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 4 (O3) : Vous voulez dire à un partenaire que votre catégorie signifie la même chose qu'un poste de sa classification publiée. Que vous donne ddigraph ?</summary>
+<p><strong>A.</strong> Un triplet <code>skos:exactMatch</code>, écrit par l'export quand les libellés concordent.</p>
+<p><strong>B.</strong> Rien pour le lien lui-même : vous ajoutez <code>skos:exactMatch</code> vous-même, par exemple avec un <code>CONSTRUCT</code> SPARQL.</p>
+<p><strong>C.</strong> Une relation <code>MATCHES</code> dans Neo4j.</p>
+<p><strong>D.</strong> La propriété <code>external_references</code>, écrite en <code>skos:exactMatch</code>.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Dire que deux choses ont le même sens est un jugement :
+ddigraph ne le devine pas. D est tentant, mais les références
+externes s'écrivent comme une seule <code>rdf:List</code> sous
+<code>ddigraph:externalReferences</code>, car une référence n'affirme pas
+l'identité.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 5 (O4) : Dans <code>lfs_correspondence.xml</code>, la table de correspondance de la CITE a une arête <code>HAS_SOURCE</code>, et chaque carte de concepts aussi. Lesquelles deviennent <code>xkos:sourceConcept</code> ?</summary>
+<p><strong>A.</strong> Toutes.</p>
+<p><strong>B.</strong> Seulement celle de la table, puisque la table est la correspondance.</p>
+<p><strong>C.</strong> Seulement celles des cartes, puisque seule leur source est un concept ; la source de la table est un niveau.</p>
+<p><strong>D.</strong> Aucune : XKOS n'a pas de terme pour la source.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>C.</strong> <code>xkos:sourceConcept</code> doit pointer vers un concept. La source
+de la table est un niveau, « ISCED 1997 levels » : elle ne garde
+que <code>ddigraph:hasSource</code>. A est tentant, car le type d'arête est le
+même, mais le terme publié dépend du point de départ de l'arête.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 6 (O4) : Un outil lit votre export et demande le <code>xkos:depth</code> de chaque niveau. Que lui répondez-vous ?</summary>
+<p><strong>A.</strong> Lisez <code>xkos:depth</code> sur chaque <code>xkos:ClassificationLevel</code>.</p>
+<p><strong>B.</strong> ddigraph n'écrit ni <code>xkos:depth</code>, ni <code>xkos:levels</code>, ni <code>xkos:classifiedUnder</code> ; on atteint les membres d'un niveau par <code>ddigraph:groups</code> ou d'autres arêtes <code>ddigraph:</code>.</p>
+<p><strong>C.</strong> Comptez les étapes <code>skos:inScheme</code> depuis le sommet.</p>
+<p><strong>D.</strong> La profondeur est le <code>ddigraph:ordinal</code> du niveau.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> ddigraph fait correspondre la classe du niveau, pas le reste
+du modèle de niveaux XKOS. A est ce qu'offrirait un export XKOS
+complet, d'où la tentation. La page
+<a href="../../advanced/skos-xkos/">SKOS et XKOS</a> liste ce qui n'est pas
+couvert.</p>
+</details>
+</details>
+<hr />
+<h2 id="verifiez-vos-acquis">Vérifiez vos acquis<a class="headerlink" href="#verifiez-vos-acquis" title="Lien permanent">&para;</a></h2>
+<ul class="task-list">
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais décrire comment une liste de codes, ses codes et ses catégories forment un graphe dans chaque variante DDI, et pourquoi un code DDI 3.2 ou 3.3 est un nœud à part entière. (O1)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais trouver les catégories d'une liste de codes, que ses codes aient un identifiant ou non, avec le chemin <code>CONTAINS*0..1</code> puis <code>HAS_CATEGORY</code>, en Python et en Cypher. (O2)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais interroger la forme SKOS d'une liste de codes, et relier ses catégories à une classification publiée. (O3)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais lire la forme XKOS d'une classification : ses correspondances, leurs paires de concepts et ses niveaux. (O4)</li>
+</ul>
+<hr />
+<p>Suivant : <a href="../module-10-one-query-many-engines/">Module 10 : Une requête, plusieurs moteurs</a></p>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pied de page" >
+        
+          
+          <a href="../module-08-linked-data/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: 8. Données liées">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Précédent
+              </span>
+              <div class="md-ellipsis">
+                8. Données liées
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../module-10-one-query-many-engines/" class="md-footer__link md-footer__link--next" aria-label="Suivant: 10. Une requête, plusieurs moteurs">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Suivant
+              </span>
+              <div class="md-ellipsis">
+                10. Une requête, plusieurs moteurs
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      &copy; 2026 Philippe Bisson - Licence MIT
+    </div>
+  
+  
+    Réalisé avec
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/pbisson44/ddigraph" target="_blank" rel="noopener" title="ddigraph sur GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://pypi.org/project/ddigraph/" target="_blank" rel="noopener" title="ddigraph sur PyPI" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://buymeacoffee.com/pbisson44" target="_blank" rel="noopener" title="Offrez-moi un café" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 21h18v-2H2M20 8h-2V5h2m0-2H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      
+<div class="md-progress" data-md-component="progress" role="progressbar" aria-label="Loading"></div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+          
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","search.share","search.suggest","toc.follow"],"redirect":"../../redirect.json","search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copié dans le presse-papier","clipboard.copy":"Copier dans le presse-papier","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 de plus sur cette page","search.result.more.other":"# de plus sur cette page","search.result.none":"Aucun document trouvé","search.result.one":"1 document trouvé","search.result.other":"# documents trouvés","search.result.placeholder":"Taper pour démarrer la recherche","search.result.term.missing":"Non trouvé","select.version":"Sélectionner la version"},"version":null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+    
+  <script>
+    document$.subscribe(function () {
+      var links = Array.prototype.slice.call(
+        document.querySelectorAll("a.md-select__link[data-dg-base]")
+      )
+      var lang = document.documentElement.getAttribute("lang")
+      var here = links.filter(function (link) { return link.hreflang === lang })[0]
+      var canonical = document.querySelector('link[rel="canonical"]')
+      var page = ""
+      if (here && canonical) {
+        var path = new URL(canonical.href).pathname
+        var base = here.getAttribute("data-dg-base")
+        if (path.indexOf(base) === 0) page = path.slice(base.length)
+      }
+      links.forEach(function (link) {
+        link.href = link.getAttribute("data-dg-base") + page
+      })
+    })
+  </script>
+
+  </body>
+</html>

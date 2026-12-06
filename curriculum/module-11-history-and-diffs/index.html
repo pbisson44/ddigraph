@@ -1,0 +1,4773 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Module 11 of the ddigraph course: keep each version of a DDI file in the ddigraph store as a numbered generation, see what changed between two versions, read the graph as it was at a given time, and reload Neo4j with only the changes.">
+      
+      
+      
+        <link rel="canonical" href="https://pbisson44.github.io/ddigraph/curriculum/module-11-history-and-diffs/">
+      
+      
+      
+      
+        <link rel="prev" href="../module-10-one-query-many-engines/">
+      
+      
+        <link rel="next" href="../module-12-your-own-pipeline/">
+      
+      
+        
+          <link rel="alternate" href="/ddigraph/" hreflang="en">
+        
+          <link rel="alternate" href="/ddigraph/fr/" hreflang="fr">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/ddigraph.svg">
+      <meta name="generator" content="zensical-0.1.5">
+    
+    
+      
+        <title>11. History and differences - ddigraph</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Don't show this again">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            
+            ddigraph 0.6 reads every DDI flavor into one graph. Coming from 0.5?
+    <a href="../../project/upgrading/">Upgrading to 0.6</a>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="ddigraph" class="md-header__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ddigraph
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              11. History and differences
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      
+<div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/curriculum/module-11-history-and-diffs/" hreflang="en" class="md-select__link" data-dg-base="/ddigraph/">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/fr/curriculum/module-11-history-and-diffs/" hreflang="fr" class="md-select__link" data-dg-base="/ddigraph/fr/">
+              Français
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/pbisson44/ddigraph" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Training curriculum
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/architecture/" class="md-tabs__link">
+          
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../backends/neo4j/" class="md-tabs__link">
+          
+  
+  Backends
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/cli/" class="md-tabs__link">
+          
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../advanced/tuning/" class="md-tabs__link">
+          
+  
+  Advanced
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/presentation/" class="md-tabs__link">
+          
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ddigraph" class="md-nav__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    ddigraph
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pbisson44/ddigraph" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Getting Started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quick Start
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/ten-minutes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10 Minutes to ddigraph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your First Queries
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Training curriculum
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Training curriculum
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tier 1: Foundations
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tier 1: Foundations
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-01-metadata-as-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. What DDI is, and why a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-02-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Set up your environment
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-03-look-before-you-load/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Look before you load
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-04-nodes-edges-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Nodes, edges and identity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-05-query-in-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Query in memory
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-06-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Prove it is right
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-07-first-database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Your first graph database
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tier 2: Advanced
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tier 2: Advanced
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-08-linked-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Linked data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-09-code-lists-skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Code lists, SKOS and XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-10-one-query-many-engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. One query, many engines
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. History and differences
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. History and differences
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-files-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Files change
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-add-a-file-to-the-store" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Add a file to the store
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-look-at-a-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Look at a generation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-change-the-file-and-add-it-again" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Change the file, and add it again
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-what-counts-as-a-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. What counts as a change
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-follow-the-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Follow the changes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-time-travel-with-as-of" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Time travel with --as-of
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-optional-reload-neo4j-with-only-the-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Optional: reload Neo4j with only the changes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#check-yourself" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Check yourself
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-12-your-own-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Your own pipeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-13-big-broken-untrusted/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Big, broken and untrusted files
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-14-grounding-a-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Ground a model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-15-tools-over-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Tools over the graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-16-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  16. Capstone projects
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tier 3: Backend tracks
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tier 3: Backend tracks
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-17-neo4j-in-depth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  17. Neo4j in depth
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-18-networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  18. NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-19-pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  19. pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-20-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. SQL: DuckDB and PostgreSQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-21-rdf-sparql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. RDF and SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-22-gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  22. Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-23-serve-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  23. Serve the graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tier 4: Topics
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tier 4: Topics
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-24-match-scores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  24. Same variable, two datasets
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../instructor-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Instructor guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cheat sheet
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../answer-keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Answer keys
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  User Guide
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  User Guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How It Loads Your Data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Node Identity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/relationships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Relationship Model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/fragments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-L FragmentInstance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sister-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use ddigraph with ddi-l and ddi2sdmx
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/lifecycle4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-Lifecycle 4.0 (experimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/cdi11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-CDI 1.1 (experimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The Store
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Queries Across Engines
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/adapter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Custom Adapters
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HTTP API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/dcat-ap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DCAT-AP Records
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Backends
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Backends
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/neo4j/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Neo4j
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF / SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/postgresql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PostgreSQL / DuckDB
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Demos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/metamodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Metamodel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ns/1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF Vocabulary
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Glossary
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Advanced
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Advanced
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/tuning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Performance Tuning
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/bulk-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bulk Import and Large Files
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rust-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The Rust Engine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The Sandbox
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/arrow-flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Arrow Flight
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/matching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Candidate Links
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Proofs (experimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/graph-vs-relational/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graph vs Relational
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI Readiness
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/interoperability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Standards Interoperability
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SKOS and XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rdf-case-study/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Case study: RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Project
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/presentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Presentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  FAQ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quality assurance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrading to 0.6
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-files-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Files change
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-add-a-file-to-the-store" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Add a file to the store
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-look-at-a-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Look at a generation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-change-the-file-and-add-it-again" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Change the file, and add it again
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-what-counts-as-a-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. What counts as a change
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-follow-the-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Follow the changes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-time-travel-with-as-of" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Time travel with --as-of
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-optional-reload-neo4j-with-only-the-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Optional: reload Neo4j with only the changes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercises" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercises
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#check-yourself" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Check yourself
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Training curriculum
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../module-08-linked-data/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Tier 2: Advanced
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="module-11-reload-history-and-differences">Module 11: Reload, history and differences<a class="headerlink" href="#module-11-reload-history-and-differences" title="Permanent link">&para;</a></h1>
+<div class="admonition info">
+<p class="admonition-title">Learning objectives</p>
+<p>By the end of this module, you can:</p>
+<ul>
+<li><strong>O1.</strong> Add a DDI file to the store as a new generation with <code>ddigraph store add</code>, and read <code>store list</code> and the store's folder.</li>
+<li><strong>O2.</strong> Read a generation's manifest with <code>store show</code>, and find the generation that was HEAD at a given time with <code>--as-of</code>.</li>
+<li><strong>O3.</strong> Compare two generations with <code>store diff</code>, and explain when a node counts as added, removed or changed.</li>
+<li><strong>O4.</strong> Follow a dataset's changes with <code>store changes --since N</code>, from the command line and with the <code>Store</code> class in Python.</li>
+</ul>
+</div>
+<p><strong>Prerequisites:</strong> <a href="../module-10-one-query-many-engines/">Module 10</a></p>
+<p><strong>Time:</strong> 40 min self-paced / 55 min instructor-led.</p>
+<p><strong>Needs:</strong> No server. Section 8 is optional and uses the Neo4j server from Module 7.</p>
+<p><strong>New in this module:</strong> <code>ddigraph store add</code>, <code>store list</code>, <code>store show</code>, <code>store diff</code>, <code>store changes</code>, <code>--as-of</code>, generation, HEAD, <code>ddigraph.store.Store</code>, <code>ddigraph load --store</code></p>
+<hr />
+<h2 id="1-files-change">1. Files change<a class="headerlink" href="#1-files-change" title="Permanent link">&para;</a></h2>
+<p>Metadata is not written once. A new wave of a survey relabels a variable,
+adds an answer, drops a question. You get a new version of the DDI file,
+and you want to know three things:</p>
+<ul>
+<li>What changed since the last version?</li>
+<li>What did the graph look like on a given day?</li>
+<li>Can a database get only the changes, not the whole file again?</li>
+</ul>
+<p>A plain <code>ddigraph load</code> cannot answer these. It merges the file into
+Neo4j, and keeps no record of the version before.</p>
+<p>The <strong>store</strong> can. It keeps each dataset's graph on disk, in a folder, as
+a series of numbered <strong>generations</strong>. Each time you add a file, its graph
+becomes the dataset's next generation. A generation never changes once it
+is written. The dataset's <strong>HEAD</strong> names its current generation, the last
+one written. The store needs no database and no extra.</p>
+<h2 id="2-add-a-file-to-the-store">2. Add a file to the store<a class="headerlink" href="#2-add-a-file-to-the-store" title="Permanent link">&para;</a></h2>
+<p>This module follows the sample Labour Force Survey in its Codebook file,
+<code>tests/fixtures/lfs_codebook.xml</code>. Work on a copy, <code>lfs.xml</code>, so you can
+edit it later. <code>ddigraph store add</code> reads the file and writes its graph as
+a generation. The dataset ID is the file name without its extension, as
+for <code>load</code>:</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code>cp<span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>lfs.xml
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>lfs.xml
+ddigraph<span class="w"> </span>store<span class="w"> </span>list
+find<span class="w"> </span>ddigraph-store<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort
+</code></pre></div>
+<p>Expected output:</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Generation 1 of dataset 'lfs': 80 nodes, 48 relationships
+lfs: HEAD 1, 1 generations
+ddigraph-store
+ddigraph-store/lfs
+ddigraph-store/lfs/000001
+ddigraph-store/lfs/000001/MANIFEST.json
+ddigraph-store/lfs/000001/nodes.seg
+ddigraph-store/lfs/000001/relationships.seg
+ddigraph-store/lfs/HEAD
+ddigraph-store/lfs/LOCK
+</code></pre></div>
+<p>The store is a plain folder, <code>ddigraph-store</code> by default. <code>--store DIR</code>
+picks another one. It holds a folder per dataset, and in it a folder per
+generation, <code>000001</code> here:</p>
+<ul>
+<li><code>MANIFEST.json</code> describes the generation;</li>
+<li><code>nodes.seg</code> and <code>relationships.seg</code> hold the graph, sorted by key;</li>
+<li><code>HEAD</code> holds the number of the current generation;</li>
+<li><code>LOCK</code> lets only one process write the dataset at a time.</li>
+</ul>
+<h2 id="3-look-at-a-generation">3. Look at a generation<a class="headerlink" href="#3-look-at-a-generation" title="Permanent link">&para;</a></h2>
+<p><code>ddigraph store show</code> prints the manifest of the dataset's HEAD:</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code>cp<span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>lfs.xml
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>lfs.xml<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+ddigraph<span class="w"> </span>store<span class="w"> </span>show<span class="w"> </span>lfs
+</code></pre></div>
+<p>Expected output:</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>{
+  "number": 1,
+  "created": "...",
+  "key_scheme": "b3-128/1",
+  "dataset_id": "lfs",
+  "dataset_key": "fc01e3add92c1c11565250caadaf0fb8",
+  "nodes": {
+    "rows": 80,
+    "sha256": "...",
+    "blocks": [
+      {
+        "first": "0dd72ce252f92a36fb4439b4e508bf78",
+        "offset": 0
+      }
+    ]
+  },
+  "relationships": {
+    "rows": 48,
+    "sha256": "...",
+    "blocks": [
+      {
+        "first": [
+          "195bc8feaa9f94e650e87d3cf243beae",
+          "ASKED_AS",
+          "9b90d3520b93a9990a8649e5b6255393",
+          null
+        ],
+        "offset": 0
+      }
+    ]
+  },
+  "model_hash": "...",
+  "root": "..."
+}
+</code></pre></div>
+<p>The <code>...</code> marks values that change on each run. The fields you need most:</p>
+<ul>
+<li><code>number</code> is the generation's number, from 1.</li>
+<li><code>created</code> is when the store wrote it, in UTC. This is <strong>transaction
+  time</strong>: when the store learned about the graph, not the date the
+  metadata describes.</li>
+<li><code>dataset_key</code> is the key of the dataset's Dataset node.</li>
+<li><code>rows</code> counts the nodes and the relationships. The <code>sha256</code> and the
+  <code>blocks</code> let the store check each file and jump to a key.</li>
+<li><code>root</code> sums up the whole generation in one hash. Two generations with
+  the same root hold the same graph.</li>
+</ul>
+<p><code>--generation N</code> shows another generation. <code>--json</code> prints the graph
+itself, in the shape of <code>ddigraph export --format json</code>.</p>
+<h2 id="4-change-the-file-and-add-it-again">4. Change the file, and add it again<a class="headerlink" href="#4-change-the-file-and-add-it-again" title="Permanent link">&para;</a></h2>
+<p>Now play the part of the survey team. They send a new version of the file,
+with two changes that survey teams often make:</p>
+<p><strong>A new region.</strong> The country made a new region, Central, from parts of
+the North and the South. So the categories of REGION go from five to six:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Capital region</td>
+<td>Capital region</td>
+</tr>
+<tr>
+<td>2</td>
+<td>North</td>
+<td>North</td>
+</tr>
+<tr>
+<td>3</td>
+<td>South</td>
+<td>South</td>
+</tr>
+<tr>
+<td>4</td>
+<td>East</td>
+<td>East</td>
+</tr>
+<tr>
+<td>5</td>
+<td>West</td>
+<td>West</td>
+</tr>
+<tr>
+<td>6</td>
+<td></td>
+<td>Central</td>
+</tr>
+</tbody>
+</table>
+<p><strong>A reworded question.</strong> Some people left their overtime out of their
+usual hours. So the HOURS question now says that overtime counts:</p>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Text of the HOURS question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Before</td>
+<td>How many hours a week do you usually work in your main job?</td>
+</tr>
+<tr>
+<td>After</td>
+<td>How many hours a week do you usually work in your main job, including overtime?</td>
+</tr>
+</tbody>
+</table>
+<p>This small Python step makes both changes, on the lines that are already
+there, so no other element moves. Then the file goes into the store again,
+and <code>store diff</code> compares the two generations:</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code>cp<span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>lfs.xml
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>lfs.xml
+python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<span class="s">from pathlib import Path</span>
+
+<span class="s">path = Path("lfs.xml")</span>
+<span class="s">text = path.read_text(encoding="utf-8")</span>
+<span class="s">text = text.replace("&lt;labl&gt;West&lt;/labl&gt;&lt;/catgry&gt;", "&lt;labl&gt;West&lt;/labl&gt;&lt;/catgry&gt;&lt;catgry&gt;&lt;catValu&gt;6&lt;/catValu&gt;&lt;labl&gt;Central&lt;/labl&gt;&lt;/catgry&gt;")</span>
+<span class="s">text = text.replace("usually work in your main job?", "usually work in your main job, including overtime?")</span>
+<span class="s">path.write_text(text, encoding="utf-8")</span>
+<span class="s">EOF</span>
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>lfs.xml
+ddigraph<span class="w"> </span>store<span class="w"> </span>list
+ddigraph<span class="w"> </span>store<span class="w"> </span>diff<span class="w"> </span>lfs<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span>
+</code></pre></div>
+<p>Expected output:</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Generation 1 of dataset 'lfs': 80 nodes, 48 relationships
+Generation 2 of dataset 'lfs': 81 nodes, 49 relationships
+lfs: HEAD 2, 2 generations
+Nodes: 1 added, 0 removed, 2 changed
+Relationships: 1 added, 0 removed
+</code></pre></div>
+<p>The new region is one added node, a Category. Its <code>USES_CATEGORY</code> edge
+from REGION is one added relationship. The new wording changed two nodes,
+as the next section shows. Generation 1 is still there, unchanged, and
+HEAD is now 2.</p>
+<h2 id="5-what-counts-as-a-change">5. What counts as a change<a class="headerlink" href="#5-what-counts-as-a-change" title="Permanent link">&para;</a></h2>
+<p><code>store diff --json</code> prints the rows themselves. This step reads them and
+prints, for each row, what kind of change it is, the node's type and its
+label:</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code>cp<span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>lfs.xml
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>lfs.xml<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<span class="s">from pathlib import Path</span>
+
+<span class="s">path = Path("lfs.xml")</span>
+<span class="s">text = path.read_text(encoding="utf-8")</span>
+<span class="s">text = text.replace("&lt;labl&gt;West&lt;/labl&gt;&lt;/catgry&gt;", "&lt;labl&gt;West&lt;/labl&gt;&lt;/catgry&gt;&lt;catgry&gt;&lt;catValu&gt;6&lt;/catValu&gt;&lt;labl&gt;Central&lt;/labl&gt;&lt;/catgry&gt;")</span>
+<span class="s">text = text.replace("usually work in your main job?", "usually work in your main job, including overtime?")</span>
+<span class="s">path.write_text(text, encoding="utf-8")</span>
+<span class="s">EOF</span>
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>lfs.xml<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+ddigraph<span class="w"> </span>store<span class="w"> </span>diff<span class="w"> </span>lfs<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span>
+<span class="s2">import json, sys</span>
+<span class="s2">delta = json.load(sys.stdin)</span>
+<span class="s2">for kind, rows in delta.items():</span>
+<span class="s2">    for row in rows:</span>
+<span class="s2">        what = row.get('label') or row.get('type')</span>
+<span class="s2">        label = row['properties'].get('label') or {}</span>
+<span class="s2">        print(kind, what, label.get('value', ''))</span>
+<span class="s2">"</span>
+</code></pre></div>
+<p>Expected output:</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>added Category Central
+changed Variable Usual weekly hours in the main job
+changed Question How many hours a week do you usually work in your main job, including overtime?
+added_relationships USES_CATEGORY
+</code></pre></div>
+<p>The Question changed: its text is new. The Variable HOURS changed too,
+though its label did not. In a Codebook, a variable keeps a copy of its
+question's text, in its <code>question_text</code> property, so that copy changed
+as well.</p>
+<p>The rules behind those words:</p>
+<ul>
+<li><strong>A node is the same node</strong> in both generations when it has the same
+  key (Module 4). A key the newer generation lacks is <strong>removed</strong>; a key
+  only the newer one has is <strong>added</strong>.</li>
+<li><strong>A node is changed</strong> when its properties, its type label, its stub
+  reason or its <strong>provenance</strong> differ. Provenance is where the node was
+  read: the file's path and the line. So a node that only moved in the
+  file counts as changed, and so does every node of a file read from
+  another path (Exercise 3). That is why the Python step above kept every
+  element on its line.</li>
+<li><strong>A relationship</strong> is known by its start, its type, its end and its
+  ordinal. It is only ever added or removed. When its resolution or
+  properties change, the old one is removed and the new one added.</li>
+</ul>
+<h2 id="6-follow-the-changes">6. Follow the changes<a class="headerlink" href="#6-follow-the-changes" title="Permanent link">&para;</a></h2>
+<p><code>store diff</code> compares any two generations. <code>store changes</code> is made for a
+program that follows a dataset. <code>--since N</code> names the generation the
+program holds, and <code>--to M</code> the one it wants, HEAD by default. Without
+<code>--json</code>, it prints the counts. With <code>--json</code>, it prints one JSON object per
+line, then a last line with the generation it reached:</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code>cp<span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>lfs.xml
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>lfs.xml<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<span class="s">from pathlib import Path</span>
+
+<span class="s">path = Path("lfs.xml")</span>
+<span class="s">text = path.read_text(encoding="utf-8")</span>
+<span class="s">text = text.replace("&lt;labl&gt;West&lt;/labl&gt;&lt;/catgry&gt;", "&lt;labl&gt;West&lt;/labl&gt;&lt;/catgry&gt;&lt;catgry&gt;&lt;catValu&gt;6&lt;/catValu&gt;&lt;labl&gt;Central&lt;/labl&gt;&lt;/catgry&gt;")</span>
+<span class="s">text = text.replace("usually work in your main job?", "usually work in your main job, including overtime?")</span>
+<span class="s">path.write_text(text, encoding="utf-8")</span>
+<span class="s">EOF</span>
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>lfs.xml<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+ddigraph<span class="w"> </span>store<span class="w"> </span>changes<span class="w"> </span>lfs<span class="w"> </span>--since<span class="w"> </span><span class="m">1</span>
+ddigraph<span class="w"> </span>store<span class="w"> </span>changes<span class="w"> </span>lfs<span class="w"> </span>--since<span class="w"> </span><span class="m">1</span><span class="w"> </span>--json
+</code></pre></div>
+<p>Expected output:</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Nodes: 1 added, 0 removed, 2 changed
+Relationships: 1 added, 0 removed
+{"change":"added","row":{"key":"7f7871d6b3e7886f0c5d070a9109c442","label":"Category",...}}
+{"change":"changed","row":{"key":"8108b790af0484c90f7174ca08253e3c","label":"Variable",...}}
+{"change":"changed","row":{"key":"84475a04f0a2e39eefc99684d883f9fd","label":"Question",...}}
+{"change":"added_relationship","row":{"type":"USES_CATEGORY","start":"2df0c080b51783641d565baffce1b668",...}}
+{"generation":2,"root":"..."}
+</code></pre></div>
+<p>The rows come in the order a database applies them: removed
+relationships, removed nodes, added and changed nodes, then added
+relationships. So a program applies the lines in order, then keeps the
+generation of the last line as its next <code>--since</code>. <code>--since 0</code> gives the
+whole generation, as if the program held nothing.</p>
+<h2 id="7-time-travel-with-as-of">7. Time travel with --as-of<a class="headerlink" href="#7-time-travel-with-as-of" title="Permanent link">&para;</a></h2>
+<p><code>store show --as-of TIME</code> shows the generation that was HEAD at that time.
+A time with no offset is UTC. This step saves the <code>created</code> time of
+generation 1, adds generation 2, then asks which generation was HEAD at
+the saved time, and which one is HEAD now:</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code>cp<span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>lfs.xml
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>lfs.xml<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<span class="nv">first</span><span class="o">=</span><span class="k">$(</span>ddigraph<span class="w"> </span>store<span class="w"> </span>show<span class="w"> </span>lfs<span class="w"> </span><span class="p">|</span><span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import json, sys; print(json.load(sys.stdin)['created'])"</span><span class="k">)</span>
+python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<span class="s">from pathlib import Path</span>
+
+<span class="s">path = Path("lfs.xml")</span>
+<span class="s">text = path.read_text(encoding="utf-8")</span>
+<span class="s">text = text.replace("&lt;labl&gt;West&lt;/labl&gt;&lt;/catgry&gt;", "&lt;labl&gt;West&lt;/labl&gt;&lt;/catgry&gt;&lt;catgry&gt;&lt;catValu&gt;6&lt;/catValu&gt;&lt;labl&gt;Central&lt;/labl&gt;&lt;/catgry&gt;")</span>
+<span class="s">text = text.replace("usually work in your main job?", "usually work in your main job, including overtime?")</span>
+<span class="s">path.write_text(text, encoding="utf-8")</span>
+<span class="s">EOF</span>
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>lfs.xml<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+ddigraph<span class="w"> </span>store<span class="w"> </span>show<span class="w"> </span>lfs<span class="w"> </span>--as-of<span class="w"> </span><span class="s2">"</span><span class="nv">$first</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import json, sys; print('then:', json.load(sys.stdin)['number'])"</span>
+ddigraph<span class="w"> </span>store<span class="w"> </span>show<span class="w"> </span>lfs<span class="w"> </span><span class="p">|</span><span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import json, sys; print('now:', json.load(sys.stdin)['number'])"</span>
+ddigraph<span class="w"> </span>store<span class="w"> </span>show<span class="w"> </span>lfs<span class="w"> </span>--as-of<span class="w"> </span><span class="m">2000</span>-01-01T00:00:00<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"exit code </span><span class="nv">$?</span><span class="s2">"</span>
+</code></pre></div>
+<p>Expected output:</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>then: 1
+now: 2
+The store has no generation of dataset 'lfs' created at or before 2000-01-01T00:00:00
+exit code 1
+</code></pre></div>
+<p>A time before the first generation is refused, with exit code 1.
+<code>--as-of</code> works with <code>--json</code> too, to read the whole graph as it was then
+(Exercise 2). The <a href="../../user-guide/store/">store page</a> covers <code>gc</code>, which
+removes old generations, and <code>stubs</code>.</p>
+<h2 id="8-optional-reload-neo4j-with-only-the-changes">8. Optional: reload Neo4j with only the changes<a class="headerlink" href="#8-optional-reload-neo4j-with-only-the-changes" title="Permanent link">&para;</a></h2>
+<p>A load <strong>through the store</strong> writes the file as the next generation, then
+sends Neo4j only the delta since the generation Neo4j holds. Neo4j keeps a
+small marker node per dataset that names that generation. Add <code>--store</code>
+after the file. This step needs the Neo4j server and the
+<code>DDIGRAPH_NEO4J_*</code> variables you set in Module 2. It uses the dataset
+<code>m11-lfs</code>, and removes the dataset and its marker at the end:</p>
+<!-- runnable: neo4j -->
+
+<div class="highlight"><pre><span></span><code>cp<span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>lfs.xml
+ddigraph<span class="w"> </span>load<span class="w"> </span>lfs.xml<span class="w"> </span>--dataset-id<span class="w"> </span>m11-lfs<span class="w"> </span>--store<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">2</span>
+python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<span class="s">from pathlib import Path</span>
+
+<span class="s">path = Path("lfs.xml")</span>
+<span class="s">text = path.read_text(encoding="utf-8")</span>
+<span class="s">text = text.replace("&lt;labl&gt;West&lt;/labl&gt;&lt;/catgry&gt;", "&lt;labl&gt;West&lt;/labl&gt;&lt;/catgry&gt;&lt;catgry&gt;&lt;catValu&gt;6&lt;/catValu&gt;&lt;labl&gt;Central&lt;/labl&gt;&lt;/catgry&gt;")</span>
+<span class="s">text = text.replace("usually work in your main job?", "usually work in your main job, including overtime?")</span>
+<span class="s">path.write_text(text, encoding="utf-8")</span>
+<span class="s">EOF</span>
+ddigraph<span class="w"> </span>load<span class="w"> </span>lfs.xml<span class="w"> </span>--dataset-id<span class="w"> </span>m11-lfs<span class="w"> </span>--store<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">2</span>
+python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<span class="s">import os</span>
+
+<span class="s">from neo4j import GraphDatabase</span>
+
+<span class="s">from ddigraph.lens.neo4j import Neo4jLens</span>
+
+<span class="s">auth = (os.environ["DDIGRAPH_NEO4J_USER"], os.environ["DDIGRAPH_NEO4J_PASSWORD"])</span>
+<span class="s">with GraphDatabase.driver(os.environ["DDIGRAPH_NEO4J_URI"], auth=auth) as driver:</span>
+<span class="s">    print("purged", Neo4jLens(driver).purge("m11-lfs"), "nodes")</span>
+<span class="s">    driver.execute_query("MATCH (marker:DDILoad {dataset_id: $id}) DELETE marker", id="m11-lfs")</span>
+<span class="s">EOF</span>
+</code></pre></div>
+<p>Expected output:</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Ingestion complete: dataset_id=m11-lfs, nodes_written=80, relationships_written=48, ...
+Store: generation=1, delta_from=None, nodes_removed=0, relationships_removed=0
+Ingestion complete: dataset_id=m11-lfs, nodes_written=3, relationships_written=1, ...
+Store: generation=2, delta_from=1, nodes_removed=0, relationships_removed=0
+purged 81 nodes
+</code></pre></div>
+<p>The first load wrote the whole generation: <code>delta_from=None</code>. The second
+wrote only the three nodes and the one relationship that changed, as the
+delta from generation 1. On a file of 100,000 nodes where ten change, that
+is the difference between minutes and a second. The
+<a href="../../user-guide/store/">store page</a> explains how a crash in the middle
+still ends in the right graph, and how <code>ddigraph repair</code> puts back what
+someone changed by hand.</p>
+<hr />
+<h2 id="exercises">Exercises<a class="headerlink" href="#exercises" title="Permanent link">&para;</a></h2>
+<div class="admonition example">
+<p class="admonition-title">Scenario</p>
+<p>You run the metadata pipeline of a statistical agency. Each quarter,
+the Labour Force Survey team sends new versions of its DDI files. Your
+users ask what changed, and the website wants only the changes.</p>
+</div>
+<p><strong>Exercise 1 (O1).</strong> Make a store in a folder called <code>agency-store</code> (use
+<code>--store</code>). Add the survey's DDI-L file, <code>tests/fixtures/lfs_lifecycle.xml</code>,
+as the dataset <code>lfs-lifecycle</code>, and its DDI-CDI file,
+<code>tests/fixtures/lfs_cdi.xml</code>, as the dataset <code>lfs-cdi</code>. Then list the
+store.</p>
+<p>Expected output:</p>
+<div class="highlight"><pre><span></span><code>Generation 1 of dataset 'lfs-lifecycle': 87 nodes, 108 relationships
+Generation 1 of dataset 'lfs-cdi': 91 nodes, 92 relationships
+lfs-cdi: HEAD 1, 1 generations
+lfs-lifecycle: HEAD 1, 1 generations
+</code></pre></div>
+<details class="success">
+<summary>Answer</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>tests/fixtures/lfs_lifecycle.xml<span class="w"> </span>--dataset-id<span class="w"> </span>lfs-lifecycle<span class="w"> </span>--store<span class="w"> </span>agency-store
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>tests/fixtures/lfs_cdi.xml<span class="w"> </span>--dataset-id<span class="w"> </span>lfs-cdi<span class="w"> </span>--store<span class="w"> </span>agency-store
+ddigraph<span class="w"> </span>store<span class="w"> </span>list<span class="w"> </span>--store<span class="w"> </span>agency-store
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>Generation 1 of dataset 'lfs-lifecycle': 87 nodes, 108 relationships
+Generation 1 of dataset 'lfs-cdi': 91 nodes, 92 relationships
+lfs-cdi: HEAD 1, 1 generations
+lfs-lifecycle: HEAD 1, 1 generations
+</code></pre></div>
+<p>Each dataset has its own folder and its own HEAD, so one store holds
+many files of any flavor, here the same survey in two of them.
+<code>store list</code> sorts the datasets by ID.</p>
+</details>
+<p><strong>Exercise 2 (O2).</strong> Make the two generations of <code>lfs</code> as in section 4,
+saving the <code>created</code> time of generation 1. Then use <code>store show --as-of</code>
+with <code>--json</code> to print the text of the HOURS question (DDI ID <code>Q-HOURS</code>)
+as it was at that time, and <code>store show --json</code> to print it now.</p>
+<p>Expected output:</p>
+<div class="highlight"><pre><span></span><code>then: How many hours a week do you usually work in your main job?
+now: How many hours a week do you usually work in your main job, including overtime?
+</code></pre></div>
+<details class="success">
+<summary>Answer</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code>cp<span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>lfs.xml
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>lfs.xml<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<span class="nv">first</span><span class="o">=</span><span class="k">$(</span>ddigraph<span class="w"> </span>store<span class="w"> </span>show<span class="w"> </span>lfs<span class="w"> </span><span class="p">|</span><span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import json, sys; print(json.load(sys.stdin)['created'])"</span><span class="k">)</span>
+python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<span class="s">from pathlib import Path</span>
+
+<span class="s">path = Path("lfs.xml")</span>
+<span class="s">text = path.read_text(encoding="utf-8")</span>
+<span class="s">text = text.replace("&lt;labl&gt;West&lt;/labl&gt;&lt;/catgry&gt;", "&lt;labl&gt;West&lt;/labl&gt;&lt;/catgry&gt;&lt;catgry&gt;&lt;catValu&gt;6&lt;/catValu&gt;&lt;labl&gt;Central&lt;/labl&gt;&lt;/catgry&gt;")</span>
+<span class="s">text = text.replace("usually work in your main job?", "usually work in your main job, including overtime?")</span>
+<span class="s">path.write_text(text, encoding="utf-8")</span>
+<span class="s">EOF</span>
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>lfs.xml<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+cat<span class="w"> </span>&gt;<span class="w"> </span>label.py<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<span class="s">import json</span>
+<span class="s">import sys</span>
+
+<span class="s">graph = json.load(sys.stdin)</span>
+<span class="s">for node in graph["nodes"]:</span>
+<span class="s">    if node["properties"].get("ddi_id") == "Q-HOURS":</span>
+<span class="s">        print(sys.argv[1], node["properties"]["label"]["value"])</span>
+<span class="s">EOF</span>
+ddigraph<span class="w"> </span>store<span class="w"> </span>show<span class="w"> </span>lfs<span class="w"> </span>--as-of<span class="w"> </span><span class="s2">"</span><span class="nv">$first</span><span class="s2">"</span><span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>python<span class="w"> </span>label.py<span class="w"> </span><span class="k">then</span>:
+ddigraph<span class="w"> </span>store<span class="w"> </span>show<span class="w"> </span>lfs<span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>python<span class="w"> </span>label.py<span class="w"> </span>now:
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>then: How many hours a week do you usually work in your main job?
+now: How many hours a week do you usually work in your main job, including overtime?
+</code></pre></div>
+<p>Generation 1 never changes, so <code>--as-of</code> reads the graph exactly as it
+was when it was written. In the JSON, a text property is an object with
+its <code>value</code> and its <code>lang</code>.</p>
+</details>
+<p><strong>Exercise 3 (O3).</strong> A colleague renames the file before adding it again,
+with no change to its content. Add <code>lfs.xml</code>, copy it to <code>renamed.xml</code>,
+add the copy to the same dataset with <code>--dataset-id lfs</code>, and print the
+diff. Explain the result.</p>
+<p>Expected output:</p>
+<div class="highlight"><pre><span></span><code>Generation 2 of dataset 'lfs': 80 nodes, 48 relationships
+Nodes: 0 added, 0 removed, 80 changed
+Relationships: 0 added, 0 removed
+</code></pre></div>
+<details class="success">
+<summary>Answer</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code>cp<span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>lfs.xml
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>lfs.xml<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+cp<span class="w"> </span>lfs.xml<span class="w"> </span>renamed.xml
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>renamed.xml<span class="w"> </span>--dataset-id<span class="w"> </span>lfs
+ddigraph<span class="w"> </span>store<span class="w"> </span>diff<span class="w"> </span>lfs<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>Generation 2 of dataset 'lfs': 80 nodes, 48 relationships
+Nodes: 0 added, 0 removed, 80 changed
+Relationships: 0 added, 0 removed
+</code></pre></div>
+<p>Every node is changed, though no value is. Each node's provenance holds
+the file's path, and the path changed. So keep a dataset's file at one
+path, or expect a diff that lists every node.</p>
+</details>
+<p><strong>Exercise 4 (O4).</strong> Make the two generations of <code>lfs</code> as in section 4.
+Then write a Python script that uses <code>ddigraph.store.Store</code> to print the
+dataset's HEAD, the number of nodes in each generation, the label of each
+added node and the type of each changed node from generation 1 to 2, and
+each row of <code>changes(since=1)</code>, with the class name of the row.</p>
+<p>Expected output:</p>
+<div class="highlight"><pre><span></span><code>HEAD 2
+generation 1: 80 nodes
+generation 2: 81 nodes
+added: ['Central']
+changed: ['Variable', 'Question']
+added Node
+changed Node
+changed Node
+added_relationship Relationship
+</code></pre></div>
+<details class="success">
+<summary>Answer</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">Store</span>
+
+<span class="n">shutil</span><span class="o">.</span><span class="n">copyfile</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="s2">"lfs.xml"</span><span class="p">)</span>
+<span class="n">store</span> <span class="o">=</span> <span class="n">Store</span><span class="p">(</span><span class="s2">"ddigraph-store"</span><span class="p">)</span>
+<span class="n">store</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"lfs"</span><span class="p">,</span> <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"lfs.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"lfs"</span><span class="p">),</span> <span class="n">memory_limit</span><span class="o">=</span><span class="mi">64</span> <span class="o">*</span> <span class="mi">2</span><span class="o">**</span><span class="mi">20</span><span class="p">)</span>
+
+<span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"lfs.xml"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
+    <span class="s2">"&lt;labl&gt;West&lt;/labl&gt;&lt;/catgry&gt;"</span><span class="p">,</span>
+    <span class="s2">"&lt;labl&gt;West&lt;/labl&gt;&lt;/catgry&gt;&lt;catgry&gt;&lt;catValu&gt;6&lt;/catValu&gt;&lt;labl&gt;Central&lt;/labl&gt;&lt;/catgry&gt;"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
+    <span class="s2">"usually work in your main job?"</span><span class="p">,</span> <span class="s2">"usually work in your main job, including overtime?"</span>
+<span class="p">)</span>
+<span class="n">path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">store</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"lfs"</span><span class="p">,</span> <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"lfs.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"lfs"</span><span class="p">),</span> <span class="n">memory_limit</span><span class="o">=</span><span class="mi">64</span> <span class="o">*</span> <span class="mi">2</span><span class="o">**</span><span class="mi">20</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"HEAD"</span><span class="p">,</span> <span class="n">store</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="s2">"lfs"</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">generation</span> <span class="ow">in</span> <span class="n">store</span><span class="o">.</span><span class="n">generations</span><span class="p">(</span><span class="s2">"lfs"</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"generation </span><span class="si">{</span><span class="n">generation</span><span class="o">.</span><span class="n">number</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">generation</span><span class="o">.</span><span class="n">nodes</span><span class="o">.</span><span class="n">rows</span><span class="si">}</span><span class="s2"> nodes"</span><span class="p">)</span>
+
+<span class="n">delta</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="s2">"lfs"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"added:"</span><span class="p">,</span> <span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"label"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">delta</span><span class="o">.</span><span class="n">added</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"changed:"</span><span class="p">,</span> <span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">delta</span><span class="o">.</span><span class="n">changed</span><span class="p">])</span>
+
+<span class="k">for</span> <span class="n">change</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">store</span><span class="o">.</span><span class="n">changes</span><span class="p">(</span><span class="s2">"lfs"</span><span class="p">,</span> <span class="n">since</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">change</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">row</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>HEAD 2
+generation 1: 80 nodes
+generation 2: 81 nodes
+added: ['Central']
+changed: ['Variable', 'Question']
+added Node
+changed Node
+changed Node
+added_relationship Relationship
+</code></pre></div>
+<p><code>Store.write</code> takes any graph stream, here from <code>ir.parse</code>, and a
+memory limit for its sort. <code>diff</code> gives the whole delta at once;
+<code>changes</code> streams it as <code>(change, row)</code> pairs, each row an IR <code>Node</code> or
+<code>Relationship</code>, in the order a database applies them.</p>
+</details>
+<hr />
+<h2 id="quiz">Quiz<a class="headerlink" href="#quiz" title="Permanent link">&para;</a></h2>
+<details class="question" open="open">
+<summary>Question 1 (O1): You add a new version of a file to the store. What happens to the generation before it?</summary>
+<p><strong>A.</strong> It is replaced by the new one.</p>
+<p><strong>B.</strong> It stays on disk, unchanged; HEAD now names the new generation.</p>
+<p><strong>C.</strong> It is merged with the new one, as <code>ddigraph load</code> merges.</p>
+<p><strong>D.</strong> It is deleted once the new one is written.</p>
+<details class="success">
+<summary>Answer</summary>
+<p><strong>B.</strong> A generation never changes once written, and old ones stay
+until <code>store gc</code> removes them. C is tempting because it is what a
+plain load does to Neo4j, but the store keeps each version whole.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 2 (O2): A manifest's <code>created</code> is <code>2026-03-02T09:15:00Z</code>, but the survey describes 2025. What does <code>created</code> record?</summary>
+<p><strong>A.</strong> The reference period of the survey.</p>
+<p><strong>B.</strong> The date in the DDI file's citation.</p>
+<p><strong>C.</strong> When the store wrote the generation, in UTC: the time the store learned about the graph.</p>
+<p><strong>D.</strong> The last time someone read the generation.</p>
+<details class="success">
+<summary>Answer</summary>
+<p><strong>C.</strong> It is transaction time. A and B are tempting because they are
+dates about the metadata, but the store never reads them: DDI keeps
+those in its own versions and dates.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 3 (O2): You run <code>store show lfs --as-of 2026-03-01T12:00:00</code>. Generation 1 was created at 09:00 UTC that day and generation 2 at 15:00 UTC. Which do you get?</summary>
+<p><strong>A.</strong> Generation 1, the newest one created at or before that time.</p>
+<p><strong>B.</strong> Generation 2, the nearest one in time.</p>
+<p><strong>C.</strong> An error, since no generation was created at exactly 12:00.</p>
+<p><strong>D.</strong> It depends on your computer's time zone.</p>
+<details class="success">
+<summary>Answer</summary>
+<p><strong>A.</strong> <code>--as-of</code> gives the generation that was HEAD at that time. D
+is tempting, but a time with no offset is always read as UTC,
+whatever your computer's time zone.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 4 (O3): You add a blank line at the top of a DDI file and add it to the store again. What does <code>store diff</code> report?</summary>
+<p><strong>A.</strong> No change, since no value changed.</p>
+<p><strong>B.</strong> Every node whose element starts below the new line is changed, because its line is part of its provenance.</p>
+<p><strong>C.</strong> Every node is removed and added again.</p>
+<p><strong>D.</strong> Only the Dataset node is changed.</p>
+<details class="success">
+<summary>Answer</summary>
+<p><strong>B.</strong> The key does not change, so nothing is removed or added (C).
+But provenance holds the line, so the nodes that moved are changed.
+A is what you might expect, which is why section 4 edits the file
+without adding lines.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 5 (O3): A reference moves from the second place to the first in an ordered list. How does the diff show it?</summary>
+<p><strong>A.</strong> As one changed relationship.</p>
+<p><strong>B.</strong> As a removed relationship and an added one, since the ordinal is part of its identity.</p>
+<p><strong>C.</strong> It does not show: order is not stored.</p>
+<p><strong>D.</strong> As a changed node at the start of the relationship.</p>
+<details class="success">
+<summary>Answer</summary>
+<p><strong>B.</strong> A relationship is known by its start, type, end and ordinal,
+so a new ordinal makes a new relationship. A is tempting, but a
+relationship is never "changed", only removed and added.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 6 (O4): A program has applied the rows of <code>store changes lfs --since 3 --json</code>. Which <code>--since</code> should it pass next time?</summary>
+<p><strong>A.</strong> 3 again, to be safe.</p>
+<p><strong>B.</strong> 4.</p>
+<p><strong>C.</strong> The <code>generation</code> of the last line of the output it applied.</p>
+<p><strong>D.</strong> 0, to get everything.</p>
+<details class="success">
+<summary>Answer</summary>
+<p><strong>C.</strong> The last line names the generation the rows lead to, which
+may be more than one step past 3. B assumes one new generation per
+run, which is often wrong. D works but sends the whole graph every
+time.</p>
+</details>
+</details>
+<hr />
+<h2 id="check-yourself">Check yourself<a class="headerlink" href="#check-yourself" title="Permanent link">&para;</a></h2>
+<ul class="task-list">
+<li class="task-list-item"><input type="checkbox" disabled/> I can add a DDI file to the store as a new generation with <code>ddigraph store add</code>, and read <code>store list</code> and the store's folder. (O1)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> I can read a generation's manifest with <code>store show</code>, and find the generation that was HEAD at a given time with <code>--as-of</code>. (O2)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> I can compare two generations with <code>store diff</code>, and explain when a node counts as added, removed or changed. (O3)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> I can follow a dataset's changes with <code>store changes --since N</code>, from the command line and with the <code>Store</code> class in Python. (O4)</li>
+</ul>
+<hr />
+<p>Next: <a href="../module-12-your-own-pipeline/">Module 12: Build your own pipeline and lens</a></p>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../module-10-one-query-many-engines/" class="md-footer__link md-footer__link--prev" aria-label="Previous: 10. One query, many engines">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                10. One query, many engines
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../module-12-your-own-pipeline/" class="md-footer__link md-footer__link--next" aria-label="Next: 12. Your own pipeline">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                12. Your own pipeline
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 Philippe Bisson - MIT License
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/pbisson44/ddigraph" target="_blank" rel="noopener" title="ddigraph on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://pypi.org/project/ddigraph/" target="_blank" rel="noopener" title="ddigraph on PyPI" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://buymeacoffee.com/pbisson44" target="_blank" rel="noopener" title="Buy me a coffee" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 21h18v-2H2M20 8h-2V5h2m0-2H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      
+<div class="md-progress" data-md-component="progress" role="progressbar" aria-label="Loading"></div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+          
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","search.share","search.suggest","toc.follow"],"redirect":"../../redirect.json","search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+    
+  <script>
+    document$.subscribe(function () {
+      var links = Array.prototype.slice.call(
+        document.querySelectorAll("a.md-select__link[data-dg-base]")
+      )
+      var lang = document.documentElement.getAttribute("lang")
+      var here = links.filter(function (link) { return link.hreflang === lang })[0]
+      var canonical = document.querySelector('link[rel="canonical"]')
+      var page = ""
+      if (here && canonical) {
+        var path = new URL(canonical.href).pathname
+        var base = here.getAttribute("data-dg-base")
+        if (path.indexOf(base) === 0) page = path.slice(base.length)
+      }
+      links.forEach(function (link) {
+        link.href = link.getAttribute("data-dg-base") + page
+      })
+    })
+  </script>
+
+  </body>
+</html>

@@ -1,0 +1,4746 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Export DDI as Turtle, JSON-LD, N-Triples or RDF&#x2f;XML using a vocabulary aligned to DISCO, SKOS and XKOS, and read it back.">
+      
+      
+      
+        <link rel="canonical" href="https://pbisson44.github.io/ddigraph/backends/rdf/">
+      
+      
+      
+      
+        <link rel="prev" href="../neo4j/">
+      
+      
+        <link rel="next" href="../gremlin/">
+      
+      
+        
+          <link rel="alternate" href="/ddigraph/" hreflang="en">
+        
+          <link rel="alternate" href="/ddigraph/fr/" hreflang="fr">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/ddigraph.svg">
+      <meta name="generator" content="zensical-0.1.5">
+    
+    
+      
+        <title>RDF / SPARQL - ddigraph</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Don't show this again">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            
+            ddigraph 0.6 reads every DDI flavor into one graph. Coming from 0.5?
+    <a href="../../project/upgrading/">Upgrading to 0.6</a>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="ddigraph" class="md-header__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ddigraph
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              RDF / SPARQL
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      
+<div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/backends/rdf/" hreflang="en" class="md-select__link" data-dg-base="/ddigraph/">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/fr/backends/rdf/" hreflang="fr" class="md-select__link" data-dg-base="/ddigraph/fr/">
+              Français
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/pbisson44/ddigraph" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../curriculum/" class="md-tabs__link">
+          
+  
+  Training curriculum
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/architecture/" class="md-tabs__link">
+          
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../neo4j/" class="md-tabs__link">
+          
+  
+  Backends
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/cli/" class="md-tabs__link">
+          
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../advanced/tuning/" class="md-tabs__link">
+          
+  
+  Advanced
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/presentation/" class="md-tabs__link">
+          
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ddigraph" class="md-nav__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    ddigraph
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pbisson44/ddigraph" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Getting Started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quick Start
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/ten-minutes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10 Minutes to ddigraph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your First Queries
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../curriculum/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Training curriculum
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Training curriculum
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tier 1: Foundations
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tier 1: Foundations
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-01-metadata-as-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. What DDI is, and why a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-02-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Set up your environment
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-03-look-before-you-load/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Look before you load
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-04-nodes-edges-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Nodes, edges and identity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-05-query-in-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Query in memory
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-06-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Prove it is right
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-07-first-database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Your first graph database
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tier 2: Advanced
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tier 2: Advanced
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-08-linked-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Linked data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-09-code-lists-skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Code lists, SKOS and XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-10-one-query-many-engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. One query, many engines
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-11-history-and-diffs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. History and differences
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-12-your-own-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Your own pipeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-13-big-broken-untrusted/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Big, broken and untrusted files
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-14-grounding-a-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Ground a model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-15-tools-over-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Tools over the graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-16-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  16. Capstone projects
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tier 3: Backend tracks
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tier 3: Backend tracks
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-17-neo4j-in-depth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  17. Neo4j in depth
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-18-networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  18. NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-19-pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  19. pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-20-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. SQL: DuckDB and PostgreSQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-21-rdf-sparql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. RDF and SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-22-gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  22. Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-23-serve-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  23. Serve the graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tier 4: Topics
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tier 4: Topics
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-24-match-scores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  24. Same variable, two datasets
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/instructor-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Instructor guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cheat sheet
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/answer-keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Answer keys
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  User Guide
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  User Guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How It Loads Your Data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Node Identity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/relationships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Relationship Model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/fragments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-L FragmentInstance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sister-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use ddigraph with ddi-l and ddi2sdmx
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/lifecycle4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-Lifecycle 4.0 (experimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/cdi11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-CDI 1.1 (experimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The Store
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Queries Across Engines
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/adapter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Custom Adapters
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HTTP API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/dcat-ap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DCAT-AP Records
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Backends
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Backends
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../neo4j/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Neo4j
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF / SPARQL
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF / SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#install" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Install
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#export-a-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Export a file
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-vocabulary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The vocabulary
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The vocabulary">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#published-terms-come-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Published terms come first
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#every-node-carries-two-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Every node carries two types
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#predicates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Predicates
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#subject-iris" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Subject IRIs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-the-export-adds" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What the export adds
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#code-lists-are-skos" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Code lists are SKOS
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#query-with-sparql" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Query with SPARQL
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keep-it-in-oxigraph" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Keep it in Oxigraph
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validate-with-shacl" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Validate with SHACL
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Validate with SHACL">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#incremental-validation-experimental" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Incremental validation (experimental)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-rdf-back" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Read RDF back
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-your-own-graph" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build your own graph
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../postgresql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PostgreSQL / DuckDB
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Demos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/metamodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Metamodel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ns/1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF Vocabulary
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Glossary
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Advanced
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Advanced
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/tuning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Performance Tuning
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/bulk-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bulk Import and Large Files
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rust-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The Rust Engine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The Sandbox
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/arrow-flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Arrow Flight
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/matching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Candidate Links
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Proofs (experimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/graph-vs-relational/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graph vs Relational
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI Readiness
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/interoperability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Standards Interoperability
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SKOS and XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rdf-case-study/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Case study: RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Project
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/presentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Presentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  FAQ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quality assurance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrading to 0.6
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#install" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Install
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#export-a-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Export a file
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-vocabulary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The vocabulary
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The vocabulary">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#published-terms-come-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Published terms come first
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#every-node-carries-two-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Every node carries two types
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#predicates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Predicates
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#subject-iris" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Subject IRIs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-the-export-adds" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What the export adds
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#code-lists-are-skos" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Code lists are SKOS
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#query-with-sparql" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Query with SPARQL
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keep-it-in-oxigraph" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Keep it in Oxigraph
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validate-with-shacl" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Validate with SHACL
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Validate with SHACL">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#incremental-validation-experimental" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Incremental validation (experimental)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-rdf-back" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Read RDF back
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-your-own-graph" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Build your own graph
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../neo4j/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Backends
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="rdf-and-sparql">RDF and SPARQL<a class="headerlink" href="#rdf-and-sparql" title="Permanent link">&para;</a></h1>
+<p>ddigraph reads and writes RDF. You can turn a DDI file into Turtle,
+JSON-LD, N-Triples or RDF/XML, check it against SHACL shapes, and read it
+back again.</p>
+<p>To describe your studies for a data portal instead, write a DCAT-AP
+record. See <a href="../../user-guide/dcat-ap/">DCAT-AP Records</a>.</p>
+<h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
+<p>RDF support is an optional extra:</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"ddigraph[rdf]"</span>
+</code></pre></div>
+<p>Add SHACL validation with:</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"ddigraph[shacl]"</span>
+</code></pre></div>
+<h2 id="export-a-file">Export a file<a class="headerlink" href="#export-a-file" title="Permanent link">&para;</a></h2>
+<p>No database is needed. The <code>export</code> command reads DDI and writes a file:</p>
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span><span class="nb">export</span><span class="w"> </span>survey.xml<span class="w"> </span>--format<span class="w"> </span>turtle<span class="w"> </span>-o<span class="w"> </span>survey.ttl
+</code></pre></div>
+<p>It works on all three DDI flavors: Codebook, Lifecycle, and CDI. Other
+formats are <code>ntriples</code>, <code>jsonld</code>, <code>rdfxml</code>, <code>json</code> and <code>csv</code>. The <code>json</code>
+and <code>csv</code> formats need no extra at all.</p>
+<p>From Python:</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">ddigraph</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">ddigraph</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"survey.xml"</span><span class="p">,</span> <span class="s2">"survey.ttl"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"turtle"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="s2">"nodes,"</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">triples</span><span class="p">,</span> <span class="s2">"triples"</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="the-vocabulary">The vocabulary<a class="headerlink" href="#the-vocabulary" title="Permanent link">&para;</a></h2>
+<p>Every graph uses one namespace, and that namespace has its own version:</p>
+<div class="highlight"><pre><span></span><code>https://pbisson44.github.io/ddigraph/ns/1.0/
+</code></pre></div>
+<p>The version belongs to the vocabulary, not to the package. It changes only
+when a term changes meaning, so a query you write today keeps working.</p>
+<p>That IRI resolves. Open it and you get the
+<a href="../../ns/1.0/">vocabulary reference</a>, with
+<a href="../../ns/vocabulary.ttl">vocabulary.ttl</a> beside it — every class and
+predicate, generated from the mapping spec that also drives the exporter.</p>
+<h3 id="published-terms-come-first">Published terms come first<a class="headerlink" href="#published-terms-come-first" title="Permanent link">&para;</a></h3>
+<p>Where the DDI Alliance or the wider linked-data world already has a term,
+ddigraph uses it. That is what lets your data join to other people's data.</p>
+<table>
+<thead>
+<tr>
+<th>DDI concept</th>
+<th>RDF class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Study, StudyUnit</td>
+<td><code>disco:Study</code></td>
+</tr>
+<tr>
+<td>Variable</td>
+<td><code>disco:Variable</code></td>
+</tr>
+<tr>
+<td>Question, QuestionItem</td>
+<td><code>disco:Question</code></td>
+</tr>
+<tr>
+<td>Universe</td>
+<td><code>disco:Universe</code></td>
+</tr>
+<tr>
+<td>DataFile</td>
+<td><code>disco:DataFile</code></td>
+</tr>
+<tr>
+<td>CodeList, CodeScheme</td>
+<td><code>skos:ConceptScheme</code></td>
+</tr>
+<tr>
+<td>Category, Concept</td>
+<td><code>skos:Concept</code></td>
+</tr>
+<tr>
+<td>StatisticalClassification</td>
+<td><code>skos:ConceptScheme</code></td>
+</tr>
+<tr>
+<td>ClassificationItem</td>
+<td><code>skos:Concept</code></td>
+</tr>
+<tr>
+<td>ClassificationLevel, CategoryGroup</td>
+<td><code>xkos:ClassificationLevel</code></td>
+</tr>
+<tr>
+<td>Correspondence tables</td>
+<td><code>xkos:Correspondence</code></td>
+</tr>
+<tr>
+<td>Dataset, DataSet</td>
+<td><code>dcat:Dataset</code></td>
+</tr>
+<tr>
+<td>Organization</td>
+<td><code>foaf:Organization</code></td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://rdf-vocabulary.ddialliance.org/discovery.html">DISCO</a> is the DDI Alliance's own RDF vocabulary, built from DDI
+Codebook and DDI Lifecycle. <a href="https://rdf-vocabulary.ddialliance.org/xkos.html">XKOS</a> extends SKOS for statistical
+classifications. The same rules apply to the DDI-CDI types: a
+<code>CDIStatisticalClassification</code> is a <code>skos:ConceptScheme</code> too.</p>
+<p>ddigraph has about 250 node types and DISCO defines 16 classes. Everything
+with no published equivalent gets a term in the ddigraph namespace.</p>
+<h3 id="every-node-carries-two-types">Every node carries two types<a class="headerlink" href="#every-node-carries-two-types" title="Permanent link">&para;</a></h3>
+<p>A node gets the published class <em>and</em> a ddigraph class:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">&lt;urn:ddi:ie.cso:q-4711:1.0.0&gt;</span>
+    <span class="kt">a</span> <span class="nn">disco</span><span class="p">:</span><span class="nt">Question</span> <span class="p">,</span> <span class="nn">ddigraph</span><span class="p">:</span><span class="nt">QuestionItem</span> <span class="p">;</span>
+    <span class="nn">rdfs</span><span class="p">:</span><span class="nt">label</span> <span class="s">"Main activity status"</span><span class="o">@</span><span class="ge">en-IE</span> <span class="p">;</span>
+    <span class="nn">ddigraph</span><span class="p">:</span><span class="nt">key</span> <span class="s">"..."</span> <span class="p">.</span>
+</code></pre></div>
+<p>The published class is what other tools read. The ddigraph class says which
+DDI type it really was. Both <code>Question</code> and <code>QuestionItem</code> map to
+<code>disco:Question</code>, so without the second type you could not tell them apart
+again. <code>ddigraph:key</code> is the node's key, the same in every backend.</p>
+<p>A DDI-CDI node also carries its class from the DDI-CDI 1.0 ontology. So a
+<code>CDICategory</code> is a <code>cdi:Category</code> too:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">&lt;urn:ddi:example.org:cat-1:1&gt;</span> <span class="kt">a</span> <span class="nn">cdi</span><span class="p">:</span><span class="nt">Category</span> <span class="p">,</span> <span class="nn">skos</span><span class="p">:</span><span class="nt">Concept</span> <span class="p">,</span> <span class="nn">ddigraph</span><span class="p">:</span><span class="nt">CDICategory</span> <span class="p">.</span>
+</code></pre></div>
+<p>The <code>cdi:</code> prefix stands for
+<code>http://ddialliance.org/Specification/DDI-CDI/1.0/RDF/</code>. Every CDI type has
+its class, except <code>CDIGenericEntity</code>. It holds elements of many classes, and
+its <code>entity_type</code> names each one.</p>
+<h3 id="predicates">Predicates<a class="headerlink" href="#predicates" title="Permanent link">&para;</a></h3>
+<p>Each relationship is written as the triple <code>start ddigraph:{type} end</code>. Its
+name is <code>lowerCamelCase</code>, so a <code>HAS_CONSTRUCT</code> edge becomes
+<code>ddigraph:hasConstruct</code>. Where a published predicate exists, the export
+writes that triple too, beside the ddigraph one:</p>
+<table>
+<thead>
+<tr>
+<th>Graph relationship</th>
+<th>Published predicate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>USES_CONCEPT</code></td>
+<td><code>disco:concept</code></td>
+</tr>
+<tr>
+<td><code>ASKED_AS</code>, <code>ASKS_QUESTION</code>, <code>USES_QUESTION_ITEM</code></td>
+<td><code>disco:question</code></td>
+</tr>
+<tr>
+<td><code>USES_CODELIST</code></td>
+<td><code>disco:responseDomain</code></td>
+</tr>
+<tr>
+<td><code>IN_UNIVERSE</code></td>
+<td><code>disco:universe</code></td>
+</tr>
+<tr>
+<td><code>IN_FILE</code></td>
+<td><code>disco:dataFile</code></td>
+</tr>
+<tr>
+<td><code>INSTRUMENT_FOR</code></td>
+<td><code>disco:instrument</code></td>
+</tr>
+<tr>
+<td><code>REPRESENTS</code></td>
+<td><code>disco:representation</code></td>
+</tr>
+<tr>
+<td><code>BASED_ON</code></td>
+<td><code>disco:basedOn</code></td>
+</tr>
+<tr>
+<td><code>IN_SCHEME</code></td>
+<td><code>skos:inScheme</code></td>
+</tr>
+<tr>
+<td><code>HAS_CATEGORY</code></td>
+<td><code>skos:inScheme</code>, from the category to its code list</td>
+</tr>
+<tr>
+<td><code>HAS_CODE</code>, <code>HAS_CONCEPT</code>, <code>HAS_CLASSIFICATION_ITEM</code></td>
+<td><code>skos:inScheme</code>, from the member</td>
+</tr>
+<tr>
+<td><code>IS_SUCCESSOR_OF</code></td>
+<td><code>xkos:follows</code></td>
+</tr>
+<tr>
+<td><code>IS_PREDECESSOR_OF</code></td>
+<td><code>xkos:follows</code>, from the end</td>
+</tr>
+<tr>
+<td><code>HAS_CONCEPT_MAP</code></td>
+<td><code>xkos:madeOf</code></td>
+</tr>
+<tr>
+<td><code>HAS_SOURCE</code></td>
+<td><code>xkos:sourceConcept</code>, from a concept map</td>
+</tr>
+<tr>
+<td><code>HAS_TARGET</code></td>
+<td><code>xkos:targetConcept</code>, from a concept map</td>
+</tr>
+<tr>
+<td><code>PART_OF</code></td>
+<td><code>dcterms:isPartOf</code></td>
+</tr>
+</tbody>
+</table>
+<p>"From the member" means the published triple runs the other way: the
+member is <code>skos:inScheme</code> its scheme. A category is <code>skos:inScheme</code> its
+code list even when its code has an ID, and so sits between the two as a
+node. Many DDI-CDI classes have a <code>HAS_SOURCE</code> and a <code>HAS_TARGET</code>. Only a
+concept map's are XKOS terms, since a correspondence table's source is a
+level, not a concept. Each node is also <code>dcterms:isPartOf</code> the Dataset
+node of its file.
+<a href="../../advanced/skos-xkos/">SKOS and XKOS</a> has the whole mapping.</p>
+<p>A DDI-L text keeps each of its languages as a literal of its own, under
+the text's one predicate: <code>skos:prefLabel "Yes"@en, "Oui"@fr</code>. A text
+with no language is a plain literal. <a href="../../ns/1.0/#texts-in-several-languages">The vocabulary</a>
+gives the rules.</p>
+<p>A DDI-L item's own <code>r:UserID</code> elements are <code>ddigraph:UserID</code> resources,
+which it links with <code>ddigraph:userId</code>. Each has a <code>ddigraph:userIdValue</code>
+and, when it has a type, a <code>ddigraph:userIdType</code>. See
+<a href="../../ns/1.0/#user-ids">User IDs</a>.</p>
+<h3 id="subject-iris">Subject IRIs<a class="headerlink" href="#subject-iris" title="Permanent link">&para;</a></h3>
+<p>A node's IRI is its identity, written as text. A DDI URN is used as-is:</p>
+<div class="highlight"><pre><span></span><code>urn:ddi:ie.cso:q-4711:1.0.0
+</code></pre></div>
+<p>A URN is already unique worldwide, so nothing is gained by minting a new
+IRI. A Codebook record has no URN, so its IRI is its ID scoped to its
+dataset, <code>urn:ddigraph:scoped:{dataset}:{id}</code>. An element with no ID at
+all gets a <code>urn:ddigraph:derived:...</code> IRI. Each part is percent-encoded,
+so two nodes never share an IRI. <a href="../../user-guide/identity/">Node Identity</a>
+has the details.</p>
+<h3 id="what-the-export-adds">What the export adds<a class="headerlink" href="#what-the-export-adds" title="Permanent link">&para;</a></h3>
+<p>A few resources describe the graph itself, so that <code>read_graph</code> can rebuild
+it exactly:</p>
+<ul>
+<li><strong>The Dataset node</strong> stands for the file, as a <code>dcat:Dataset</code>.</li>
+<li><strong>A <code>ddigraph:Membership</code></strong> per node says which dataset holds it, and
+  where in the file it was read: <code>ddigraph:member</code>, <code>ddigraph:dataset</code>,
+  <code>ddigraph:source</code>, <code>ddigraph:flavor</code> and <code>ddigraph:line</code>.</li>
+<li><strong>An <code>rdf:Statement</code></strong> per relationship names its subject, predicate and
+  object, and carries <code>ddigraph:ordinal</code> (its place in an ordered list) and
+  <code>ddigraph:resolution</code> (how the reference found its end).</li>
+<li><strong>A stub</strong>, a node that stands in for a reference the file could not
+  resolve, carries <code>ddigraph:unresolvedReason</code>. The reference keeps its
+  triple, and no other node has that predicate. See
+  <a href="../../ns/1.0/#references-to-items-not-in-the-file">References to items not in the file</a>.</li>
+<li><strong>A list property</strong>, such as <code>external_references</code>, is one <code>rdf:List</code>, in
+  order.</li>
+</ul>
+<p><a href="../../curriculum/module-08-linked-data/">Module 8</a> of the course shows each of them in an export.</p>
+<h2 id="code-lists-are-skos">Code lists are SKOS<a class="headerlink" href="#code-lists-are-skos" title="Permanent link">&para;</a></h2>
+<p>Code lists and categories are the part of DDI most likely to be useful
+outside DDI. They come out as proper SKOS. From the DDI-L fixture, with
+some triples left out:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">&lt;urn:ddi:test.org:cl1:1.0&gt;</span> <span class="kt">a</span> <span class="nn">skos</span><span class="p">:</span><span class="nt">ConceptScheme</span><span class="p">,</span>
+        <span class="nn">ddigraph</span><span class="p">:</span><span class="nt">CodeList</span> <span class="p">;</span>
+    <span class="nn">skos</span><span class="p">:</span><span class="nt">prefLabel</span> <span class="s">"Age Groups"</span> <span class="p">;</span>
+    <span class="nn">ddigraph</span><span class="p">:</span><span class="nt">hasCategory</span> <span class="nv">&lt;urn:ddi:test.org:cat1:1.0&gt;</span> <span class="p">;</span>
+    <span class="nn">ddigraph</span><span class="p">:</span><span class="nt">key</span> <span class="s">"ed724a635f0c9de06038268d82ca19eb"</span> <span class="p">.</span>
+
+<span class="nv">&lt;urn:ddi:test.org:cat1:1.0&gt;</span> <span class="kt">a</span> <span class="nn">skos</span><span class="p">:</span><span class="nt">Concept</span><span class="p">,</span>
+        <span class="nn">ddigraph</span><span class="p">:</span><span class="nt">Category</span> <span class="p">;</span>
+    <span class="nn">skos</span><span class="p">:</span><span class="nt">inScheme</span> <span class="nv">&lt;urn:ddi:test.org:cl1:1.0&gt;</span> <span class="p">;</span>
+    <span class="nn">skos</span><span class="p">:</span><span class="nt">prefLabel</span> <span class="s">"Under 18"</span> <span class="p">;</span>
+    <span class="nn">ddigraph</span><span class="p">:</span><span class="nt">categoryLabel</span> <span class="s">"Under 18"</span> <span class="p">;</span>
+    <span class="nn">ddigraph</span><span class="p">:</span><span class="nt">key</span> <span class="s">"4fc41f4fb59acbab4031c11f34883242"</span> <span class="p">.</span>
+</code></pre></div>
+<p>Note the direction. The DDI file nests categories inside a code list, and
+<code>ddigraph:hasCategory</code> keeps that direction. SKOS puts the link on the
+member, as <code>skos:inScheme</code>, so that triple runs the other way.
+<code>skos:member</code> belongs to <code>skos:Collection</code>, not to <code>skos:ConceptScheme</code>.</p>
+<p>External references are one <code>rdf:List</code> of their values, in order, under
+<code>ddigraph:externalReferences</code>. They are not <code>skos:exactMatch</code>, which would
+say the node is the same thing as each reference.</p>
+<h2 id="query-with-sparql">Query with SPARQL<a class="headerlink" href="#query-with-sparql" title="Permanent link">&para;</a></h2>
+<p>Once a file is loaded into rdflib you can query it:</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">rdflib</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">ddigraph</span>
+
+<span class="n">ddigraph</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"survey.xml"</span><span class="p">,</span> <span class="s2">"survey.ttl"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"turtle"</span><span class="p">)</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">rdflib</span><span class="o">.</span><span class="n">Graph</span><span class="p">()</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"survey.ttl"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"turtle"</span><span class="p">)</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">    PREFIX skos: &lt;http://www.w3.org/2004/02/skos/core#&gt;</span>
+
+<span class="s2">    SELECT ?category ?label ?scheme</span>
+<span class="s2">    WHERE {</span>
+<span class="s2">        ?category a skos:Concept ;</span>
+<span class="s2">                  skos:prefLabel ?label ;</span>
+<span class="s2">                  skos:inScheme ?scheme .</span>
+<span class="s2">    }</span>
+<span class="s2">"""</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">category</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="n">scheme</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">,</span> <span class="n">scheme</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>Under 18 in urn:ddi:test.org:cl1:1.0
+</code></pre></div>
+<p>A plain triple has no order. To list a code list's categories in order,
+read the <code>rdf:Statement</code> of each edge, which carries its ordinal:</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">rdflib</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">ddigraph</span>
+
+<span class="n">ddigraph</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"survey.xml"</span><span class="p">,</span> <span class="s2">"survey.ttl"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"turtle"</span><span class="p">)</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">rdflib</span><span class="o">.</span><span class="n">Graph</span><span class="p">()</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"survey.ttl"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"turtle"</span><span class="p">)</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">    PREFIX ddigraph: &lt;https://pbisson44.github.io/ddigraph/ns/1.0/&gt;</span>
+<span class="s2">    PREFIX rdf: &lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#&gt;</span>
+<span class="s2">    PREFIX skos: &lt;http://www.w3.org/2004/02/skos/core#&gt;</span>
+
+<span class="s2">    SELECT ?ordinal ?label</span>
+<span class="s2">    WHERE {</span>
+<span class="s2">        ?edge rdf:subject &lt;urn:ddi:test.org:cl1:1.0&gt; ;</span>
+<span class="s2">              rdf:predicate ddigraph:hasCategory ;</span>
+<span class="s2">              rdf:object ?category ;</span>
+<span class="s2">              ddigraph:ordinal ?ordinal .</span>
+<span class="s2">        ?category skos:prefLabel ?label .</span>
+<span class="s2">    }</span>
+<span class="s2">    ORDER BY ?ordinal</span>
+<span class="s2">"""</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">ordinal</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">ordinal</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>0 Under 18
+</code></pre></div>
+<p>The same file loads into any triple store: Jena, GraphDB, Virtuoso,
+Stardog, Blazegraph.</p>
+<h2 id="keep-it-in-oxigraph">Keep it in Oxigraph<a class="headerlink" href="#keep-it-in-oxigraph" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/oxigraph/oxigraph">Oxigraph</a> is an RDF store with SPARQL built in. ddigraph can
+write to one directly, with no file in between. Install the extra:</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"ddigraph[oxigraph]"</span>
+</code></pre></div>
+<p>Open a store, write a file to it, and query it:</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.oxigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">OxigraphLens</span>
+
+<span class="n">lens</span> <span class="o">=</span> <span class="n">OxigraphLens</span><span class="p">(</span><span class="s2">"store"</span><span class="p">)</span>  <span class="c1"># a folder; OxigraphLens() keeps the store in memory</span>
+<span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"survey.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"survey"</span><span class="p">),</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"survey"</span><span class="p">)</span>
+
+<span class="n">rows</span> <span class="o">=</span> <span class="n">lens</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">    PREFIX skos: &lt;http://www.w3.org/2004/02/skos/core#&gt;</span>
+
+<span class="s2">    SELECT ?label</span>
+<span class="s2">    WHERE {</span>
+<span class="s2">        ?category a skos:Concept ;</span>
+<span class="s2">                  skos:prefLabel ?label .</span>
+<span class="s2">    }</span>
+<span class="s2">"""</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"label"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>Under 18
+</code></pre></div>
+<p>The store holds the same triples as a Turtle export, in its default graph.
+The lens never reads or changes a named graph. Like every lens, it reads a
+dataset back with <code>lens.read(dataset_id="survey")</code> and removes one with
+<code>lens.purge("survey")</code>.</p>
+<p>Each write, read and purge copies the store's default graph into memory.
+So a call slows down as the store grows, to a few seconds at 100,000
+triples. To fill a bigger store, export Turtle with <code>ddigraph export</code> and
+load the file with Oxigraph's <code>Store.load</code>.</p>
+<p>Oxigraph keeps a language tag in lower case. The lens gives it back in the
+usual case, such as <code>en-US</code>, so a tag written as <code>EN</code> comes back as <code>en</code>.
+Oxigraph also refuses a tag that is not valid BCP 47, such as <code>en-a</code>.</p>
+<h2 id="validate-with-shacl">Validate with SHACL<a class="headerlink" href="#validate-with-shacl" title="Permanent link">&para;</a></h2>
+<p><code>ddigraph shapes</code> writes SHACL shapes for what the export writes. They are
+generated from the mapping spec, so they cannot drift:</p>
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>shapes<span class="w"> </span>-o<span class="w"> </span>shapes.ttl<span class="w"> </span>--flavor<span class="w"> </span>lifecycle
+</code></pre></div>
+<p>There is one shape for each type of each flavor. It checks that a node has
+exactly one <code>ddigraph:key</code>, that each property has at most one value of the
+right datatype, and that each required property is there, unless the node
+is a stub. A text may have one literal per language (<code>sh:uniqueLang</code>),
+and at most one with no language. Each <code>ddigraph:userId</code> must be a
+<code>ddigraph:UserID</code> with one value and at most one type. The shapes do not
+check what an edge points at.</p>
+<p>Pass <code>--flavor</code> when you validate real data. A file has exactly one flavor,
+and 21 type names, such as <code>Category</code>, belong to both Codebook and
+Lifecycle, with different properties. Without <code>--flavor</code>, a node of such a
+type passes if it matches either flavor's shape.</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">pyshacl</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">rdflib</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">ddigraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.rdf.shacl</span><span class="w"> </span><span class="kn">import</span> <span class="n">shapes_graph</span>
+
+<span class="n">ddigraph</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"survey.xml"</span><span class="p">,</span> <span class="s2">"survey.ttl"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"turtle"</span><span class="p">)</span>
+
+<span class="n">data</span> <span class="o">=</span> <span class="n">rdflib</span><span class="o">.</span><span class="n">Graph</span><span class="p">()</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"survey.ttl"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"turtle"</span><span class="p">)</span>
+<span class="n">conforms</span><span class="p">,</span> <span class="n">_report_graph</span><span class="p">,</span> <span class="n">report</span> <span class="o">=</span> <span class="n">pyshacl</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">,</span> <span class="n">shacl_graph</span><span class="o">=</span><span class="n">shapes_graph</span><span class="p">(</span><span class="n">flavor</span><span class="o">=</span><span class="s2">"lifecycle"</span><span class="p">)</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"conforms:"</span><span class="p">,</span> <span class="n">conforms</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">conforms</span><span class="p">,</span> <span class="n">report</span>
+</code></pre></div>
+<p>RDF that ddigraph 0.5 exported does not conform. Export the DDI file again.</p>
+<h3 id="incremental-validation-experimental">Incremental validation (experimental)<a class="headerlink" href="#incremental-validation-experimental" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Experimental</p>
+<p>Incremental validation is new in 0.6.0, and it may change in any
+release. A full <code>pyshacl</code> run stays the reference.</p>
+</div>
+<p>A full SHACL run over a large graph takes seconds. But when you keep a
+dataset in a <a href="../../user-guide/store/">store</a>, each new generation often
+changes only a few nodes. <code>IncrementalReport</code>, in <code>ddigraph.rdf.shacl_inc</code>,
+runs <code>pyshacl</code> once over the whole graph. Then <code>apply</code> takes a store delta
+and the graph after it. It checks again only the nodes the delta touches:</p>
+<ul>
+<li>each node the delta adds, changes or removes;</li>
+<li>both ends of each relationship it adds or removes;</li>
+<li>the Dataset node.</li>
+</ul>
+<p>It drops the old results of those nodes, and keeps the others.</p>
+<p><strong>Why the results equal a full run.</strong> Each shape checks one node, which it
+finds by its type. It reads only that node's own triples: its types, key
+and properties, and the cells of its lists. So the results of a node change
+only when its own triples change, and the RDF lens changes them only for a
+node that the delta names. A test checks this on 500 random deltas over the
+test files and generated files. Some deltas break nodes, and later ones fix
+them. After each delta, the results equal those of a full run.</p>
+<p>A result is a <code>ShapeResult</code>: the focus node, the result path, the
+constraint component, the severity and the source shape. These five name a
+result in every run with the same shapes graph. A property shape is a blank
+node, so compare with <code>shape_results(graph, report.shapes)</code>. The message and the value are left out. The message
+changes between <code>pyshacl</code> versions. The value is often a blank node, such
+as the head of a list, whose ID changes each time the graph is written.</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.rdf</span><span class="w"> </span><span class="kn">import</span> <span class="n">RDFLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.rdf.shacl_inc</span><span class="w"> </span><span class="kn">import</span> <span class="n">IncrementalReport</span><span class="p">,</span> <span class="n">shape_results</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">Store</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">graph_of</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">generation</span><span class="p">):</span>
+    <span class="n">lens</span> <span class="o">=</span> <span class="n">RDFLens</span><span class="p">()</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"survey"</span><span class="p">,</span> <span class="n">generation</span><span class="p">),</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"survey"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">lens</span><span class="o">.</span><span class="n">graph</span>
+
+
+<span class="n">store</span> <span class="o">=</span> <span class="n">Store</span><span class="p">(</span><span class="s2">"store"</span><span class="p">)</span>
+<span class="n">chunks</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"survey.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"survey"</span><span class="p">))</span>
+<span class="n">store</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"survey"</span><span class="p">,</span> <span class="n">chunks</span><span class="p">,</span> <span class="n">memory_limit</span><span class="o">=</span><span class="mi">2</span><span class="o">**</span><span class="mi">26</span><span class="p">)</span>
+<span class="n">report</span> <span class="o">=</span> <span class="n">IncrementalReport</span><span class="p">(</span><span class="n">graph_of</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">flavor</span><span class="o">=</span><span class="s2">"lifecycle"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"results:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">results</span><span class="p">))</span>
+
+<span class="c1"># The next version of the file loses a required property.</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunks</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">==</span> <span class="s2">"QuestionItem"</span><span class="p">:</span>
+            <span class="k">del</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"version"</span><span class="p">]</span>
+<span class="n">store</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"survey"</span><span class="p">,</span> <span class="n">chunks</span><span class="p">,</span> <span class="n">memory_limit</span><span class="o">=</span><span class="mi">2</span><span class="o">**</span><span class="mi">26</span><span class="p">)</span>
+
+<span class="n">after</span> <span class="o">=</span> <span class="n">graph_of</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">report</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">diff_rows</span><span class="p">(</span><span class="s2">"survey"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">after</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"results:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">))</span>
+<span class="k">assert</span> <span class="n">results</span> <span class="o">==</span> <span class="n">shape_results</span><span class="p">(</span><span class="n">after</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">shapes</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>results: 0
+results: 1
+</code></pre></div>
+<p>The API has three parts:</p>
+<ul>
+<li><code>IncrementalReport(graph, flavor=None)</code> runs <code>pyshacl</code> once. <code>flavor</code>
+  scopes the shapes, as <code>ddigraph shapes --flavor</code> does. <code>report.results</code>
+  holds the results, and <code>report.shapes</code> the shapes graph.</li>
+<li><code>report.apply(rows, graph)</code> takes the rows of <code>Store.diff_rows</code> or
+  <code>Store.changes</code>, and the graph after them, as the RDF lens writes it. It
+  returns the new results and keeps them.</li>
+<li><code>shape_results(graph, shapes)</code> is one full run, to compare with.</li>
+</ul>
+<p><code>apply</code> trusts the delta. If you change the graph some other way, make a
+new report. When the graph holds several datasets that share nodes, write
+them in the same order each time. A shared node takes its properties from
+the dataset written last, so a new order can change a node that no delta
+names. <code>apply</code> does not use the <code>focus_nodes</code> option of <code>pyshacl</code>: in
+<code>pyshacl</code> 0.40, that option misses some results, such as a number in a text
+property.</p>
+<p>These times come from files that <code>ddigraph.bench.generate</code> writes, on a
+Linux machine with 4 CPUs (Python 3.14, <code>pyshacl</code> 0.40.2). Each is the
+median of 5 deltas, and each delta changes the name of some nodes:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th style="text-align: right;">Triples</th>
+<th style="text-align: right;">Full run</th>
+<th style="text-align: right;">1 node</th>
+<th style="text-align: right;">10 nodes</th>
+<th style="text-align: right;">100 nodes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Codebook, 5,020 nodes</td>
+<td style="text-align: right;">105,212</td>
+<td style="text-align: right;">3.4 s</td>
+<td style="text-align: right;">0.03 s</td>
+<td style="text-align: right;">0.03 s</td>
+<td style="text-align: right;">0.10 s</td>
+</tr>
+<tr>
+<td>DDI-Lifecycle, 5,196 nodes</td>
+<td style="text-align: right;">105,963</td>
+<td style="text-align: right;">3.8 s</td>
+<td style="text-align: right;">0.09 s</td>
+<td style="text-align: right;">0.10 s</td>
+<td style="text-align: right;">0.15 s</td>
+</tr>
+<tr>
+<td>DDI-CDI, 5,151 nodes</td>
+<td style="text-align: right;">107,317</td>
+<td style="text-align: right;">3.0 s</td>
+<td style="text-align: right;">0.02 s</td>
+<td style="text-align: right;">0.02 s</td>
+<td style="text-align: right;">0.07 s</td>
+</tr>
+</tbody>
+</table>
+<p><code>pyshacl</code> reads the shapes again on each run, and the DDI-Lifecycle shapes
+are the largest. So even one node costs more there.</p>
+<h2 id="read-rdf-back">Read RDF back<a class="headerlink" href="#read-rdf-back" title="Permanent link">&para;</a></h2>
+<p>RDF is an input format too. <code>read_graph</code> reads Turtle, JSON-LD, N-Triples
+and RDF/XML that ddigraph wrote into the same stream the DDI parsers give:</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">ddigraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.rdf.reader</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_graph</span>
+
+<span class="n">ddigraph</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"survey.xml"</span><span class="p">,</span> <span class="s2">"survey.ttl"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"turtle"</span><span class="p">)</span>
+
+<span class="n">nodes</span> <span class="o">=</span> <span class="p">[</span><span class="n">node</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">read_graph</span><span class="p">(</span><span class="s2">"survey.ttl"</span><span class="p">)</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">nodes</span><span class="p">),</span> <span class="s2">"nodes read back"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">sorted</span><span class="p">({</span><span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">}))</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>7 nodes read back
+['Category', 'CodeList', 'Dataset', 'Instrument', 'QuestionConstruct', 'QuestionItem', 'Sequence']
+</code></pre></div>
+<p>The round trip loses nothing. Export a file, read it back, export it again,
+and you get the same triples.</p>
+<p><code>read_graph</code> follows a few rules:</p>
+<ul>
+<li>It reads <strong>one dataset</strong>. A file that holds several needs
+  <code>dataset_id=</code>. <code>ddigraph.rdf.reader.datasets(graph)</code> lists the datasets
+  an <code>rdflib</code> graph holds.</li>
+<li>It reads <strong>only what ddigraph wrote</strong>. It takes each node's identity from
+  its IRI and never guesses. A file with no dataset, an IRI that is not an
+  identity, a key that does not match its IRI, or two values where the
+  export writes one, raises <code>ValueError</code>. So does RDF that ddigraph 0.5
+  exported.</li>
+<li>It reads each edge from its <code>rdf:Statement</code>, not from the plain triples,
+  and keeps any other triple you added out of the stream.</li>
+</ul>
+<p>You can also load RDF straight into Neo4j. It goes into the dataset the
+file holds:</p>
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span><span class="nb">export</span><span class="w"> </span>survey.xml<span class="w"> </span>--format<span class="w"> </span>turtle<span class="w"> </span>-o<span class="w"> </span>out.ttl
+ddigraph<span class="w"> </span>load<span class="w"> </span>out.ttl
+</code></pre></div>
+<h2 id="build-your-own-graph">Build your own graph<a class="headerlink" href="#build-your-own-graph" title="Permanent link">&para;</a></h2>
+<p><code>iter_graph</code> gives you the nodes and relationships directly, for any DDI
+flavor. Use it when you want to drive a store ddigraph does not support.
+A relationship names its ends by key, and each end comes before its
+relationship. So keep each node's type as the nodes go past:</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.urn</span><span class="w"> </span><span class="kn">import</span> <span class="n">text</span>
+
+<span class="n">labels</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"cdi.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="n">labels</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">text</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">identity</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">labels</span><span class="p">[</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">],</span> <span class="s2">"-"</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="s2">"-&gt;"</span><span class="p">,</span> <span class="n">labels</span><span class="p">[</span><span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">])</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../neo4j/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Neo4j">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Neo4j
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../gremlin/" class="md-footer__link md-footer__link--next" aria-label="Next: Gremlin">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Gremlin
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 Philippe Bisson - MIT License
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/pbisson44/ddigraph" target="_blank" rel="noopener" title="ddigraph on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://pypi.org/project/ddigraph/" target="_blank" rel="noopener" title="ddigraph on PyPI" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://buymeacoffee.com/pbisson44" target="_blank" rel="noopener" title="Buy me a coffee" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 21h18v-2H2M20 8h-2V5h2m0-2H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      
+<div class="md-progress" data-md-component="progress" role="progressbar" aria-label="Loading"></div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+          
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","search.share","search.suggest","toc.follow"],"redirect":"../../redirect.json","search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+    
+  <script>
+    document$.subscribe(function () {
+      var links = Array.prototype.slice.call(
+        document.querySelectorAll("a.md-select__link[data-dg-base]")
+      )
+      var lang = document.documentElement.getAttribute("lang")
+      var here = links.filter(function (link) { return link.hreflang === lang })[0]
+      var canonical = document.querySelector('link[rel="canonical"]')
+      var page = ""
+      if (here && canonical) {
+        var path = new URL(canonical.href).pathname
+        var base = here.getAttribute("data-dg-base")
+        if (path.indexOf(base) === 0) page = path.slice(base.length)
+      }
+      links.forEach(function (link) {
+        link.href = link.getAttribute("data-dg-base") + page
+      })
+    })
+  </script>
+
+  </body>
+</html>

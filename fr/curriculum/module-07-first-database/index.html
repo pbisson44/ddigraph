@@ -1,0 +1,5205 @@
+
+
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Module 7 du cours ddigraph : créer le schéma de ddigraph dans Neo4j, charger des fichiers DDI chacun dans son jeu de données, les explorer en Cypher dans Neo4j Browser et depuis Python, et voir les mêmes étapes sur Gremlin, PostgreSQL, DuckDB et Oxigraph.">
+      
+      
+      
+        <link rel="canonical" href="https://pbisson44.github.io/ddigraph/fr/curriculum/module-07-first-database/">
+      
+      
+      
+      
+        <link rel="prev" href="../module-06-validation/">
+      
+      
+        <link rel="next" href="../module-08-linked-data/">
+      
+      
+        
+          <link rel="alternate" href="/ddigraph/" hreflang="en">
+        
+          <link rel="alternate" href="/ddigraph/fr/" hreflang="fr">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/ddigraph.svg">
+      <meta name="generator" content="zensical-0.1.5">
+    
+    
+      
+        <title>7. Votre première base de graphes - ddigraph</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Aller au contenu
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Ne plus montrer cela">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            
+            ddigraph 0.6 lit toutes les variantes DDI dans un seul graphe. Vous venez
+    de la 0.5 ? <a href="../../project/upgrading/">Passer à la 0.6</a>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../.." title="ddigraph" class="md-header__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ddigraph
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              7. Votre première base de graphes
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode clair"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Passer au mode clair" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode sombre"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Passer au mode sombre" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Suivre le thème du système"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Suivre le thème du système" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      
+<div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/curriculum/module-07-first-database/" hreflang="en" class="md-select__link" data-dg-base="/ddigraph/">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/fr/curriculum/module-07-first-database/" hreflang="fr" class="md-select__link" data-dg-base="/ddigraph/fr/">
+              Français
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Recherche</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Recherche">
+  <button type="button" class="md-search__button">
+    Recherche
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  Pour commencer
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Programme de formation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/architecture/" class="md-tabs__link">
+          
+  
+  Guide de l'utilisateur
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../backends/neo4j/" class="md-tabs__link">
+          
+  
+  Backends
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/cli/" class="md-tabs__link">
+          
+  
+  Référence
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../advanced/tuning/" class="md-tabs__link">
+          
+  
+  Avancé
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/presentation/" class="md-tabs__link">
+          
+  
+  Projet
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ddigraph" class="md-nav__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    ddigraph
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Accueil
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Pour commencer
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Pour commencer
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démarrage rapide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/ten-minutes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10 minutes avec ddigraph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vos premières requêtes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Programme de formation
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Programme de formation
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 1 : les bases
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 1 : les bases
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-01-metadata-as-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Ce qu'est DDI, et pourquoi un graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-02-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Préparer l'environnement
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-03-look-before-you-load/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Regarder avant de charger
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-04-nodes-edges-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Nœuds, relations et identité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-05-query-in-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Interroger en mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-06-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Prouver que c'est juste
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Votre première base de graphes
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Votre première base de graphes
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-pourquoi-une-base-de-donnees" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Pourquoi une base de données
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-creer-le-schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Créer le schéma
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-charger-un-fichier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Charger un fichier
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-explorer-dans-neo4j-browser" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Explorer dans Neo4j Browser
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-compter-les-nuds-par-type-depuis-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Compter les nœuds par type, depuis Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-le-concept-et-les-categories-dune-variable" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Le concept et les catégories d'une variable
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-faire-le-menage" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Faire le ménage
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercices
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifiez-vos-acquis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérifiez vos acquis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 2 : avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 2 : avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-08-linked-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Données liées
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-09-code-lists-skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Listes de codes, SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-10-one-query-many-engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Une requête, plusieurs moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-11-history-and-diffs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. Historique et différences
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-12-your-own-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Votre propre pipeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-13-big-broken-untrusted/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Fichiers gros, cassés ou douteux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-14-grounding-a-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Ancrer un modèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-15-tools-over-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Des outils sur le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-16-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  16. Projets de synthèse
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 3 : parcours par moteur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 3 : parcours par moteur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-17-neo4j-in-depth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  17. Neo4j en profondeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-18-networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  18. NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-19-pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  19. pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-20-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. SQL : DuckDB et PostgreSQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-21-rdf-sparql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. RDF et SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-22-gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  22. Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-23-serve-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  23. Servir le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 4 : sujets
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 4 : sujets
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-24-match-scores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  24. Même variable, deux jeux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../instructor-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'instructeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Aide-mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../answer-keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Corrigés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'utilisateur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide de l'utilisateur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Comment ddigraph charge vos données
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Identité des nœuds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/relationships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Modèle des relations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/fragments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-L FragmentInstance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sister-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Utiliser ddigraph avec ddi-l et ddi2sdmx
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/lifecycle4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-Lifecycle 4.0 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/cdi11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-CDI 1.1 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le dépôt
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Requêtes sur tous les moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/adapter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adaptateurs personnalisés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API HTTP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/dcat-ap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notices DCAT-AP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Backends
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Backends
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/neo4j/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Neo4j
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF / SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/postgresql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PostgreSQL / DuckDB
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Référence
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Référence
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/metamodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Métamodèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ns/1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vocabulaire RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Glossaire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/tuning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Optimisation des performances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/bulk-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Import en masse et gros fichiers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rust-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le moteur Rust
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le bac à sable
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/arrow-flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Arrow Flight
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/matching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Liens candidats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Preuves (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/graph-vs-relational/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graphe vs Relationnel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Préparation pour l'IA
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/interoperability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interopérabilité des standards
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rdf-case-study/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Étude de cas : RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Projet
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Projet
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/presentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Présentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  FAQ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contribuer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Assurance qualité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Passer à la 0.6
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Journal des modifications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-pourquoi-une-base-de-donnees" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Pourquoi une base de données
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-creer-le-schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Créer le schéma
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-charger-un-fichier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Charger un fichier
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-explorer-dans-neo4j-browser" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Explorer dans Neo4j Browser
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-compter-les-nuds-par-type-depuis-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Compter les nœuds par type, depuis Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-le-concept-et-les-categories-dune-variable" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Le concept et les catégories d'une variable
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-faire-le-menage" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Faire le ménage
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercices
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifiez-vos-acquis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérifiez vos acquis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Accueil
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Programme de formation
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../module-01-metadata-as-a-graph/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Niveau 1 : les bases
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="module-7-votre-premiere-base-de-donnees-graphe-neo4j">Module 7 : Votre première base de données graphe : Neo4j<a class="headerlink" href="#module-7-votre-premiere-base-de-donnees-graphe-neo4j" title="Lien permanent">&para;</a></h1>
+<div class="admonition info">
+<p class="admonition-title">Objectifs d'apprentissage</p>
+<p>À la fin de ce module, vous saurez :</p>
+<ul>
+<li><strong>O1.</strong> Créer le schéma de ddigraph dans Neo4j avec <code>ddigraph bootstrap</code>, et dire ce qu'il crée.</li>
+<li><strong>O2.</strong> Charger un fichier DDI dans son propre jeu de données avec <code>ddigraph load --dataset-id</code>, le recharger avec <code>--replace</code>, et lire le compte rendu du chargement.</li>
+<li><strong>O3.</strong> Explorer un jeu de données dans Neo4j Browser en Cypher : compter les nœuds par type, lister les variables, et suivre une liste de codes jusqu'à ses catégories.</li>
+<li><strong>O4.</strong> Lancer du Cypher depuis Python avec le pilote <code>neo4j</code>, avec des paramètres, et lire les enregistrements.</li>
+<li><strong>O5.</strong> Limiter chaque requête à un jeu de données par ses relations <code>IN_DATASET</code>, et retirer un jeu de données quand vous avez fini.</li>
+</ul>
+</div>
+<p><strong>Prérequis :</strong> <a href="../module-06-validation/">Module 6</a></p>
+<p><strong>Durée :</strong> 50 min en autonomie / 70 min avec instructeur.</p>
+<p><strong>Besoins :</strong> Neo4j 5, dans Docker ou sur Aura Free (le <a href="../module-02-setup/">module 2</a> le met en place). Les onglets des autres moteurs sont facultatifs : Gremlin Server et PostgreSQL du module 2, et les extras <code>duckdb</code> et <code>oxigraph</code>.</p>
+<p><strong>Nouveau dans ce module :</strong> <code>ddigraph bootstrap</code>, <code>ddigraph load</code>, <code>--dataset-id</code>, <code>--replace</code>, Neo4j Browser, <code>MATCH</code> et <code>RETURN</code> en Cypher, <code>IN_DATASET</code>, le pilote <code>neo4j</code>, <code>execute_query</code>, <code>Neo4jLens.purge</code></p>
+<hr />
+<h2 id="1-pourquoi-une-base-de-donnees">1. Pourquoi une base de données<a class="headerlink" href="#1-pourquoi-une-base-de-donnees" title="Lien permanent">&para;</a></h2>
+<p>Jusqu'ici, le graphe vivait en mémoire et disparaissait à la fin du
+script. Une <strong>base de données graphe</strong> le conserve. Plusieurs personnes et
+programmes peuvent alors l'interroger, et il peut grandir bien au-delà d'un
+seul fichier. Neo4j est la base graphe que ddigraph connaît le mieux. Elle
+a son propre langage de requête, <strong>Cypher</strong>, et une page web, <strong>Neo4j
+Browser</strong>, qui dessine ce que renvoie une requête.</p>
+<p>Démarrez votre serveur, et vérifiez que ddigraph l'atteint, comme au
+<a href="../module-02-setup/">module 2</a>. Chaque commande ci-dessous lit les mêmes
+variables <code>DDIGRAPH_NEO4J_</code> ou le même fichier <code>.env</code>.</p>
+<hr />
+<h2 id="2-creer-le-schema">2. Créer le schéma<a class="headerlink" href="#2-creer-le-schema" title="Lien permanent">&para;</a></h2>
+<p>Une base demande un peu de préparation avant le premier chargement : une
+<strong>contrainte</strong> qui garde la <code>key</code> de chaque nœud unique, et des <strong>index</strong>
+qui accélèrent les recherches. <code>--dry-run</code> affiche les instructions sans les
+exécuter : il n'a donc pas besoin de serveur.</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>bootstrap<span class="w"> </span>--dry-run<span class="w"> </span>&gt;<span class="w"> </span>schema.txt
+head<span class="w"> </span>-n<span class="w"> </span><span class="m">4</span><span class="w"> </span>schema.txt
+tail<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span><span class="w"> </span>schema.txt
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>CREATE CONSTRAINT ddigraph_DDINode_key IF NOT EXISTS
+FOR (n:DDINode) REQUIRE n.key IS UNIQUE;
+CREATE RANGE INDEX ddigraph_DDINode_urn IF NOT EXISTS
+FOR (n:DDINode) ON (n.urn);
+Dry run: 55 statements (0 drops) would run on database 'neo4j'; none ran
+</code></pre></div>
+<p>Chaque nœud qu'écrit ddigraph porte l'étiquette <code>DDINode</code>, à côté de son
+étiquette de type. La contrainte rend sa <code>key</code> unique, et les index de plage
+couvrent les propriétés que les requêtes cherchent souvent, comme <code>urn</code> et
+<code>ddi_id</code>. Un seul schéma sert les trois variantes. Exécutez-le pour de
+vrai :</p>
+<!-- runnable: neo4j -->
+
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>bootstrap
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Schema ensured for database 'neo4j'
+</code></pre></div>
+<p>Chaque instruction dit <code>IF NOT EXISTS</code> : la relancer ne change donc rien.
+Lancez-la une fois par base, avant le premier chargement.</p>
+<hr />
+<h2 id="3-charger-un-fichier">3. Charger un fichier<a class="headerlink" href="#3-charger-un-fichier" title="Lien permanent">&para;</a></h2>
+<p><code>ddigraph load</code> lit un fichier, détecte sa variante et écrit le graphe.
+Chargez deux fois l'Enquête sur la population active : son dictionnaire
+de codes et son fichier DDI-L, chacun dans son propre jeu de données :</p>
+<!-- runnable: neo4j -->
+
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>load<span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>--dataset-id<span class="w"> </span>m07-codebook<span class="w"> </span>--replace
+ddigraph<span class="w"> </span>load<span class="w"> </span>tests/fixtures/lfs_lifecycle.xml<span class="w"> </span>--dataset-id<span class="w"> </span>m07-survey<span class="w"> </span>--replace
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Pre-ingestion: connecting to Neo4j at ... (database 'neo4j'); credentials from ...; dry-run/validate-only is OFF; format: codebook
+Ingestion complete: dataset_id=m07-codebook, nodes_written=80, relationships_written=48, stubs=0, references=41, resolved=41, unresolved=0, conflicts=0
+Pre-ingestion: connecting to Neo4j at ... (database 'neo4j'); credentials from ...; dry-run/validate-only is OFF; format: lifecycle
+Ingestion complete: dataset_id=m07-survey, nodes_written=87, relationships_written=108, stubs=0, references=85, resolved=85, unresolved=0, conflicts=0
+</code></pre></div>
+<ul>
+<li><strong><code>--dataset-id</code></strong> nomme le <strong>jeu de données</strong> : la place du fichier dans
+  la base. Il vaut par défaut le nom du fichier. Une base peut contenir
+  beaucoup de jeux de données : choisissez un nom que vous reconnaîtrez.</li>
+<li><strong><code>--replace</code></strong> retire d'abord le jeu de données, puis recharge le
+  fichier. Un simple rechargement ne fait qu'ajouter et mettre à jour : un
+  élément supprimé du fichier resterait donc. Un nœud qu'un autre jeu de
+  données contient aussi est gardé pour lui.</li>
+<li><strong>Le compte rendu.</strong> <code>nodes_written</code> et <code>relationships_written</code>
+  correspondent à l'aperçu du module 3. <code>references</code> compte les liens que
+  fait le fichier, comme le lien d'une variable vers sa question, et
+  <code>resolved</code> ceux dont l'extrémité a été trouvée : tous ici. <code>unresolved</code>
+  compte les liens dont l'extrémité n'est pas dans le fichier, et
+  <code>conflicts</code> les éléments écartés parce qu'un élément précédent avait la
+  même clé. Les deux valent 0, comme il se doit pour un fichier propre. Un
+  fichier qui réemploie un ID, ou qui désigne un objet gardé ailleurs, les
+  montre ici.</li>
+</ul>
+<p>La même étape fonctionne sur d'autres moteurs, depuis Python. Choisissez un
+onglet. Chacun charge le dictionnaire de codes de l'enquête dans son propre
+jeu de données et affiche ce qu'il a écrit. Les onglets autres que Neo4j
+retirent leurs données à la fin.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:5"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Neo4j</label><label for="__tabbed_1_2">Gremlin</label><label for="__tabbed_1_3">PostgreSQL</label><label for="__tabbed_1_4">DuckDB</label><label for="__tabbed_1_5">Oxigraph</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<!-- runnable: neo4j -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">ddigraph</span>
+
+<span class="n">ddigraph</span><span class="o">.</span><span class="n">bootstrap</span><span class="p">()</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">ddigraph</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">nodes_written</span><span class="p">,</span> <span class="s2">"nodes,"</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">relationships_written</span><span class="p">,</span> <span class="s2">"relationships"</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>80 nodes, 48 relationships
+</code></pre></div>
+<p><code>ddigraph.load</code> est le jumeau Python de la commande. Il lit l'adresse
+du serveur dans les mêmes réglages.</p>
+</div>
+<div class="tabbed-block">
+<!-- runnable: gremlin -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">gremlin_python.driver.driver_remote_connection</span><span class="w"> </span><span class="kn">import</span> <span class="n">DriverRemoteConnection</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gremlin_python.process.anonymous_traversal</span><span class="w"> </span><span class="kn">import</span> <span class="n">traversal</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.backends.gremlin</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_gremlin</span>
+
+<span class="n">connection</span> <span class="o">=</span> <span class="n">DriverRemoteConnection</span><span class="p">(</span><span class="s2">"ws://localhost:8182/gremlin"</span><span class="p">,</span> <span class="s2">"g"</span><span class="p">)</span>
+<span class="n">g</span> <span class="o">=</span> <span class="n">traversal</span><span class="p">()</span><span class="o">.</span><span class="n">with_</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">write_gremlin</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="s2">"nodes,"</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">relationships</span><span class="p">,</span> <span class="s2">"relationships"</span><span class="p">)</span>
+
+<span class="c1"># Nettoyage : les sommets du jeu de données, puis son sommet Dataset</span>
+<span class="n">g</span><span class="o">.</span><span class="n">V</span><span class="p">()</span><span class="o">.</span><span class="n">has</span><span class="p">(</span><span class="s2">"Dataset"</span><span class="p">,</span> <span class="s2">"dataset_id"</span><span class="p">,</span> <span class="s2">"m07-codebook"</span><span class="p">)</span><span class="o">.</span><span class="n">in_</span><span class="p">(</span><span class="s2">"IN_DATASET"</span><span class="p">)</span><span class="o">.</span><span class="n">drop</span><span class="p">()</span><span class="o">.</span><span class="n">iterate</span><span class="p">()</span>
+<span class="n">g</span><span class="o">.</span><span class="n">V</span><span class="p">()</span><span class="o">.</span><span class="n">has</span><span class="p">(</span><span class="s2">"Dataset"</span><span class="p">,</span> <span class="s2">"dataset_id"</span><span class="p">,</span> <span class="s2">"m07-codebook"</span><span class="p">)</span><span class="o">.</span><span class="n">drop</span><span class="p">()</span><span class="o">.</span><span class="n">iterate</span><span class="p">()</span>
+<span class="n">connection</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>80 nodes, 48 relationships
+</code></pre></div>
+<p>ddigraph écrit dans Gremlin mais n'a pas de lecteur pour lui : on
+l'interroge donc avec gremlinpython. <code>write_gremlin</code> peut tourner deux
+fois sans dommage : il met à jour ce qui existe.</p>
+</div>
+<div class="tabbed-block">
+<!-- runnable: postgres -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">psycopg</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SQLLens</span>
+
+<span class="k">with</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">"postgresql://postgres:postgres@localhost:5432/postgres"</span><span class="p">)</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+    <span class="n">lens</span> <span class="o">=</span> <span class="n">SQLLens</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+    <span class="n">chunks</span> <span class="o">=</span> <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">chunks</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="s2">"nodes,"</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">relationships</span><span class="p">,</span> <span class="s2">"relationships"</span><span class="p">)</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>80 nodes, 48 relationships
+</code></pre></div>
+<p>La lentille SQL garde le graphe dans des tables ordinaires dont le nom
+commence par <code>ddigraph_</code>. <code>purge</code> retire un jeu de données.</p>
+</div>
+<div class="tabbed-block">
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SQLLens</span>
+
+<span class="n">lens</span> <span class="o">=</span> <span class="n">SQLLens</span><span class="p">(</span><span class="n">duckdb</span><span class="o">.</span><span class="n">connect</span><span class="p">())</span>
+<span class="n">chunks</span> <span class="o">=</span> <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">chunks</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="s2">"nodes,"</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">relationships</span><span class="p">,</span> <span class="s2">"relationships"</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>80 nodes, 48 relationships
+</code></pre></div>
+<p>DuckDB tourne dans Python, avec les mêmes tables que PostgreSQL. Cette
+base vit en mémoire : il n'y a rien à nettoyer.</p>
+</div>
+<div class="tabbed-block">
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.oxigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">OxigraphLens</span>
+
+<span class="n">lens</span> <span class="o">=</span> <span class="n">OxigraphLens</span><span class="p">()</span>
+<span class="n">chunks</span> <span class="o">=</span> <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">chunks</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">nodes</span><span class="p">,</span> <span class="s2">"nodes,"</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">relationships</span><span class="p">,</span> <span class="s2">"relationships"</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>80 nodes, 48 relationships
+</code></pre></div>
+<p>Oxigraph stocke le graphe en RDF, que présente le
+<a href="../module-08-linked-data/">module 8</a>. <code>OxigraphLens()</code> le garde en
+mémoire ; donnez-lui un dossier pour le garder sur disque.</p>
+</div>
+</div>
+</div>
+<p>Chaque moteur a écrit les mêmes 80 nœuds et 48 relations : un seul graphe,
+cinq demeures.</p>
+<hr />
+<h2 id="4-explorer-dans-neo4j-browser">4. Explorer dans Neo4j Browser<a class="headerlink" href="#4-explorer-dans-neo4j-browser" title="Lien permanent">&para;</a></h2>
+<p>Ouvrez <a href="http://localhost:7474">http://localhost:7474</a> (ou la page de votre instance Aura), et
+connectez-vous. Tapez une requête dans la zone du haut, puis cliquez sur le
+bouton d'exécution ou faites Ctrl+Entrée.</p>
+<p>Cypher dessine des motifs avec des parenthèses et des flèches.
+<code>(v:Variable)</code> est un nœud d'étiquette <code>Variable</code>, lié au nom <code>v</code>.
+<code>-[:USES_CONCEPT]-&gt;</code> est une relation de ce type.
+<code>{dataset_id: 'm07-codebook'}</code> demande une valeur de propriété. <code>MATCH</code>
+trouve le motif, et <code>RETURN</code> dit quoi montrer.</p>
+<p>D'abord, une image. Les sept variables du dictionnaire de codes, avec tout
+ce qu'elles désignent, font environ 40 nœuds : trop pour être lisible.
+Cette requête prend trois variables de <code>m07-codebook</code> et les nœuds qu'elles
+désignent : <code>SEX</code>, une question à deux catégories, <code>ILOSTAT</code>, une variable
+dérivée, et <code>HOURS</code>, un nombre demandé aux seules personnes en emploi :</p>
+<div class="highlight"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="p">:</span><span class="n">Variable</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">IN_DATASET</span><span class="o">]-&gt;</span><span class="p">(:</span><span class="n">Dataset</span><span class="w"> </span><span class="p">{</span><span class="n">dataset_id</span><span class="p">:</span><span class="w"> </span><span class="s">'m07-codebook'</span><span class="p">})</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">v</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="o">[</span><span class="s">'SEX'</span><span class="p">,</span><span class="w"> </span><span class="s">'ILOSTAT'</span><span class="p">,</span><span class="w"> </span><span class="s">'HOURS'</span><span class="o">]</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">-[</span><span class="n">r</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">type</span><span class="p">(</span><span class="n">r</span><span class="p">)</span><span class="w"> </span><span class="p">&lt;&gt;</span><span class="w"> </span><span class="s">'IN_DATASET'</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">p</span>
+</code></pre></div>
+<p>Le même graphe dans trois visionneuses : choisissez un onglet. Chaque cercle
+est un nœud, coloré selon son type, comme le dit la légende sous l'image.
+Chaque flèche est une relation, nommée par son type. Cliquez sur une image
+pour la voir en grand.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:3"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><input id="__tabbed_2_3" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Neo4j</label><label for="__tabbed_2_2">Gremlin</label><label for="__tabbed_2_3">NetworkX</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><a href="../images/neo4j-codebook-graph.png"><img alt="Neo4j Browser montre le graphe du Codebook : les variables SEX, ILOSTAT et HOURS de m07-codebook, et les questions, concepts, catégories, univers et fichier de données qu'elles désignent" loading="lazy" src="../images/neo4j-codebook-graph.png" /></a></p>
+</div>
+<div class="tabbed-block">
+<p><a href="../images/gremlin-codebook-graph.png"><img alt="gremlin-visualizer montre le même graphe du Codebook depuis Gremlin Server : les variables SEX, ILOSTAT et HOURS et les nœuds qu'elles désignent" loading="lazy" src="../images/gremlin-codebook-graph.png" /></a></p>
+<p>Gremlin Server n'a pas de visionneuse. Cette image vient de l'outil libre
+<a href="https://github.com/prabushitha/gremlin-visualizer">gremlin-visualizer</a>,
+qui dessine ce que renvoie ce parcours, avec ses propres couleurs :</p>
+<div class="highlight"><pre><span></span><code><span class="n">g</span><span class="o">.</span><span class="na">V</span><span class="o">().</span><span class="na">has</span><span class="o">(</span><span class="s1">'Dataset'</span><span class="o">,</span><span class="s1">'dataset_id'</span><span class="o">,</span><span class="s1">'m07-codebook'</span><span class="o">).</span><span class="na">in</span><span class="o">(</span><span class="s1">'IN_DATASET'</span><span class="o">).</span><span class="na">hasLabel</span><span class="o">(</span><span class="s1">'Variable'</span><span class="o">).</span><span class="na">has</span><span class="o">(</span><span class="s1">'name'</span><span class="o">,</span><span class="w"> </span><span class="n">within</span><span class="o">(</span><span class="s1">'SEX'</span><span class="o">,</span><span class="s1">'ILOSTAT'</span><span class="o">,</span><span class="s1">'HOURS'</span><span class="o">)).</span><span class="na">union</span><span class="o">(</span><span class="n">identity</span><span class="o">(),</span><span class="w"> </span><span class="n">out</span><span class="o">().</span><span class="na">not</span><span class="o">(</span><span class="n">hasLabel</span><span class="o">(</span><span class="s1">'Dataset'</span><span class="o">))).</span><span class="na">dedup</span><span class="o">()</span>
+</code></pre></div>
+<p>Ici, la physique de l'outil est coupée et chaque nœud est placé comme dans
+l'onglet NetworkX. Vous pourriez faire de même en faisant glisser les nœuds.</p>
+</div>
+<div class="tabbed-block">
+<p><a href="../images/networkx-codebook-graph.png"><img alt="Le même graphe du Codebook dessiné par NetworkX et matplotlib : les variables SEX, ILOSTAT et HOURS et les nœuds qu'elles désignent" loading="lazy" src="../images/networkx-codebook-graph.png" /></a></p>
+<p>NetworkX n'a pas de visionneuse non plus. Cette image est dessinée avec
+<code>networkx.draw_networkx</code> et matplotlib, à partir du graphe que donne <code>to_networkx</code>.</p>
+</div>
+</div>
+</div>
+<p>Chaque variable se trouve au centre de ses liens : le pivot vu dans
+l'aperçu du module 3. Les trois partagent le fichier de données,
+<code>lfs_2025q3.csv</code>. <code>SEX</code> et <code>HOURS</code> ont chacune une question ; <code>ILOSTAT</code>
+n'en a pas, car elle est dérivée. Seule <code>HOURS</code> a un univers à elle,
+« Employed persons aged 15 and over » (personnes en emploi de 15 ans et
+plus). Faites glisser les nœuds, et double-cliquez sur l'un d'eux pour
+voir ses voisins.</p>
+<div class="admonition note">
+<p class="admonition-title">Partez toujours du jeu de données</p>
+<p>Une base contient beaucoup de jeux de données : les deux que vous avez
+chargés, et tous les autres. <code>(v:Variable)</code> seul trouverait les
+variables de tous les jeux de données. Chaque membre d'un jeu de
+données a une relation <code>IN_DATASET</code> vers son nœud <code>Dataset</code> :
+<code>-[:IN_DATASET]-&gt;(:Dataset {dataset_id: 'm07-codebook'})</code> limite donc
+la requête à un seul fichier. Toutes les requêtes de ce module partent
+de là.</p>
+</div>
+<p>Comptez les nœuds par type. <code>labels(n)</code> liste les étiquettes d'un nœud ;
+<code>UNWIND</code> transforme la liste en lignes, et le <code>WHERE</code> écarte <code>DDINode</code>, que
+porte chaque nœud :</p>
+<div class="highlight"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">IN_DATASET</span><span class="o">]-&gt;</span><span class="p">(:</span><span class="n">Dataset</span><span class="w"> </span><span class="p">{</span><span class="n">dataset_id</span><span class="p">:</span><span class="w"> </span><span class="s">'m07-codebook'</span><span class="p">})</span>
+<span class="k">UNWIND</span><span class="w"> </span><span class="n">labels</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">label</span>
+<span class="k">WITH</span><span class="w"> </span><span class="n">label</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">label</span><span class="w"> </span><span class="p">&lt;&gt;</span><span class="w"> </span><span class="s">'DDINode'</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="p">(*)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">nodes</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">nodes</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="n">label</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="m">5</span>
+</code></pre></div>
+<p><a href="../images/neo4j-label-counts.png"><img alt="Le tableau de résultats de Neo4j Browser pour le compte des nœuds par type dans m07-codebook" loading="lazy" src="../images/neo4j-label-counts.png" /></a></p>
+<p>Le résultat est une table, comme l'aperçu du module 3 : 26 nœuds
+<code>DDIGenericIdentifiable</code>, 21 <code>Category</code>, 7 <code>Concept</code>, 7 <code>Variable</code> et 5
+<code>Question</code>. La première ligne, <code>DDIGenericIdentifiable</code>, est le type
+fourre-tout que vous y avez vu. Un élément Codebook pour lequel ddigraph
+n'a pas de type propre devient un nœud <code>DDIGenericIdentifiable</code>, et garde
+sa balise XML dans <code>element_tag</code>. Listez ces balises :</p>
+<div class="highlight"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="p">:</span><span class="n">DDIGenericIdentifiable</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">IN_DATASET</span><span class="o">]-&gt;</span><span class="p">(:</span><span class="n">Dataset</span><span class="w"> </span><span class="p">{</span><span class="n">dataset_id</span><span class="p">:</span><span class="w"> </span><span class="s">'m07-codebook'</span><span class="p">})</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">n</span><span class="p">.</span><span class="n">element_tag</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">tag</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="p">(*)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">nodes</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">nodes</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="n">tag</span>
+</code></pre></div>
+<p>Ce sont ici des parties de la description de l'étude, des fichiers et des
+variables, comme sept éléments <code>location</code>, un par variable, et les deux
+éléments <code>derivation</code> d'<code>AGEGRP</code> et d'<code>ILOSTAT</code>. Listez les variables avec
+leurs questions. <code>OPTIONAL MATCH</code> garde une variable même quand elle n'a
+pas de question :</p>
+<div class="highlight"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="p">:</span><span class="n">Variable</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">IN_DATASET</span><span class="o">]-&gt;</span><span class="p">(:</span><span class="n">Dataset</span><span class="w"> </span><span class="p">{</span><span class="n">dataset_id</span><span class="p">:</span><span class="w"> </span><span class="s">'m07-codebook'</span><span class="p">})</span>
+<span class="k">OPTIONAL</span><span class="w"> </span><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">ASKED_AS</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">q</span><span class="p">:</span><span class="n">Question</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">v</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">variable</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">.</span><span class="n">label</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">question_text</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">question</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">v</span><span class="p">.</span><span class="n">ddi_id</span>
+</code></pre></div>
+<p><code>AGEGRP</code> et <code>ILOSTAT</code> reviennent avec une question vide : elles sont
+dérivées. Un simple <code>MATCH</code> les écarterait.</p>
+<p>Suivez une question jusqu'à sa liste de codes et ses catégories, dans le
+jeu de données Lifecycle. <code>[:CONTAINS*0..1]</code> veut dire « zéro ou une
+relation <code>CONTAINS</code> » : la même requête marche que les catégories dépendent
+des codes (DDI 3.2 et 3.3) ou de la liste de codes (DDI 3.1), comme
+l'expliquait le module 5.</p>
+<div class="highlight"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="p">:</span><span class="n">QuestionItem</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">IN_DATASET</span><span class="o">]-&gt;</span><span class="p">(:</span><span class="n">Dataset</span><span class="w"> </span><span class="p">{</span><span class="n">dataset_id</span><span class="p">:</span><span class="w"> </span><span class="s">'m07-survey'</span><span class="p">})</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">USES_CODELIST</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">cl</span><span class="p">:</span><span class="n">CodeList</span><span class="p">)</span><span class="o">-[</span><span class="n">c</span><span class="p">:</span><span class="n">CONTAINS</span><span class="p">*</span><span class="m">0</span><span class="p">..</span><span class="m">1</span><span class="o">]-&gt;</span><span class="p">()</span><span class="o">-[</span><span class="n">h</span><span class="p">:</span><span class="n">HAS_CATEGORY</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">cat</span><span class="p">:</span><span class="n">Category</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">question</span><span class="p">,</span><span class="w"> </span><span class="n">cl</span><span class="p">.</span><span class="n">label</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">code_list</span><span class="p">,</span><span class="w"> </span><span class="n">cat</span><span class="p">.</span><span class="n">label</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">category</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">question</span><span class="p">,</span><span class="w"> </span><span class="n">coalesce</span><span class="p">(</span><span class="n">c</span><span class="o">[</span><span class="m">0</span><span class="o">]</span><span class="p">.</span><span class="n">ordinal</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="n">ordinal</span><span class="p">)</span>
+</code></pre></div>
+<p>L'ordre des catégories est gardé sur l'<code>ordinal</code> d'une relation. Avec des
+codes, il est sur la relation <code>CONTAINS</code> qui va de la liste à chaque code.
+Chaque code a une seule catégorie : sa relation <code>HAS_CATEGORY</code> a donc
+toujours l'ordinal 0. Sans codes, l'ordre est sur <code>HAS_CATEGORY</code>. <code>c</code> est
+la liste des relations <code>CONTAINS</code> que le motif a prises, aucune ou une, et
+<code>coalesce</code> prend le premier ordinal présent. Les trois questions <code>WORK</code>,
+<code>LOOK</code> et <code>AVAIL</code> mènent toutes à la même liste, « Yes or no ».</p>
+<p>Parcourez le questionnaire depuis son point d'entrée.
+<code>[:HAS_CONSTRUCT|THEN|ELSE*1..4]</code> suit d'une à quatre relations de ces
+trois types :</p>
+<div class="highlight"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(:</span><span class="n">Dataset</span><span class="w"> </span><span class="p">{</span><span class="n">dataset_id</span><span class="p">:</span><span class="w"> </span><span class="s">'m07-survey'</span><span class="p">})</span><span class="o">-[</span><span class="p">:</span><span class="n">HAS_ENTRY_POINT</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">i</span><span class="p">:</span><span class="n">Instrument</span><span class="p">)</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">HAS_CONSTRUCT</span><span class="p">|</span><span class="k">THEN</span><span class="p">|</span><span class="n">ELSE</span><span class="p">*</span><span class="m">1</span><span class="p">..</span><span class="m">4</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">i</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">instrument</span><span class="p">,</span><span class="w"> </span><span class="n">length</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">depth</span><span class="p">,</span><span class="w"> </span><span class="n">labels</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">construct</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">name</span>
+</code></pre></div>
+<p>La séquence principale demande <code>SEX</code>, <code>AGE</code>, <code>REGION</code>, <code>EDUC</code> et <code>WORK</code>,
+puis se divise à « Worked last week? » (a travaillé la semaine dernière ?).
+<code>THEN</code> mène à <code>HOURS</code>, pour les personnes qui ont travaillé. <code>ELSE</code> mène à
+la séquence « Job search » (recherche d'emploi), <code>LOOK</code> et <code>AVAIL</code>.</p>
+<p>La page du <a href="../../backends/neo4j/">moteur Neo4j</a> donne d'autres requêtes, et
+<a href="../../user-guide/relationships/">Relations du graphe</a> liste chaque type de
+relation.</p>
+<hr />
+<h2 id="5-compter-les-nuds-par-type-depuis-python">5. Compter les nœuds par type, depuis Python<a class="headerlink" href="#5-compter-les-nuds-par-type-depuis-python" title="Lien permanent">&para;</a></h2>
+<p>Browser sert à regarder. Un programme pose les mêmes questions par un
+<strong>pilote</strong> (<em>driver</em>) : la bibliothèque qui parle au serveur. Voici le
+décompte par type depuis Python, puis le même décompte sur les autres
+moteurs. Choisissez un onglet.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:5"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><input id="__tabbed_3_3" name="__tabbed_3" type="radio" /><input id="__tabbed_3_4" name="__tabbed_3" type="radio" /><input id="__tabbed_3_5" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Neo4j</label><label for="__tabbed_3_2">Gremlin</label><label for="__tabbed_3_3">PostgreSQL</label><label for="__tabbed_3_4">DuckDB</label><label for="__tabbed_3_5">Oxigraph</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<!-- runnable: neo4j -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">neo4j</span><span class="w"> </span><span class="kn">import</span> <span class="n">GraphDatabase</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">ddigraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">Settings</span>
+
+<span class="n">ddigraph</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">MATCH (n)-[:IN_DATASET]-&gt;(:Dataset {dataset_id: $dataset})</span>
+<span class="s2">UNWIND labels(n) AS label</span>
+<span class="s2">WITH label WHERE label &lt;&gt; 'DDINode'</span>
+<span class="s2">RETURN label, count(*) AS nodes</span>
+<span class="s2">ORDER BY nodes DESC, label</span>
+<span class="s2">LIMIT 5</span>
+<span class="s2">"""</span>
+<span class="n">settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
+<span class="n">auth</span> <span class="o">=</span> <span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_user</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">neo4j_password</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">())</span>
+<span class="k">with</span> <span class="n">GraphDatabase</span><span class="o">.</span><span class="n">driver</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_uri</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="n">auth</span><span class="p">)</span> <span class="k">as</span> <span class="n">driver</span><span class="p">:</span>
+    <span class="n">records</span><span class="p">,</span> <span class="n">_summary</span><span class="p">,</span> <span class="n">_keys</span> <span class="o">=</span> <span class="n">driver</span><span class="o">.</span><span class="n">execute_query</span><span class="p">(</span>
+        <span class="n">query</span><span class="p">,</span> <span class="n">dataset</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">,</span> <span class="n">database_</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_database</span>
+    <span class="p">)</span>
+<span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"label"</span><span class="p">],</span> <span class="n">record</span><span class="p">[</span><span class="s2">"nodes"</span><span class="p">])</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>DDIGenericIdentifiable 26
+Category 21
+Concept 7
+Variable 7
+Question 5
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<!-- runnable: gremlin -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">gremlin_python.driver.driver_remote_connection</span><span class="w"> </span><span class="kn">import</span> <span class="n">DriverRemoteConnection</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gremlin_python.process.anonymous_traversal</span><span class="w"> </span><span class="kn">import</span> <span class="n">traversal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gremlin_python.process.traversal</span><span class="w"> </span><span class="kn">import</span> <span class="n">T</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.backends.gremlin</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_gremlin</span>
+
+<span class="n">connection</span> <span class="o">=</span> <span class="n">DriverRemoteConnection</span><span class="p">(</span><span class="s2">"ws://localhost:8182/gremlin"</span><span class="p">,</span> <span class="s2">"g"</span><span class="p">)</span>
+<span class="n">g</span> <span class="o">=</span> <span class="n">traversal</span><span class="p">()</span><span class="o">.</span><span class="n">with_</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+<span class="n">write_gremlin</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+
+<span class="n">members</span> <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">V</span><span class="p">()</span><span class="o">.</span><span class="n">has</span><span class="p">(</span><span class="s2">"Dataset"</span><span class="p">,</span> <span class="s2">"dataset_id"</span><span class="p">,</span> <span class="s2">"m07-codebook"</span><span class="p">)</span><span class="o">.</span><span class="n">in_</span><span class="p">(</span><span class="s2">"IN_DATASET"</span><span class="p">)</span>
+<span class="n">counts</span> <span class="o">=</span> <span class="n">members</span><span class="o">.</span><span class="n">groupCount</span><span class="p">()</span><span class="o">.</span><span class="n">by</span><span class="p">(</span><span class="n">T</span><span class="o">.</span><span class="n">label</span><span class="p">)</span><span class="o">.</span><span class="n">next</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">total</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="n">item</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">]))[:</span><span class="mi">5</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">total</span><span class="p">)</span>
+
+<span class="c1"># Nettoyage : les sommets du jeu de données, puis son sommet Dataset</span>
+<span class="n">g</span><span class="o">.</span><span class="n">V</span><span class="p">()</span><span class="o">.</span><span class="n">has</span><span class="p">(</span><span class="s2">"Dataset"</span><span class="p">,</span> <span class="s2">"dataset_id"</span><span class="p">,</span> <span class="s2">"m07-codebook"</span><span class="p">)</span><span class="o">.</span><span class="n">in_</span><span class="p">(</span><span class="s2">"IN_DATASET"</span><span class="p">)</span><span class="o">.</span><span class="n">drop</span><span class="p">()</span><span class="o">.</span><span class="n">iterate</span><span class="p">()</span>
+<span class="n">g</span><span class="o">.</span><span class="n">V</span><span class="p">()</span><span class="o">.</span><span class="n">has</span><span class="p">(</span><span class="s2">"Dataset"</span><span class="p">,</span> <span class="s2">"dataset_id"</span><span class="p">,</span> <span class="s2">"m07-codebook"</span><span class="p">)</span><span class="o">.</span><span class="n">drop</span><span class="p">()</span><span class="o">.</span><span class="n">iterate</span><span class="p">()</span>
+<span class="n">connection</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>DDIGenericIdentifiable 26
+Category 21
+Concept 7
+Variable 7
+Question 5
+</code></pre></div>
+<p>Un sommet Gremlin a une seule étiquette, son type : il n'y a donc pas
+de <code>DDINode</code> à écarter. <code>groupCount</code> renvoie un dictionnaire, que
+Python trie.</p>
+</div>
+<div class="tabbed-block">
+<!-- runnable: postgres -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">psycopg</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SQLLens</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">SELECT l.type_label, count(*) AS nodes</span>
+<span class="s2">FROM ddigraph_memberships AS m</span>
+<span class="s2">JOIN ddigraph_labels AS l ON l.key = m.key AND l.flavor = m.flavor</span>
+<span class="s2">WHERE m.dataset = </span><span class="si">%s</span>
+<span class="s2">GROUP BY l.type_label</span>
+<span class="s2">ORDER BY nodes DESC, l.type_label</span>
+<span class="s2">LIMIT 5</span>
+<span class="s2">"""</span>
+<span class="k">with</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">"postgresql://postgres:postgres@localhost:5432/postgres"</span><span class="p">)</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+    <span class="n">lens</span> <span class="o">=</span> <span class="n">SQLLens</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+        <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">),</span>
+        <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">total</span> <span class="ow">in</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="p">[</span><span class="s2">"m07-codebook"</span><span class="p">])</span><span class="o">.</span><span class="n">fetchall</span><span class="p">():</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">total</span><span class="p">)</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>DDIGenericIdentifiable 26
+Category 21
+Concept 7
+Variable 7
+Question 5
+</code></pre></div>
+<p><code>ddigraph_memberships</code> joue le rôle d'<code>IN_DATASET</code> : une ligne par
+nœud et par jeu de données. Sa <code>flavor</code> choisit l'étiquette de type du
+nœud dans <code>ddigraph_labels</code>.</p>
+</div>
+<div class="tabbed-block">
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SQLLens</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">SELECT l.type_label, count(*) AS nodes</span>
+<span class="s2">FROM ddigraph_memberships AS m</span>
+<span class="s2">JOIN ddigraph_labels AS l ON l.key = m.key AND l.flavor = m.flavor</span>
+<span class="s2">WHERE m.dataset = ?</span>
+<span class="s2">GROUP BY l.type_label</span>
+<span class="s2">ORDER BY nodes DESC, l.type_label</span>
+<span class="s2">LIMIT 5</span>
+<span class="s2">"""</span>
+<span class="n">connection</span> <span class="o">=</span> <span class="n">duckdb</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span>
+<span class="n">lens</span> <span class="o">=</span> <span class="n">SQLLens</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+<span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+    <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">),</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">total</span> <span class="ow">in</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="p">[</span><span class="s2">"m07-codebook"</span><span class="p">])</span><span class="o">.</span><span class="n">fetchall</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">total</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>DDIGenericIdentifiable 26
+Category 21
+Concept 7
+Variable 7
+Question 5
+</code></pre></div>
+<p>Le SQL est celui de l'onglet PostgreSQL, avec le <code>?</code> de DuckDB pour le
+paramètre là où psycopg écrit <code>%s</code>.</p>
+</div>
+<div class="tabbed-block">
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.oxigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">OxigraphLens</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">PREFIX ddigraph: &lt;https://pbisson44.github.io/ddigraph/ns/1.0/&gt;</span>
+<span class="s2">SELECT ?type (COUNT(?node) AS ?nodes)</span>
+<span class="s2">WHERE {</span>
+<span class="s2">  ?membership ddigraph:dataset "m07-codebook" ;</span>
+<span class="s2">              ddigraph:member ?node .</span>
+<span class="s2">  ?node a ?class .</span>
+<span class="s2">  FILTER(STRSTARTS(STR(?class), STR(ddigraph:)))</span>
+<span class="s2">  BIND(STRAFTER(STR(?class), STR(ddigraph:)) AS ?type)</span>
+<span class="s2">}</span>
+<span class="s2">GROUP BY ?type</span>
+<span class="s2">ORDER BY DESC(?nodes) ?type</span>
+<span class="s2">LIMIT 5</span>
+<span class="s2">"""</span>
+<span class="n">lens</span> <span class="o">=</span> <span class="n">OxigraphLens</span><span class="p">()</span>
+<span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+    <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">),</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">lens</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">query</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">row</span><span class="p">[</span><span class="s2">"nodes"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>DDIGenericIdentifiable 26
+Category 21
+Concept 7
+Variable 7
+Question 5
+</code></pre></div>
+<p>C'est du SPARQL, le langage de requête du RDF. Chaque nœud a deux
+classes, une classe publiée et celle de ddigraph : le <code>FILTER</code> garde
+celle de ddigraph. Une appartenance est une ressource à part, qui joue
+le rôle d'<code>IN_DATASET</code>.</p>
+</div>
+</div>
+</div>
+<p>Lisez l'onglet Neo4j ligne par ligne :</p>
+<ul>
+<li><strong><code>Settings()</code></strong> lit l'adresse, l'utilisateur et le mot de passe du
+  serveur, comme le fait chaque commande <code>ddigraph</code>.</li>
+<li><strong><code>GraphDatabase.driver(uri, auth=...)</code></strong> ouvre une connexion au
+  serveur. Le bloc <code>with</code> la ferme à la fin.</li>
+<li><strong><code>execute_query(query, dataset=..., database_=...)</code></strong> exécute une
+  requête. Chaque argument nommé est un <strong>paramètre</strong> : <code>$dataset</code> dans la
+  requête prend la valeur <code>"m07-codebook"</code>. Les arguments qui finissent
+  par <code>_</code>, comme <code>database_</code>, sont des options du pilote, pas des
+  paramètres.</li>
+<li><strong>Les enregistrements.</strong> <code>execute_query</code> renvoie les enregistrements,
+  un résumé et les noms des colonnes. Un enregistrement se lit comme un
+  dictionnaire : <code>record["label"]</code>.</li>
+</ul>
+<p>Passez les valeurs en paramètres, jamais en les collant dans le texte de la
+requête. Le serveur vérifie leurs types, une valeur ne peut pas changer la
+requête, et le serveur peut réutiliser le plan de la requête.</p>
+<hr />
+<h2 id="6-le-concept-et-les-categories-dune-variable">6. Le concept et les catégories d'une variable<a class="headerlink" href="#6-le-concept-et-les-categories-dune-variable" title="Lien permanent">&para;</a></h2>
+<p>Suivez maintenant les relations d'une variable, <code>REGION</code>, jusqu'à son concept
+et ses catégories. Les catégories viennent dans l'ordre, selon l'<code>ordinal</code>
+de la relation. Choisissez un onglet :</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:5"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><input id="__tabbed_4_3" name="__tabbed_4" type="radio" /><input id="__tabbed_4_4" name="__tabbed_4" type="radio" /><input id="__tabbed_4_5" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Neo4j</label><label for="__tabbed_4_2">Gremlin</label><label for="__tabbed_4_3">PostgreSQL</label><label for="__tabbed_4_4">DuckDB</label><label for="__tabbed_4_5">Oxigraph</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<!-- runnable: neo4j -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">neo4j</span><span class="w"> </span><span class="kn">import</span> <span class="n">GraphDatabase</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">ddigraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">Settings</span>
+
+<span class="n">ddigraph</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">MATCH (v:Variable {name: $variable})-[:IN_DATASET]-&gt;(:Dataset {dataset_id: $dataset})</span>
+<span class="s2">MATCH (v)-[r:USES_CONCEPT|USES_CATEGORY]-&gt;(target)</span>
+<span class="s2">RETURN CASE type(r) WHEN 'USES_CONCEPT' THEN 'concept' ELSE 'category' END AS kind,</span>
+<span class="s2">       target.label AS label</span>
+<span class="s2">ORDER BY type(r) DESC, r.ordinal</span>
+<span class="s2">"""</span>
+<span class="n">settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
+<span class="n">auth</span> <span class="o">=</span> <span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_user</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">neo4j_password</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">())</span>
+<span class="k">with</span> <span class="n">GraphDatabase</span><span class="o">.</span><span class="n">driver</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_uri</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="n">auth</span><span class="p">)</span> <span class="k">as</span> <span class="n">driver</span><span class="p">:</span>
+    <span class="n">records</span><span class="p">,</span> <span class="n">_summary</span><span class="p">,</span> <span class="n">_keys</span> <span class="o">=</span> <span class="n">driver</span><span class="o">.</span><span class="n">execute_query</span><span class="p">(</span>
+        <span class="n">query</span><span class="p">,</span> <span class="n">variable</span><span class="o">=</span><span class="s2">"REGION"</span><span class="p">,</span> <span class="n">dataset</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">,</span> <span class="n">database_</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_database</span>
+    <span class="p">)</span>
+<span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">],</span> <span class="n">record</span><span class="p">[</span><span class="s2">"label"</span><span class="p">])</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>concept Place of residence
+category Capital region
+category North
+category South
+category East
+category West
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<!-- runnable: gremlin -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">gremlin_python.driver.driver_remote_connection</span><span class="w"> </span><span class="kn">import</span> <span class="n">DriverRemoteConnection</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gremlin_python.process.anonymous_traversal</span><span class="w"> </span><span class="kn">import</span> <span class="n">traversal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gremlin_python.process.graph_traversal</span><span class="w"> </span><span class="kn">import</span> <span class="n">__</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.backends.gremlin</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_gremlin</span>
+
+<span class="n">connection</span> <span class="o">=</span> <span class="n">DriverRemoteConnection</span><span class="p">(</span><span class="s2">"ws://localhost:8182/gremlin"</span><span class="p">,</span> <span class="s2">"g"</span><span class="p">)</span>
+<span class="n">g</span> <span class="o">=</span> <span class="n">traversal</span><span class="p">()</span><span class="o">.</span><span class="n">with_</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+<span class="n">write_gremlin</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">variable</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""The variable REGION of the dataset m07-codebook."""</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">g</span><span class="o">.</span><span class="n">V</span><span class="p">()</span>
+        <span class="o">.</span><span class="n">has</span><span class="p">(</span><span class="s2">"Variable"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">,</span> <span class="s2">"REGION"</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">__</span><span class="o">.</span><span class="n">out</span><span class="p">(</span><span class="s2">"IN_DATASET"</span><span class="p">)</span><span class="o">.</span><span class="n">has</span><span class="p">(</span><span class="s2">"dataset_id"</span><span class="p">,</span> <span class="s2">"m07-codebook"</span><span class="p">))</span>
+    <span class="p">)</span>
+
+
+<span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">variable</span><span class="p">()</span><span class="o">.</span><span class="n">out</span><span class="p">(</span><span class="s2">"USES_CONCEPT"</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="s2">"ddi_label"</span><span class="p">)</span><span class="o">.</span><span class="n">toList</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"concept"</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="p">(</span>
+    <span class="n">variable</span><span class="p">()</span><span class="o">.</span><span class="n">outE</span><span class="p">(</span><span class="s2">"USES_CATEGORY"</span><span class="p">)</span><span class="o">.</span><span class="n">order</span><span class="p">()</span><span class="o">.</span><span class="n">by</span><span class="p">(</span><span class="s2">"ordinal"</span><span class="p">)</span><span class="o">.</span><span class="n">inV</span><span class="p">()</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="s2">"ddi_label"</span><span class="p">)</span><span class="o">.</span><span class="n">toList</span><span class="p">()</span>
+<span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"category"</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
+
+<span class="c1"># Nettoyage : les sommets du jeu de données, puis son sommet Dataset</span>
+<span class="n">g</span><span class="o">.</span><span class="n">V</span><span class="p">()</span><span class="o">.</span><span class="n">has</span><span class="p">(</span><span class="s2">"Dataset"</span><span class="p">,</span> <span class="s2">"dataset_id"</span><span class="p">,</span> <span class="s2">"m07-codebook"</span><span class="p">)</span><span class="o">.</span><span class="n">in_</span><span class="p">(</span><span class="s2">"IN_DATASET"</span><span class="p">)</span><span class="o">.</span><span class="n">drop</span><span class="p">()</span><span class="o">.</span><span class="n">iterate</span><span class="p">()</span>
+<span class="n">g</span><span class="o">.</span><span class="n">V</span><span class="p">()</span><span class="o">.</span><span class="n">has</span><span class="p">(</span><span class="s2">"Dataset"</span><span class="p">,</span> <span class="s2">"dataset_id"</span><span class="p">,</span> <span class="s2">"m07-codebook"</span><span class="p">)</span><span class="o">.</span><span class="n">drop</span><span class="p">()</span><span class="o">.</span><span class="n">iterate</span><span class="p">()</span>
+<span class="n">connection</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>concept Place of residence
+category Capital region
+category North
+category South
+category East
+category West
+</code></pre></div>
+<p>Gremlin écrit la propriété <code>label</code> d'un nœud sous le nom <code>ddi_label</code>,
+puisque <code>label</code> y désigne le type du sommet. Un parcours est consommé
+une fois exécuté : <code>variable()</code> en bâtit donc un neuf à chaque fois.</p>
+</div>
+<div class="tabbed-block">
+<!-- runnable: postgres -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">psycopg</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SQLLens</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">SELECT CASE r.type WHEN 'USES_CONCEPT' THEN 'concept' ELSE 'category' END AS kind,</span>
+<span class="s2">       p.string_value AS label</span>
+<span class="s2">FROM ddigraph_memberships AS m</span>
+<span class="s2">JOIN ddigraph_labels AS l ON l.key = m.key AND l.flavor = m.flavor</span>
+<span class="s2">JOIN ddigraph_properties AS i ON i.key = m.key AND i.name = 'name'</span>
+<span class="s2">JOIN ddigraph_relationships AS r ON r.start_key = m.key</span>
+<span class="s2">JOIN ddigraph_properties AS p ON p.key = r.end_key AND p.name = 'label'</span>
+<span class="s2">WHERE m.dataset = </span><span class="si">%s</span><span class="s2"> AND l.type_label = 'Variable' AND i.string_value = </span><span class="si">%s</span>
+<span class="s2">  AND r.type IN ('USES_CONCEPT', 'USES_CATEGORY')</span>
+<span class="s2">ORDER BY r.type DESC, r.ordinal</span>
+<span class="s2">"""</span>
+<span class="k">with</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">"postgresql://postgres:postgres@localhost:5432/postgres"</span><span class="p">)</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+    <span class="n">lens</span> <span class="o">=</span> <span class="n">SQLLens</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+        <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">),</span>
+        <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">kind</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="p">[</span><span class="s2">"m07-codebook"</span><span class="p">,</span> <span class="s2">"REGION"</span><span class="p">])</span><span class="o">.</span><span class="n">fetchall</span><span class="p">():</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="s2">"m07-codebook"</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>concept Place of residence
+category Capital region
+category North
+category South
+category East
+category West
+</code></pre></div>
+<p>Chaque propriété est une ligne de <code>ddigraph_properties</code> : la requête la
+joint donc une fois pour le <code>name</code> de la variable, et une fois pour
+le <code>label</code> de chaque extrémité.</p>
+</div>
+<div class="tabbed-block">
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SQLLens</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">SELECT CASE r.type WHEN 'USES_CONCEPT' THEN 'concept' ELSE 'category' END AS kind,</span>
+<span class="s2">       p.string_value AS label</span>
+<span class="s2">FROM ddigraph_memberships AS m</span>
+<span class="s2">JOIN ddigraph_labels AS l ON l.key = m.key AND l.flavor = m.flavor</span>
+<span class="s2">JOIN ddigraph_properties AS i ON i.key = m.key AND i.name = 'name'</span>
+<span class="s2">JOIN ddigraph_relationships AS r ON r.start_key = m.key</span>
+<span class="s2">JOIN ddigraph_properties AS p ON p.key = r.end_key AND p.name = 'label'</span>
+<span class="s2">WHERE m.dataset = ? AND l.type_label = 'Variable' AND i.string_value = ?</span>
+<span class="s2">  AND r.type IN ('USES_CONCEPT', 'USES_CATEGORY')</span>
+<span class="s2">ORDER BY r.type DESC, r.ordinal</span>
+<span class="s2">"""</span>
+<span class="n">connection</span> <span class="o">=</span> <span class="n">duckdb</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span>
+<span class="n">lens</span> <span class="o">=</span> <span class="n">SQLLens</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+<span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+    <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">),</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">kind</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="p">[</span><span class="s2">"m07-codebook"</span><span class="p">,</span> <span class="s2">"REGION"</span><span class="p">])</span><span class="o">.</span><span class="n">fetchall</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>concept Place of residence
+category Capital region
+category North
+category South
+category East
+category West
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.oxigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">OxigraphLens</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">PREFIX ddigraph: &lt;https://pbisson44.github.io/ddigraph/ns/1.0/&gt;</span>
+<span class="s2">PREFIX rdf: &lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#&gt;</span>
+<span class="s2">PREFIX rdfs: &lt;http://www.w3.org/2000/01/rdf-schema#&gt;</span>
+<span class="s2">PREFIX skos: &lt;http://www.w3.org/2004/02/skos/core#&gt;</span>
+<span class="s2">SELECT ?kind ?label</span>
+<span class="s2">WHERE {</span>
+<span class="s2">  ?membership ddigraph:dataset "m07-codebook" ;</span>
+<span class="s2">              ddigraph:member ?variable .</span>
+<span class="s2">  ?variable a ddigraph:Variable ;</span>
+<span class="s2">            ddigraph:name "REGION" .</span>
+<span class="s2">  ?edge rdf:subject ?variable ;</span>
+<span class="s2">        rdf:predicate ?type ;</span>
+<span class="s2">        rdf:object ?target .</span>
+<span class="s2">  FILTER(?type IN (ddigraph:usesConcept, ddigraph:usesCategory))</span>
+<span class="s2">  OPTIONAL { ?edge ddigraph:ordinal ?ordinal }</span>
+<span class="s2">  ?target rdfs:label|skos:prefLabel ?label .</span>
+<span class="s2">  BIND(IF(?type = ddigraph:usesConcept, "concept", "category") AS ?kind)</span>
+<span class="s2">}</span>
+<span class="s2">ORDER BY DESC(?type) ?ordinal</span>
+<span class="s2">"""</span>
+<span class="n">lens</span> <span class="o">=</span> <span class="n">OxigraphLens</span><span class="p">()</span>
+<span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+    <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">),</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">lens</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">query</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">row</span><span class="p">[</span><span class="s2">"label"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>concept Place of residence
+category Capital region
+category North
+category South
+category East
+category West
+</code></pre></div>
+<p>Un simple triplet RDF n'a pas d'ordre : la requête lit donc l'énoncé
+de chaque relation (<code>rdf:subject</code>, <code>rdf:predicate</code>, <code>rdf:object</code>), qui
+porte son <code>ordinal</code>. En RDF, le libellé d'un concept ou d'une catégorie
+est <code>skos:prefLabel</code>.</p>
+</div>
+</div>
+</div>
+<p>En Cypher, <code>[r:USES_CONCEPT|USES_CATEGORY]</code> correspond à une relation de
+l'un ou l'autre type, et la lie à <code>r</code>. <code>type(r)</code> donne son type, et
+<code>r.ordinal</code> sa place dans la liste. La relation vers le concept n'a pas
+d'ordinal : elle se trie par son seul type.</p>
+<hr />
+<h2 id="7-faire-le-menage">7. Faire le ménage<a class="headerlink" href="#7-faire-le-menage" title="Lien permanent">&para;</a></h2>
+<p>Quand vous n'avez plus besoin d'un jeu de données, retirez-le.
+<code>Neo4jLens.purge</code> supprime les membres du jeu de données qu'aucun autre jeu
+ne contient, avec leurs relations, puis son nœud <code>Dataset</code> :</p>
+<!-- runnable: neo4j -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">neo4j</span><span class="w"> </span><span class="kn">import</span> <span class="n">GraphDatabase</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">Settings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.neo4j</span><span class="w"> </span><span class="kn">import</span> <span class="n">Neo4jLens</span>
+
+<span class="n">settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
+<span class="n">auth</span> <span class="o">=</span> <span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_user</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">neo4j_password</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">())</span>
+<span class="k">with</span> <span class="n">GraphDatabase</span><span class="o">.</span><span class="n">driver</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_uri</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="n">auth</span><span class="p">)</span> <span class="k">as</span> <span class="n">driver</span><span class="p">:</span>
+    <span class="n">lens</span> <span class="o">=</span> <span class="n">Neo4jLens</span><span class="p">(</span><span class="n">driver</span><span class="p">,</span> <span class="n">database</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_database</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">dataset</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"m07-codebook"</span><span class="p">,</span> <span class="s2">"m07-survey"</span><span class="p">):</span>
+        <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="n">dataset</span><span class="p">)</span>
+    <span class="n">records</span><span class="p">,</span> <span class="n">_summary</span><span class="p">,</span> <span class="n">_keys</span> <span class="o">=</span> <span class="n">driver</span><span class="o">.</span><span class="n">execute_query</span><span class="p">(</span>
+        <span class="s2">"MATCH (d:Dataset) WHERE d.dataset_id STARTS WITH 'm07-' RETURN count(d) AS left"</span><span class="p">,</span>
+        <span class="n">database_</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_database</span><span class="p">,</span>
+    <span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"m07 datasets left:"</span><span class="p">,</span> <span class="n">records</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"left"</span><span class="p">])</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>m07 datasets left: 0
+</code></pre></div>
+<p>Un nœud DDI-L, nommé par son URN, peut appartenir à plusieurs jeux de
+données. Purger un jeu de données garde un tel nœud pour les autres. Un
+nœud Codebook est limité à son jeu de données : il part donc toujours. Pour
+repartir de zéro sur un jeu de données, <code>ddigraph load --replace</code> fait la
+même purge avant de charger.</p>
+<hr />
+<h2 id="exercices">Exercices<a class="headerlink" href="#exercices" title="Lien permanent">&para;</a></h2>
+<div class="admonition example">
+<p class="admonition-title">Mise en situation</p>
+<p>Votre équipe garde l'Enquête sur la population active dans une même
+base Neo4j, un jeu de données par vague. Vous chargez les fichiers de
+l'enquête, répondez à quelques questions à leur sujet, et laissez la
+base comme vous l'avez trouvée.</p>
+</div>
+<p><strong>Exercice 1 (O1, O2).</strong> Lancez <code>ddigraph bootstrap</code> deux fois, puis
+chargez <code>tests/fixtures/lfs_lifecycle.xml</code> deux fois sous le jeu de
+données <code>m07-survey</code>, avec <code>--replace</code>. Qu'est-ce qui change la seconde
+fois ?</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>Schema ensured for database 'neo4j'
+Schema ensured for database 'neo4j'
+Pre-ingestion: ...
+Ingestion complete: dataset_id=m07-survey, nodes_written=87, ...
+Pre-ingestion: ...
+Ingestion complete: dataset_id=m07-survey, nodes_written=87, ...
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable: neo4j -->
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>bootstrap
+ddigraph<span class="w"> </span>bootstrap
+ddigraph<span class="w"> </span>load<span class="w"> </span>tests/fixtures/lfs_lifecycle.xml<span class="w"> </span>--dataset-id<span class="w"> </span>m07-survey<span class="w"> </span>--replace
+ddigraph<span class="w"> </span>load<span class="w"> </span>tests/fixtures/lfs_lifecycle.xml<span class="w"> </span>--dataset-id<span class="w"> </span>m07-survey<span class="w"> </span>--replace
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>Schema ensured for database 'neo4j'
+Schema ensured for database 'neo4j'
+Pre-ingestion: connecting to Neo4j at ... (database 'neo4j'); credentials from ...; dry-run/validate-only is OFF; format: lifecycle
+Ingestion complete: dataset_id=m07-survey, nodes_written=87, relationships_written=108, stubs=0, references=85, resolved=85, unresolved=0, conflicts=0
+Pre-ingestion: connecting to Neo4j at ... (database 'neo4j'); credentials from ...; dry-run/validate-only is OFF; format: lifecycle
+Ingestion complete: dataset_id=m07-survey, nodes_written=87, relationships_written=108, stubs=0, references=85, resolved=85, unresolved=0, conflicts=0
+</code></pre></div>
+<p>Rien ne change. Les instructions du schéma disent <code>IF NOT EXISTS</code>, et
+<code>--replace</code> vide le jeu de données avant chaque chargement : le second
+chargement réécrit donc le même graphe. Les deux commandes peuvent se
+répéter sans dommage.</p>
+</details>
+<p><strong>Exercice 2 (O3, O5).</strong> Dans Neo4j Browser, listez chaque question de
+<code>m07-survey</code> avec sa liste de codes et ses catégories, dans l'ordre. Puis
+lancez la même requête depuis Python, pour vérifier les lignes.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>AVAIL | Yes or no | Yes
+AVAIL | Yes or no | No
+EDUC | Highest level of education | Primary or less (ISCED 0-1)
+EDUC | Highest level of education | Lower secondary (ISCED 2)
+EDUC | Highest level of education | Upper secondary (ISCED 3)
+EDUC | Highest level of education | Post-secondary non-tertiary (ISCED 4)
+EDUC | Highest level of education | Tertiary (ISCED 5-8)
+LOOK | Yes or no | Yes
+LOOK | Yes or no | No
+REGION | Region | Capital region
+REGION | Region | North
+REGION | Region | South
+REGION | Region | East
+REGION | Region | West
+SEX | Sex | Male
+SEX | Sex | Female
+WORK | Yes or no | Yes
+WORK | Yes or no | No
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<p>Dans Browser :</p>
+<div class="highlight"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="p">:</span><span class="n">QuestionItem</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">IN_DATASET</span><span class="o">]-&gt;</span><span class="p">(:</span><span class="n">Dataset</span><span class="w"> </span><span class="p">{</span><span class="n">dataset_id</span><span class="p">:</span><span class="w"> </span><span class="s">'m07-survey'</span><span class="p">})</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">USES_CODELIST</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">cl</span><span class="p">:</span><span class="n">CodeList</span><span class="p">)</span><span class="o">-[</span><span class="n">c</span><span class="p">:</span><span class="n">CONTAINS</span><span class="p">*</span><span class="m">0</span><span class="p">..</span><span class="m">1</span><span class="o">]-&gt;</span><span class="p">()</span><span class="o">-[</span><span class="n">h</span><span class="p">:</span><span class="n">HAS_CATEGORY</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">cat</span><span class="p">:</span><span class="n">Category</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">question</span><span class="p">,</span><span class="w"> </span><span class="n">cl</span><span class="p">.</span><span class="n">label</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">code_list</span><span class="p">,</span><span class="w"> </span><span class="n">cat</span><span class="p">.</span><span class="n">label</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">category</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">question</span><span class="p">,</span><span class="w"> </span><span class="n">coalesce</span><span class="p">(</span><span class="n">c</span><span class="o">[</span><span class="m">0</span><span class="o">]</span><span class="p">.</span><span class="n">ordinal</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="n">ordinal</span><span class="p">)</span>
+</code></pre></div>
+<p>Depuis Python :</p>
+<!-- runnable: neo4j -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">neo4j</span><span class="w"> </span><span class="kn">import</span> <span class="n">GraphDatabase</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">ddigraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">Settings</span>
+
+<span class="n">ddigraph</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-survey"</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">MATCH (q:QuestionItem)-[:IN_DATASET]-&gt;(:Dataset {dataset_id: $dataset})</span>
+<span class="s2">MATCH (q)-[:USES_CODELIST]-&gt;(cl:CodeList)-[c:CONTAINS*0..1]-&gt;()-[h:HAS_CATEGORY]-&gt;(cat:Category)</span>
+<span class="s2">RETURN q.name AS question, cl.label AS code_list, cat.label AS category</span>
+<span class="s2">ORDER BY question, coalesce(c[0].ordinal, h.ordinal)</span>
+<span class="s2">"""</span>
+<span class="n">settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
+<span class="n">auth</span> <span class="o">=</span> <span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_user</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">neo4j_password</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">())</span>
+<span class="k">with</span> <span class="n">GraphDatabase</span><span class="o">.</span><span class="n">driver</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_uri</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="n">auth</span><span class="p">)</span> <span class="k">as</span> <span class="n">driver</span><span class="p">:</span>
+    <span class="n">records</span><span class="p">,</span> <span class="n">_summary</span><span class="p">,</span> <span class="n">_keys</span> <span class="o">=</span> <span class="n">driver</span><span class="o">.</span><span class="n">execute_query</span><span class="p">(</span>
+        <span class="n">query</span><span class="p">,</span> <span class="n">dataset</span><span class="o">=</span><span class="s2">"m07-survey"</span><span class="p">,</span> <span class="n">database_</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_database</span>
+    <span class="p">)</span>
+<span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"question"</span><span class="p">],</span> <span class="s2">"|"</span><span class="p">,</span> <span class="n">record</span><span class="p">[</span><span class="s2">"code_list"</span><span class="p">],</span> <span class="s2">"|"</span><span class="p">,</span> <span class="n">record</span><span class="p">[</span><span class="s2">"category"</span><span class="p">])</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>AVAIL | Yes or no | Yes
+AVAIL | Yes or no | No
+EDUC | Highest level of education | Primary or less (ISCED 0-1)
+EDUC | Highest level of education | Lower secondary (ISCED 2)
+EDUC | Highest level of education | Upper secondary (ISCED 3)
+EDUC | Highest level of education | Post-secondary non-tertiary (ISCED 4)
+EDUC | Highest level of education | Tertiary (ISCED 5-8)
+LOOK | Yes or no | Yes
+LOOK | Yes or no | No
+REGION | Region | Capital region
+REGION | Region | North
+REGION | Region | South
+REGION | Region | East
+REGION | Region | West
+SEX | Sex | Male
+SEX | Sex | Female
+WORK | Yes or no | Yes
+WORK | Yes or no | No
+</code></pre></div>
+<p>Le premier <code>MATCH</code> limite la requête à <code>m07-survey</code>. Le <code>*0..1</code> lit les
+catégories qu'elles dépendent des codes ou de la liste de codes, et le
+<code>coalesce</code> des deux ordinaux garde leur ordre, comme l'expliquait la
+section 4. Triez par <code>h.ordinal</code> seul, et les catégories de chaque
+liste viennent dans un ordre quelconque, puisque la relation
+<code>HAS_CATEGORY</code> de chaque code a l'ordinal 0. <code>AGE</code> et <code>HOURS</code> ne
+figurent pas : leur réponse est un nombre.</p>
+</details>
+<p><strong>Exercice 3 (O4).</strong> Depuis Python, listez les variables de <code>m07-codebook</code>
+avec le libellé de leur univers (<code>IN_UNIVERSE</code>), dans l'ordre du fichier.
+Passez le jeu de données en paramètre. Gardez les variables qui n'ont pas
+d'univers.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>SEX None
+AGE None
+AGEGRP None
+REGION None
+EDUC None
+ILOSTAT None
+HOURS Employed persons aged 15 and over
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable: neo4j -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">neo4j</span><span class="w"> </span><span class="kn">import</span> <span class="n">GraphDatabase</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">ddigraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">Settings</span>
+
+<span class="n">ddigraph</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">MATCH (v:Variable)-[:IN_DATASET]-&gt;(:Dataset {dataset_id: $dataset})</span>
+<span class="s2">OPTIONAL MATCH (v)-[:IN_UNIVERSE]-&gt;(u:Universe)</span>
+<span class="s2">RETURN v.name AS variable, u.label AS universe</span>
+<span class="s2">ORDER BY v.ddi_id</span>
+<span class="s2">"""</span>
+<span class="n">settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
+<span class="n">auth</span> <span class="o">=</span> <span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_user</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">neo4j_password</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">())</span>
+<span class="k">with</span> <span class="n">GraphDatabase</span><span class="o">.</span><span class="n">driver</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_uri</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="n">auth</span><span class="p">)</span> <span class="k">as</span> <span class="n">driver</span><span class="p">:</span>
+    <span class="n">records</span><span class="p">,</span> <span class="n">_summary</span><span class="p">,</span> <span class="n">_keys</span> <span class="o">=</span> <span class="n">driver</span><span class="o">.</span><span class="n">execute_query</span><span class="p">(</span>
+        <span class="n">query</span><span class="p">,</span> <span class="n">dataset</span><span class="o">=</span><span class="s2">"m07-codebook"</span><span class="p">,</span> <span class="n">database_</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_database</span>
+    <span class="p">)</span>
+<span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"variable"</span><span class="p">],</span> <span class="n">record</span><span class="p">[</span><span class="s2">"universe"</span><span class="p">])</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>SEX None
+AGE None
+AGEGRP None
+REGION None
+EDUC None
+ILOSTAT None
+HOURS Employed persons aged 15 and over
+</code></pre></div>
+<p>Une variable Codebook n'indique un univers que là où il restreint
+celui de l'étude, « Persons aged 15 and over living in private
+households ». Seule <code>HOURS</code> le fait : seules les personnes en emploi
+sont interrogées sur leurs heures. <code>OPTIONAL MATCH</code> garde les six
+autres et donne <code>None</code> pour elles. Un simple <code>MATCH</code> écarterait ces
+lignes. L'<code>ORDER BY</code> emploie <code>ddi_id</code>, de <code>V1</code> à <code>V7</code>, qui suit le
+fichier.</p>
+</details>
+<p><strong>Exercice 4 (O5).</strong> La vague suivante de l'enquête a le même
+dictionnaire de codes. Chargez <code>tests/fixtures/lfs_codebook.xml</code> deux
+fois, sous <code>m07-wave1</code> et <code>m07-wave2</code>. Montrez que chaque vague a sa
+propre variable <code>SEX</code>, puis retirez les deux vagues. Terminez en retirant
+chaque jeu de données <code>m07-</code>, pour laisser la base comme vous l'avez
+trouvée.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>m07-wave1 urn:ddigraph:scoped:m07-wave1:V1
+m07-wave2 urn:ddigraph:scoped:m07-wave2:V1
+m07-wave1 removed: 80 nodes
+m07-wave2 removed: 80 nodes
+m07 datasets left: 0
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable: neo4j -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">neo4j</span><span class="w"> </span><span class="kn">import</span> <span class="n">GraphDatabase</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">ddigraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">Settings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.neo4j</span><span class="w"> </span><span class="kn">import</span> <span class="n">Neo4jLens</span>
+
+<span class="n">waves</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"m07-wave1"</span><span class="p">,</span> <span class="s2">"m07-wave2"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">wave</span> <span class="ow">in</span> <span class="n">waves</span><span class="p">:</span>
+    <span class="n">ddigraph</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="n">wave</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">MATCH (v:Variable {name: 'SEX'})-[:IN_DATASET]-&gt;(d:Dataset)</span>
+<span class="s2">WHERE d.dataset_id IN $waves</span>
+<span class="s2">RETURN d.dataset_id AS dataset, v.identity AS identity</span>
+<span class="s2">ORDER BY dataset</span>
+<span class="s2">"""</span>
+<span class="n">settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
+<span class="n">auth</span> <span class="o">=</span> <span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_user</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">neo4j_password</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">())</span>
+<span class="k">with</span> <span class="n">GraphDatabase</span><span class="o">.</span><span class="n">driver</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_uri</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="n">auth</span><span class="p">)</span> <span class="k">as</span> <span class="n">driver</span><span class="p">:</span>
+    <span class="n">records</span><span class="p">,</span> <span class="n">_summary</span><span class="p">,</span> <span class="n">_keys</span> <span class="o">=</span> <span class="n">driver</span><span class="o">.</span><span class="n">execute_query</span><span class="p">(</span>
+        <span class="n">query</span><span class="p">,</span> <span class="n">waves</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">waves</span><span class="p">),</span> <span class="n">database_</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_database</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"dataset"</span><span class="p">],</span> <span class="n">record</span><span class="p">[</span><span class="s2">"identity"</span><span class="p">])</span>
+    <span class="n">lens</span> <span class="o">=</span> <span class="n">Neo4jLens</span><span class="p">(</span><span class="n">driver</span><span class="p">,</span> <span class="n">database</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_database</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">wave</span> <span class="ow">in</span> <span class="n">waves</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">wave</span><span class="p">,</span> <span class="s2">"removed:"</span><span class="p">,</span> <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="n">wave</span><span class="p">),</span> <span class="s2">"nodes"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">dataset</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"m07-codebook"</span><span class="p">,</span> <span class="s2">"m07-survey"</span><span class="p">):</span>
+        <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="n">dataset</span><span class="p">)</span>
+    <span class="n">records</span><span class="p">,</span> <span class="n">_summary</span><span class="p">,</span> <span class="n">_keys</span> <span class="o">=</span> <span class="n">driver</span><span class="o">.</span><span class="n">execute_query</span><span class="p">(</span>
+        <span class="s2">"MATCH (d:Dataset) WHERE d.dataset_id STARTS WITH 'm07-' RETURN count(d) AS left"</span><span class="p">,</span>
+        <span class="n">database_</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">neo4j_database</span><span class="p">,</span>
+    <span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"m07 datasets left:"</span><span class="p">,</span> <span class="n">records</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"left"</span><span class="p">])</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>m07-wave1 urn:ddigraph:scoped:m07-wave1:V1
+m07-wave2 urn:ddigraph:scoped:m07-wave2:V1
+m07-wave1 removed: 80 nodes
+m07-wave2 removed: 80 nodes
+m07 datasets left: 0
+</code></pre></div>
+<p>Un ID Codebook, ici <code>V1</code>, est limité à son jeu de données : le même
+fichier chargé deux fois donne deux graphes séparés. Sans l'ancrage
+<code>IN_DATASET</code>, une requête sur <code>SEX</code> mélangerait les deux vagues, et la
+variable <code>SEX</code> de tout autre jeu de données. Chaque purge retire les 79
+membres de sa vague et son nœud <code>Dataset</code>. Les dernières purges
+retirent les jeux de données des exercices précédents.</p>
+</details>
+<hr />
+<h2 id="quiz">Quiz<a class="headerlink" href="#quiz" title="Lien permanent">&para;</a></h2>
+<details class="question" open="open">
+<summary>Question 1 (O1) : Que crée <code>ddigraph bootstrap</code> ?</summary>
+<p><strong>A.</strong> Une nouvelle base nommée <code>ddigraph</code>.</p>
+<p><strong>B.</strong> Une contrainte d'unicité sur la <code>key</code> de chaque nœud, et des index de plage, chacun avec <code>IF NOT EXISTS</code>.</p>
+<p><strong>C.</strong> Une contrainte par variante DDI.</p>
+<p><strong>D.</strong> Les nœuds des fichiers d'exemple.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Un seul schéma sert toutes les variantes, et le relancer ne
+change rien. Il n'écrit aucune donnée (D) : c'est le rôle de
+<code>ddigraph load</code>.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 2 (O2) : Vous supprimez une variable d'un fichier, puis le rechargez avec <code>ddigraph load</code> et le même <code>--dataset-id</code>, sans <code>--replace</code>. Que devient la variable supprimée dans Neo4j ?</summary>
+<p><strong>A.</strong> Elle disparaît, puisque le fichier ne l'a plus.</p>
+<p><strong>B.</strong> Elle reste, car un simple rechargement ne fait qu'ajouter et mettre à jour.</p>
+<p><strong>C.</strong> Le chargement échoue.</p>
+<p><strong>D.</strong> Elle passe dans un nouveau jeu de données.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Un chargement écrit ce que contient le fichier ; il ne
+cherche pas ce qui a disparu. <code>--replace</code> vide d'abord le jeu de
+données : la base correspond alors de nouveau au fichier.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 3 (O5) : <code>MATCH (v:Variable) RETURN count(v)</code> renvoie 42, mais votre fichier a 7 variables. Pourquoi ?</summary>
+<p><strong>A.</strong> Le chargement a écrit chaque variable plusieurs fois.</p>
+<p><strong>B.</strong> La base contient aussi d'autres jeux de données, et la requête ne part pas du vôtre.</p>
+<p><strong>C.</strong> Neo4j compte les relations, pas les nœuds.</p>
+<p><strong>D.</strong> <code>count</code> inclut les index.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Partez du jeu de données :
+<code>MATCH (v:Variable)-[:IN_DATASET]-&gt;(:Dataset {dataset_id: 'm07-codebook'})</code>.
+A est tentant, mais la contrainte sur <code>key</code> rend impossible une
+seconde copie d'un nœud.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 4 (O3) : Pourquoi la requête sur les listes de codes emploie-t-elle <code>-[:CONTAINS*0..1]-&gt;()</code> avant <code>-[:HAS_CATEGORY]-&gt;</code> ?</summary>
+<p><strong>A.</strong> Pour suivre toutes les relations du graphe.</p>
+<p><strong>B.</strong> Pour trouver les catégories, qu'elles dépendent des codes (DDI 3.2 et 3.3) ou de la liste de codes (DDI 3.1).</p>
+<p><strong>C.</strong> Parce que les relations <code>HAS_CATEGORY</code> partent toujours d'un <code>Code</code>.</p>
+<p><strong>D.</strong> Pour accélérer la requête.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Zéro relation <code>CONTAINS</code> couvre la forme DDI 3.1, et une
+seule couvre la forme avec codes. C est faux : dans un fichier
+DDI 3.1, la relation part de la liste de codes.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 5 (O4) : Pourquoi passer <code>dataset='m07-codebook'</code> à <code>execute_query</code>, plutôt que coller le nom dans le texte de la requête ?</summary>
+<p><strong>A.</strong> Le pilote refuse un texte de requête qui contient une chaîne.</p>
+<p><strong>B.</strong> Un paramètre ne peut pas changer la requête, le serveur vérifie son type, et le serveur peut réutiliser le plan de la requête.</p>
+<p><strong>C.</strong> Les paramètres trient le résultat.</p>
+<p><strong>D.</strong> C'est la seule façon de choisir la base.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Les valeurs venues d'utilisateurs ou de fichiers vont dans
+des paramètres. A est faux : les requêtes Browser ci-dessus
+contiennent des chaînes. La base est une option du pilote,
+<code>database_</code> (D).</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 6 (O2) : Un chargement indique <code>conflicts=3</code>. Qu'est-ce que cela veut dire ?</summary>
+<p><strong>A.</strong> Trois nœuds entrent en conflit avec un autre jeu de données.</p>
+<p><strong>B.</strong> Trois éléments du fichier réclamaient une clé qu'un élément précédent avait déjà : ddigraph a gardé le premier et les a écartés.</p>
+<p><strong>C.</strong> Le chargement a échoué trois fois et a été relancé.</p>
+<p><strong>D.</strong> Trois références pointent vers des nœuds provisoires.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Les fichiers de l'enquête se chargent avec <code>conflicts=0</code>,
+comme il se doit pour un fichier propre. Un fichier où deux
+éléments partagent un ID les signale. Les nœuds provisoires (D)
+sont comptés par <code>stubs</code>, et les autres jeux de données ne causent
+jamais de conflit (A).</p>
+</details>
+</details>
+<hr />
+<h2 id="verifiez-vos-acquis">Vérifiez vos acquis<a class="headerlink" href="#verifiez-vos-acquis" title="Lien permanent">&para;</a></h2>
+<ul class="task-list">
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais créer le schéma de ddigraph avec <code>ddigraph bootstrap</code> et dire ce qu'il crée. (O1)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais charger un fichier dans son propre jeu de données, le recharger avec <code>--replace</code>, et lire le compte rendu du chargement. (O2)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais explorer un jeu de données dans Neo4j Browser : compter les nœuds par type, lister les variables, et suivre une liste de codes jusqu'à ses catégories. (O3)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais lancer du Cypher depuis Python avec le pilote <code>neo4j</code>, avec des paramètres, et lire les enregistrements. (O4)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais limiter une requête à un jeu de données par <code>IN_DATASET</code>, et retirer un jeu de données quand j'ai fini. (O5)</li>
+</ul>
+<hr />
+<p>Suivant : <a href="../module-08-linked-data/">Module 8 : Données liées : le RDF à l'aller et au retour</a></p>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pied de page" >
+        
+          
+          <a href="../module-06-validation/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: 6. Prouver que c&#x27;est juste">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Précédent
+              </span>
+              <div class="md-ellipsis">
+                6. Prouver que c'est juste
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../module-08-linked-data/" class="md-footer__link md-footer__link--next" aria-label="Suivant: 8. Données liées">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Suivant
+              </span>
+              <div class="md-ellipsis">
+                8. Données liées
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      &copy; 2026 Philippe Bisson - Licence MIT
+    </div>
+  
+  
+    Réalisé avec
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/pbisson44/ddigraph" target="_blank" rel="noopener" title="ddigraph sur GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://pypi.org/project/ddigraph/" target="_blank" rel="noopener" title="ddigraph sur PyPI" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://buymeacoffee.com/pbisson44" target="_blank" rel="noopener" title="Offrez-moi un café" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 21h18v-2H2M20 8h-2V5h2m0-2H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      
+<div class="md-progress" data-md-component="progress" role="progressbar" aria-label="Loading"></div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+          
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","search.share","search.suggest","toc.follow"],"redirect":"../../redirect.json","search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copié dans le presse-papier","clipboard.copy":"Copier dans le presse-papier","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 de plus sur cette page","search.result.more.other":"# de plus sur cette page","search.result.none":"Aucun document trouvé","search.result.one":"1 document trouvé","search.result.other":"# documents trouvés","search.result.placeholder":"Taper pour démarrer la recherche","search.result.term.missing":"Non trouvé","select.version":"Sélectionner la version"},"version":null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+    
+  <script>
+    document$.subscribe(function () {
+      var links = Array.prototype.slice.call(
+        document.querySelectorAll("a.md-select__link[data-dg-base]")
+      )
+      var lang = document.documentElement.getAttribute("lang")
+      var here = links.filter(function (link) { return link.hreflang === lang })[0]
+      var canonical = document.querySelector('link[rel="canonical"]')
+      var page = ""
+      if (here && canonical) {
+        var path = new URL(canonical.href).pathname
+        var base = here.getAttribute("data-dg-base")
+        if (path.indexOf(base) === 0) page = path.slice(base.length)
+      }
+      links.forEach(function (link) {
+        link.href = link.getAttribute("data-dg-base") + page
+      })
+    })
+  </script>
+
+  </body>
+</html>

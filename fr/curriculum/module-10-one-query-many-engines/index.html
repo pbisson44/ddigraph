@@ -1,0 +1,5050 @@
+
+
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Module 10 du cours ddigraph : écrire une requête typée avec ddigraph.query, l&#x27;exécuter en mémoire, dans Neo4j, PostgreSQL, DuckDB et Oxigraph avec les mêmes lignes, lire le SQL, le SPARQL et le Cypher qu&#x27;elle devient, et apprendre les règles que suit chaque moteur.">
+      
+      
+      
+        <link rel="canonical" href="https://pbisson44.github.io/ddigraph/fr/curriculum/module-10-one-query-many-engines/">
+      
+      
+      
+      
+        <link rel="prev" href="../module-09-code-lists-skos-xkos/">
+      
+      
+        <link rel="next" href="../module-11-history-and-diffs/">
+      
+      
+        
+          <link rel="alternate" href="/ddigraph/" hreflang="en">
+        
+          <link rel="alternate" href="/ddigraph/fr/" hreflang="fr">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/ddigraph.svg">
+      <meta name="generator" content="zensical-0.1.5">
+    
+    
+      
+        <title>10. Une requête, plusieurs moteurs - ddigraph</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Aller au contenu
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Ne plus montrer cela">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            
+            ddigraph 0.6 lit toutes les variantes DDI dans un seul graphe. Vous venez
+    de la 0.5 ? <a href="../../project/upgrading/">Passer à la 0.6</a>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../.." title="ddigraph" class="md-header__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ddigraph
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              10. Une requête, plusieurs moteurs
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode clair"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Passer au mode clair" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode sombre"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Passer au mode sombre" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Suivre le thème du système"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Suivre le thème du système" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      
+<div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/curriculum/module-10-one-query-many-engines/" hreflang="en" class="md-select__link" data-dg-base="/ddigraph/">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/fr/curriculum/module-10-one-query-many-engines/" hreflang="fr" class="md-select__link" data-dg-base="/ddigraph/fr/">
+              Français
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Recherche</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Recherche">
+  <button type="button" class="md-search__button">
+    Recherche
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  Pour commencer
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Programme de formation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/architecture/" class="md-tabs__link">
+          
+  
+  Guide de l'utilisateur
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../backends/neo4j/" class="md-tabs__link">
+          
+  
+  Backends
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/cli/" class="md-tabs__link">
+          
+  
+  Référence
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../advanced/tuning/" class="md-tabs__link">
+          
+  
+  Avancé
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/presentation/" class="md-tabs__link">
+          
+  
+  Projet
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ddigraph" class="md-nav__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    ddigraph
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Accueil
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Pour commencer
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Pour commencer
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démarrage rapide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/ten-minutes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10 minutes avec ddigraph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vos premières requêtes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Programme de formation
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Programme de formation
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 1 : les bases
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 1 : les bases
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-01-metadata-as-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Ce qu'est DDI, et pourquoi un graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-02-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Préparer l'environnement
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-03-look-before-you-load/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Regarder avant de charger
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-04-nodes-edges-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Nœuds, relations et identité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-05-query-in-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Interroger en mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-06-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Prouver que c'est juste
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-07-first-database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Votre première base de graphes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 2 : avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 2 : avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-08-linked-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Données liées
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-09-code-lists-skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Listes de codes, SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Une requête, plusieurs moteurs
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Une requête, plusieurs moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-pourquoi-une-seule-requete" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Pourquoi une seule requête ?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-une-premiere-requete" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Une première requête
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-typee-les-erreurs-echouent-tot" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Typée : les erreurs échouent tôt
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-les-memes-lignes-sur-chaque-moteur" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Les mêmes lignes sur chaque moteur
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-ce-que-chaque-moteur-execute" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Ce que chaque moteur exécute
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-les-regles-que-suit-chaque-moteur" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Les règles que suit chaque moteur
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-ce-qui-nest-pas-une-cible-de-requete" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Ce qui n'est pas une cible de requête
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercices
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifiez-vos-acquis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérifiez vos acquis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-11-history-and-diffs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. Historique et différences
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-12-your-own-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Votre propre pipeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-13-big-broken-untrusted/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Fichiers gros, cassés ou douteux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-14-grounding-a-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Ancrer un modèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-15-tools-over-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Des outils sur le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-16-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  16. Projets de synthèse
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 3 : parcours par moteur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 3 : parcours par moteur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-17-neo4j-in-depth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  17. Neo4j en profondeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-18-networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  18. NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-19-pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  19. pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-20-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. SQL : DuckDB et PostgreSQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-21-rdf-sparql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. RDF et SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-22-gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  22. Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-23-serve-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  23. Servir le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 4 : sujets
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 4 : sujets
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-24-match-scores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  24. Même variable, deux jeux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../instructor-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'instructeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Aide-mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../answer-keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Corrigés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'utilisateur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide de l'utilisateur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Comment ddigraph charge vos données
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Identité des nœuds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/relationships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Modèle des relations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/fragments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-L FragmentInstance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sister-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Utiliser ddigraph avec ddi-l et ddi2sdmx
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/lifecycle4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-Lifecycle 4.0 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/cdi11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-CDI 1.1 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le dépôt
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Requêtes sur tous les moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/adapter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adaptateurs personnalisés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API HTTP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/dcat-ap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notices DCAT-AP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Backends
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Backends
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/neo4j/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Neo4j
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF / SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/postgresql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PostgreSQL / DuckDB
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Référence
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Référence
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/metamodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Métamodèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ns/1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vocabulaire RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Glossaire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/tuning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Optimisation des performances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/bulk-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Import en masse et gros fichiers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rust-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le moteur Rust
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le bac à sable
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/arrow-flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Arrow Flight
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/matching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Liens candidats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Preuves (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/graph-vs-relational/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graphe vs Relationnel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Préparation pour l'IA
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/interoperability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interopérabilité des standards
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rdf-case-study/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Étude de cas : RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Projet
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Projet
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/presentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Présentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  FAQ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contribuer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Assurance qualité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Passer à la 0.6
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Journal des modifications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-pourquoi-une-seule-requete" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Pourquoi une seule requête ?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-une-premiere-requete" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Une première requête
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-typee-les-erreurs-echouent-tot" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Typée : les erreurs échouent tôt
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-les-memes-lignes-sur-chaque-moteur" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Les mêmes lignes sur chaque moteur
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-ce-que-chaque-moteur-execute" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Ce que chaque moteur exécute
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-les-regles-que-suit-chaque-moteur" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Les règles que suit chaque moteur
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-ce-qui-nest-pas-une-cible-de-requete" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Ce qui n'est pas une cible de requête
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercices
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifiez-vos-acquis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérifiez vos acquis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Accueil
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Programme de formation
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../module-08-linked-data/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Niveau 2 : avancé
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="module-10-une-requete-plusieurs-moteurs">Module 10 : Une requête, plusieurs moteurs<a class="headerlink" href="#module-10-une-requete-plusieurs-moteurs" title="Lien permanent">&para;</a></h1>
+<div class="admonition info">
+<p class="admonition-title">Objectifs d'apprentissage</p>
+<p>À la fin de ce module, vous saurez :</p>
+<ul>
+<li><strong>O1.</strong> Écrire une requête typée avec <code>ddigraph.query</code> (<code>Query</code>, <code>node</code>, <code>edge</code>, <code>prop</code>, <code>compare</code>, <code>asc</code>), et lire l'erreur que donne un mauvais nom.</li>
+<li><strong>O2.</strong> Exécuter la même requête sur <code>MemoryLens</code> (<code>evaluate</code> ou <code>run</code>), sur DuckDB via <code>SQLLens(duckdb.connect())</code> et sur <code>OxigraphLens</code>, et vérifier que les lignes sont identiques.</li>
+<li><strong>O3.</strong> Afficher le texte que chaque moteur exécute avec <code>to_sql</code>, <code>to_sparql</code> et <code>to_cypher</code>, et trouver les paramètres de la requête.</li>
+<li><strong>O4.</strong> Appliquer les règles que partagent tous les moteurs : les lignes forment un multiensemble, une valeur manquante est inconnue, une limite demande un ordre ; et dire quelles lentilles ne sont pas des cibles de requête.</li>
+</ul>
+</div>
+<p><strong>Prérequis :</strong> <a href="../module-09-code-lists-skos-xkos/">Module 9</a></p>
+<p><strong>Durée :</strong> 45 min en autonomie / 60 min avec instructeur.</p>
+<p><strong>Besoins :</strong> Aucun serveur pour les onglets Memory, DuckDB et Oxigraph, qui demandent les extras <code>duckdb</code> et <code>oxigraph</code> (<code>pip install "ddigraph[duckdb,oxigraph]"</code>). Les onglets Neo4j et PostgreSQL de la section 4 utilisent les serveurs démarrés au module 2.</p>
+<p><strong>Nouveau dans ce module :</strong> <code>ddigraph.query</code>, <code>Query</code>, <code>node</code>, <code>edge</code>, <code>prop</code>, <code>compare</code>, <code>asc</code>, <code>count</code>, <code>missing</code>, <code>not_</code>, <code>or_</code>, <code>evaluate</code>, <code>run</code>, <code>to_sql</code>, <code>to_sparql</code>, <code>to_cypher</code>, <code>SQLLens</code>, <code>OxigraphLens</code>, <code>Neo4jLens</code></p>
+<hr />
+<h2 id="1-pourquoi-une-seule-requete">1. Pourquoi une seule requête ?<a class="headerlink" href="#1-pourquoi-une-seule-requete" title="Lien permanent">&para;</a></h2>
+<p>Vous connaissez maintenant trois façons de poser une question à un
+graphe : Python sur le flux (module 5), Cypher dans Neo4j (module 7), et
+SPARQL sur le RDF (modules 8 et 9). Chaque moteur a son propre langage.
+Pire, deux requêtes qui se ressemblent peuvent donner des réponses
+différentes. Cypher et SPARQL ne comptent pas les lignes de la même façon,
+et ne traitent pas une valeur manquante de la même façon.</p>
+<p><code>ddigraph.query</code> règle ce problème. Vous écrivez une requête <strong>une seule
+fois</strong>, en Python, sous forme de simple structure de données. ddigraph la
+traduit dans le langage de chaque moteur :</p>
+<table>
+<thead>
+<tr>
+<th>Moteur</th>
+<th>Lentille</th>
+<th>Langage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>En mémoire</td>
+<td><code>MemoryLens</code></td>
+<td>Python, l'évaluateur de référence</td>
+</tr>
+<tr>
+<td>DuckDB, PostgreSQL</td>
+<td><code>SQLLens</code></td>
+<td>SQL</td>
+</tr>
+<tr>
+<td>Oxigraph, rdflib</td>
+<td><code>OxigraphLens</code>, <code>RDFLens</code></td>
+<td>SPARQL</td>
+</tr>
+<tr>
+<td>Neo4j</td>
+<td><code>Neo4jLens</code>, ou un pilote <code>neo4j</code></td>
+<td>Cypher</td>
+</tr>
+</tbody>
+</table>
+<p>Une <strong>lentille</strong> est un backend qui stocke le graphe et le relit. Le
+module 12 étudie les lentilles en détail. Chaque moteur du tableau donne
+les mêmes lignes pour la même requête. ddigraph le vérifie sur des
+centaines de requêtes générées avec <code>python -m ddigraph.conform query</code>.</p>
+<p>La requête est petite à dessein. C'est une partie centrale de GQL, la
+norme ISO des requêtes de graphe : motifs de nœuds et d'arêtes, filtres,
+retours, ordre et limite. La <a href="../../user-guide/queries/">page des requêtes</a>
+en est la référence complète.</p>
+<h2 id="2-une-premiere-requete">2. Une première requête<a class="headerlink" href="#2-une-premiere-requete" title="Lien permanent">&para;</a></h2>
+<p>Une requête a trois parties principales :</p>
+<ul>
+<li><code>match</code> : les motifs. <code>node("v", "Variable")</code> lie la variable <code>v</code> à
+  chaque nœud de type <code>Variable</code>. <code>edge("v", "USES_CONCEPT", "c")</code> joint
+  deux variables liées par une relation, dans le sens qu'a le graphe.</li>
+<li><code>returns</code> : ce que contient chaque ligne. <code>prop("v", "name")</code> est une
+  propriété.</li>
+<li><code>order_by</code> : comment trier les lignes. <code>asc(...)</code> trie dans l'ordre
+  croissant, <code>desc(...)</code> dans l'ordre décroissant.</li>
+</ul>
+<p>Cette requête demande quel concept emploie chaque variable de l'enquête
+d'exemple. Elle lit le fichier Codebook de l'enquête,
+<code>tests/fixtures/lfs_codebook.xml</code>, et tourne sur une <code>MemoryLens</code>, la
+lentille en mémoire qui ne demande aucun extra :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemoryLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">asc</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">evaluate</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">prop</span>
+
+<span class="n">lens</span> <span class="o">=</span> <span class="n">MemoryLens</span><span class="p">()</span>
+<span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+    <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"codebook"</span><span class="p">),</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"codebook"</span>
+<span class="p">)</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+    <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">),</span> <span class="n">node</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"Concept"</span><span class="p">),</span> <span class="n">edge</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"USES_CONCEPT"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">)],</span>
+    <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">),</span> <span class="n">prop</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">)],</span>
+    <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">))],</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">lens</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>(Text(value='AGE', lang=None), Text(value='Demographic characteristics', lang=None))
+(Text(value='AGEGRP', lang=None), Text(value='Demographic characteristics', lang=None))
+(Text(value='EDUC', lang=None), Text(value='Educational attainment', lang=None))
+(Text(value='HOURS', lang=None), Text(value='Working time', lang=None))
+(Text(value='ILOSTAT', lang=None), Text(value='Labour market status', lang=None))
+(Text(value='REGION', lang=None), Text(value='Place of residence', lang=None))
+(Text(value='SEX', lang=None), Text(value='Demographic characteristics', lang=None))
+</code></pre></div>
+<p>Chaque ligne est un tuple de valeurs simples. <code>name</code> et <code>label</code> sont des
+propriétés <strong>texte</strong> : chacune revient sous forme de <code>Text</code>, qui garde sa
+langue (ici, aucune : le fichier Codebook ne nomme pas de langue). Lisez la
+chaîne elle-même avec <code>.value</code>. Une valeur manquante revient sous forme de <code>None</code>.</p>
+<p>Trois variables ont un concept dont le libellé est « Demographic
+characteristics » (caractéristiques démographiques). Le DDI-Codebook n'a
+pas de réutilisation : chaque variable énonce son propre concept. Ce sont
+donc trois nœuds <code>Concept</code> de même libellé, un pour chaque ligne.</p>
+<p><code>evaluate</code> est l'évaluateur de référence. Il exécute la requête en Python,
+et ne marche que sur une <code>MemoryLens</code>. <code>run(query, target)</code> accepte
+n'importe quel moteur du tableau, comme le montrent les sections
+suivantes.</p>
+<h2 id="3-typee-les-erreurs-echouent-tot">3. Typée : les erreurs échouent tôt<a class="headerlink" href="#3-typee-les-erreurs-echouent-tot" title="Lien permanent">&para;</a></h2>
+<p>Une requête est vérifiée <strong>au moment où vous la construisez</strong>, avant
+qu'aucun moteur ne la voie. Une étiquette doit être un type du modèle, une
+propriété doit appartenir à l'étiquette, et un littéral doit avoir le type
+de la propriété. Un mauvais nom lève <code>ValueError</code>, avec le nom valide le
+plus proche :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">compare</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">prop</span>
+
+<span class="n">attempts</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="k">lambda</span><span class="p">:</span> <span class="n">Query</span><span class="p">(</span><span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variabel"</span><span class="p">)],</span> <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">)]),</span>
+    <span class="k">lambda</span><span class="p">:</span> <span class="n">Query</span><span class="p">(</span><span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">)],</span> <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"nmae"</span><span class="p">)]),</span>
+    <span class="k">lambda</span><span class="p">:</span> <span class="n">Query</span><span class="p">(</span>
+        <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">),</span> <span class="n">edge</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"USES_CONCEPT"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">)],</span> <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">)]</span>
+    <span class="p">),</span>
+    <span class="k">lambda</span><span class="p">:</span> <span class="n">Query</span><span class="p">(</span><span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">)],</span> <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">),</span> <span class="n">count</span><span class="p">()]),</span>
+    <span class="k">lambda</span><span class="p">:</span> <span class="n">Query</span><span class="p">(</span>
+        <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"s"</span><span class="p">,</span> <span class="s2">"Sequence"</span><span class="p">)],</span>
+        <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"s"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">)],</span>
+        <span class="n">where</span><span class="o">=</span><span class="n">compare</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"s"</span><span class="p">,</span> <span class="s2">"construct_count"</span><span class="p">),</span> <span class="s2">"&gt;"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">),</span>
+    <span class="p">),</span>
+<span class="p">]</span>
+<span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="n">attempts</span><span class="p">:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">attempt</span><span class="p">()</span>
+    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Unknown label 'Variabel'; did you mean 'Variable'?
+v:Variable has no property 'nmae'; did you mean 'name'?
+Variable 'c' is not bound: bind it with a node pattern first
+count(*) is returned alone
+s.construct_count is an int property: compare it with an int, not '1'
+</code></pre></div>
+<p>Lisez attentivement la troisième et la quatrième erreur. Chaque variable
+doit être liée par un motif <code>node(...)</code> avant qu'un <code>edge(...)</code> ne
+l'emploie. Et <code>count()</code> doit être le seul terme renvoyé. Une faute de
+frappe en Cypher ou en SPARQL donnerait plutôt un résultat vide, qui a
+l'air d'une vraie réponse.</p>
+<h2 id="4-les-memes-lignes-sur-chaque-moteur">4. Les mêmes lignes sur chaque moteur<a class="headerlink" href="#4-les-memes-lignes-sur-chaque-moteur" title="Lien permanent">&para;</a></h2>
+<p>Lancez maintenant la même requête sur chaque moteur. Choisissez un backend
+dans la boîte ci-dessous. Chaque onglet est un programme complet : il écrit
+le fichier Codebook dans sa lentille, puis lance la requête avec
+<code>run(query, lens)</code>. Chaque onglet affiche les sept mêmes lignes, car c'est
+un seul graphe.</p>
+<p>La requête fixe <code>dataset_id="m10-codebook"</code>, et chaque lentille écrit le
+fichier sous cet identifiant. Un serveur comme Neo4j ou PostgreSQL peut
+contenir d'autres jeux de données : <code>dataset_id</code> ne garde que les nœuds de
+celui-ci. Les moteurs en mémoire n'en contiennent qu'un ici, mais la même
+requête y tourne sans changement.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:5"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Memory</label><label for="__tabbed_1_2">Neo4j</label><label for="__tabbed_1_3">PostgreSQL</label><label for="__tabbed_1_4">DuckDB</label><label for="__tabbed_1_5">Oxigraph</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>L'évaluateur de référence, en Python. Sur une <code>MemoryLens</code>, <code>run</code> appelle <code>evaluate</code> :</p>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemoryLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">asc</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">run</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+    <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">),</span> <span class="n">node</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"Concept"</span><span class="p">),</span> <span class="n">edge</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"USES_CONCEPT"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">)],</span>
+    <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">),</span> <span class="n">prop</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">)],</span>
+    <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">))],</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">lens</span> <span class="o">=</span> <span class="n">MemoryLens</span><span class="p">()</span>
+<span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+    <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">),</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">run</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">lens</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>(Text(value='AGE', lang=None), Text(value='Demographic characteristics', lang=None))
+(Text(value='AGEGRP', lang=None), Text(value='Demographic characteristics', lang=None))
+(Text(value='EDUC', lang=None), Text(value='Educational attainment', lang=None))
+(Text(value='HOURS', lang=None), Text(value='Working time', lang=None))
+(Text(value='ILOSTAT', lang=None), Text(value='Labour market status', lang=None))
+(Text(value='REGION', lang=None), Text(value='Place of residence', lang=None))
+(Text(value='SEX', lang=None), Text(value='Demographic characteristics', lang=None))
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>Demande le serveur Neo4j et les variables <code>DDIGRAPH_NEO4J_*</code> définies au module 2. <code>run</code> écrit du Cypher 25 sur Neo4j 2025 ou plus récent, et du Cypher 5 avant. La lentille purge le jeu de données avant d'écrire, pour que l'onglet puisse tourner deux fois, et après, pour faire le ménage :</p>
+<!-- runnable: neo4j -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">neo4j</span><span class="w"> </span><span class="kn">import</span> <span class="n">GraphDatabase</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.neo4j</span><span class="w"> </span><span class="kn">import</span> <span class="n">Neo4jLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">asc</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">run</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+    <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">),</span> <span class="n">node</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"Concept"</span><span class="p">),</span> <span class="n">edge</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"USES_CONCEPT"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">)],</span>
+    <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">),</span> <span class="n">prop</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">)],</span>
+    <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">))],</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">auth</span> <span class="o">=</span> <span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"DDIGRAPH_NEO4J_USER"</span><span class="p">],</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"DDIGRAPH_NEO4J_PASSWORD"</span><span class="p">])</span>
+<span class="k">with</span> <span class="n">GraphDatabase</span><span class="o">.</span><span class="n">driver</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"DDIGRAPH_NEO4J_URI"</span><span class="p">],</span> <span class="n">auth</span><span class="o">=</span><span class="n">auth</span><span class="p">)</span> <span class="k">as</span> <span class="n">driver</span><span class="p">:</span>
+    <span class="n">lens</span> <span class="o">=</span> <span class="n">Neo4jLens</span><span class="p">(</span><span class="n">driver</span><span class="p">)</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="s2">"m10-codebook"</span><span class="p">)</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+        <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">),</span>
+        <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">run</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">lens</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="s2">"m10-codebook"</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>(Text(value='AGE', lang=None), Text(value='Demographic characteristics', lang=None))
+(Text(value='AGEGRP', lang=None), Text(value='Demographic characteristics', lang=None))
+(Text(value='EDUC', lang=None), Text(value='Educational attainment', lang=None))
+(Text(value='HOURS', lang=None), Text(value='Working time', lang=None))
+(Text(value='ILOSTAT', lang=None), Text(value='Labour market status', lang=None))
+(Text(value='REGION', lang=None), Text(value='Place of residence', lang=None))
+(Text(value='SEX', lang=None), Text(value='Demographic characteristics', lang=None))
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>Demande le serveur PostgreSQL du module 2 et l'extra <code>postgres</code>. La lentille SQL crée ses tables <code>ddigraph_</code> si elles n'existent pas, et purge le jeu de données avant et après :</p>
+<!-- runnable: postgres -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">psycopg</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SQLLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">asc</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">run</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+    <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">),</span> <span class="n">node</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"Concept"</span><span class="p">),</span> <span class="n">edge</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"USES_CONCEPT"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">)],</span>
+    <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">),</span> <span class="n">prop</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">)],</span>
+    <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">))],</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="k">with</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+    <span class="s2">"postgresql://postgres:postgres@localhost:5432/postgres"</span><span class="p">,</span> <span class="n">autocommit</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+    <span class="n">lens</span> <span class="o">=</span> <span class="n">SQLLens</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="s2">"m10-codebook"</span><span class="p">)</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+        <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">),</span>
+        <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">run</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">lens</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="s2">"m10-codebook"</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>(Text(value='AGE', lang=None), Text(value='Demographic characteristics', lang=None))
+(Text(value='AGEGRP', lang=None), Text(value='Demographic characteristics', lang=None))
+(Text(value='EDUC', lang=None), Text(value='Educational attainment', lang=None))
+(Text(value='HOURS', lang=None), Text(value='Working time', lang=None))
+(Text(value='ILOSTAT', lang=None), Text(value='Labour market status', lang=None))
+(Text(value='REGION', lang=None), Text(value='Place of residence', lang=None))
+(Text(value='SEX', lang=None), Text(value='Demographic characteristics', lang=None))
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p><code>SQLLens(duckdb.connect())</code> crée une base DuckDB en mémoire et ses tables :</p>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SQLLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">asc</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">run</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+    <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">),</span> <span class="n">node</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"Concept"</span><span class="p">),</span> <span class="n">edge</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"USES_CONCEPT"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">)],</span>
+    <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">),</span> <span class="n">prop</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">)],</span>
+    <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">))],</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">lens</span> <span class="o">=</span> <span class="n">SQLLens</span><span class="p">(</span><span class="n">duckdb</span><span class="o">.</span><span class="n">connect</span><span class="p">())</span>
+<span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+    <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">),</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">run</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">lens</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>(Text(value='AGE', lang=None), Text(value='Demographic characteristics', lang=None))
+(Text(value='AGEGRP', lang=None), Text(value='Demographic characteristics', lang=None))
+(Text(value='EDUC', lang=None), Text(value='Educational attainment', lang=None))
+(Text(value='HOURS', lang=None), Text(value='Working time', lang=None))
+(Text(value='ILOSTAT', lang=None), Text(value='Labour market status', lang=None))
+(Text(value='REGION', lang=None), Text(value='Place of residence', lang=None))
+(Text(value='SEX', lang=None), Text(value='Demographic characteristics', lang=None))
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p><code>OxigraphLens()</code> crée un dépôt Oxigraph en mémoire, une base RDF :</p>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.oxigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">OxigraphLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">asc</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">run</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+    <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">),</span> <span class="n">node</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"Concept"</span><span class="p">),</span> <span class="n">edge</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"USES_CONCEPT"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">)],</span>
+    <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">),</span> <span class="n">prop</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">)],</span>
+    <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">))],</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">lens</span> <span class="o">=</span> <span class="n">OxigraphLens</span><span class="p">()</span>
+<span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+    <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">),</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">run</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">lens</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>(Text(value='AGE', lang=None), Text(value='Demographic characteristics', lang=None))
+(Text(value='AGEGRP', lang=None), Text(value='Demographic characteristics', lang=None))
+(Text(value='EDUC', lang=None), Text(value='Educational attainment', lang=None))
+(Text(value='HOURS', lang=None), Text(value='Working time', lang=None))
+(Text(value='ILOSTAT', lang=None), Text(value='Labour market status', lang=None))
+(Text(value='REGION', lang=None), Text(value='Place of residence', lang=None))
+(Text(value='SEX', lang=None), Text(value='Demographic characteristics', lang=None))
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>Cinq dépôts, quatre langages, une seule réponse. <code>run</code> voit quelle
+lentille il reçoit et choisit le langage. Le constructeur de la lentille
+est la seule ligne qui change d'un onglet à l'autre.</p>
+<h2 id="5-ce-que-chaque-moteur-execute">5. Ce que chaque moteur exécute<a class="headerlink" href="#5-ce-que-chaque-moteur-execute" title="Lien permanent">&para;</a></h2>
+<p>Vous voudrez peut-être voir, ou réutiliser, le texte qu'un moteur exécute.
+Trois fonctions le donnent, sans serveur : <code>to_cypher</code>, <code>to_sql</code> et
+<code>to_sparql</code>. Voici la requête de la section 4, telle que chaque moteur la
+reçoit :</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:4"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><input id="__tabbed_2_3" name="__tabbed_2" type="radio" /><input id="__tabbed_2_4" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Neo4j</label><label for="__tabbed_2_2">PostgreSQL</label><label for="__tabbed_2_3">DuckDB</label><label for="__tabbed_2_4">Oxigraph</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><code>to_cypher</code> donne le texte et ses paramètres. Passez <code>"25"</code> pour du Cypher 25 :</p>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">asc</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">to_cypher</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+    <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">),</span> <span class="n">node</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"Concept"</span><span class="p">),</span> <span class="n">edge</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"USES_CONCEPT"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">)],</span>
+    <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">),</span> <span class="n">prop</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">)],</span>
+    <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">))],</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">text</span><span class="p">,</span> <span class="n">parameters</span> <span class="o">=</span> <span class="n">to_cypher</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="s2">"5"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">parameters</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>CYPHER 5
+MATCH (v:DDINode:Variable)
+WHERE (v.key = $dataset OR EXISTS { (v)-[:IN_DATASET]-&gt;(:DDINode {key: $dataset}) })
+MATCH (c:DDINode:Concept)
+WHERE (c.key = $dataset OR EXISTS { (c)-[:IN_DATASET]-&gt;(:DDINode {key: $dataset}) })
+MATCH (v)-[:USES_CONCEPT]-&gt;(c)
+RETURN v.name AS `v.name`, v.name_lang AS `v.name lang`, c.label AS `c.label`, c.label_lang AS `c.label lang`
+ORDER BY `v.name`, coalesce(toLower(`v.name lang`), ''), coalesce(`v.name lang`, '')
+{'dataset': '28abecfcd0f23d302bc97f27c1f9f01a'}
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p><code>to_sql(query, "postgres")</code> donne le texte et ses paramètres, <code>$1</code> en premier :</p>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">asc</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">to_sql</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+    <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">),</span> <span class="n">node</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"Concept"</span><span class="p">),</span> <span class="n">edge</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"USES_CONCEPT"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">)],</span>
+    <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">),</span> <span class="n">prop</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">)],</span>
+    <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">))],</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">sql</span><span class="p">,</span> <span class="n">parameters</span> <span class="o">=</span> <span class="n">to_sql</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="s2">"postgres"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">sql</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">parameters</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>WITH RECURSIVE v0 (key) AS MATERIALIZED (
+  SELECT key FROM ddigraph_nodes
+  WHERE key IN (SELECT key FROM ddigraph_labels WHERE type_label = 'Variable')
+    AND key IN (SELECT key FROM ddigraph_memberships WHERE dataset = $2
+      UNION ALL SELECT CAST($1 AS TEXT))
+),
+v1 (key) AS MATERIALIZED (
+  SELECT key FROM ddigraph_nodes
+  WHERE key IN (SELECT key FROM ddigraph_labels WHERE type_label = 'Concept')
+    AND key IN (SELECT key FROM ddigraph_memberships WHERE dataset = $2
+      UNION ALL SELECT CAST($1 AS TEXT))
+)
+SELECT c0, c1, c2, c3
+FROM (
+SELECT p0.string_value AS c0, p0.language AS c1, p1.string_value AS c2, p1.language AS c3
+FROM (
+  SELECT n0.key AS n0, n1.key AS n1
+  FROM v0 AS n0, v1 AS n1, ddigraph_relationships AS e0
+  WHERE e0.start_key = n0.key AND e0.type = 'USES_CONCEPT' AND e0.end_key = n1.key
+) AS m
+LEFT JOIN ddigraph_properties AS p0
+  ON p0.key = m.n0 AND p0.name = 'name'
+LEFT JOIN ddigraph_properties AS p1
+  ON p1.key = m.n1 AND p1.name = 'label'
+) AS r
+ORDER BY c0 COLLATE "C" ASC NULLS LAST, coalesce(lower(c1), '') COLLATE "C" ASC, coalesce(c1, '') COLLATE "C" ASC
+['28abecfcd0f23d302bc97f27c1f9f01a', 'm10-codebook']
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>Le même SQL pour DuckDB. Seules les comparaisons de chaînes diffèrent : DuckDB compare des octets, il n'a donc pas besoin de <code>COLLATE "C"</code> :</p>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">asc</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">to_sql</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+    <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">),</span> <span class="n">node</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"Concept"</span><span class="p">),</span> <span class="n">edge</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"USES_CONCEPT"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">)],</span>
+    <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">),</span> <span class="n">prop</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">)],</span>
+    <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">))],</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">sql</span><span class="p">,</span> <span class="n">parameters</span> <span class="o">=</span> <span class="n">to_sql</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="s2">"duckdb"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">sql</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">parameters</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>WITH RECURSIVE v0 (key) AS MATERIALIZED (
+  SELECT key FROM ddigraph_nodes
+  WHERE key IN (SELECT key FROM ddigraph_labels WHERE type_label = 'Variable')
+    AND key IN (SELECT key FROM ddigraph_memberships WHERE dataset = $2
+      UNION ALL SELECT CAST($1 AS TEXT))
+),
+v1 (key) AS MATERIALIZED (
+  SELECT key FROM ddigraph_nodes
+  WHERE key IN (SELECT key FROM ddigraph_labels WHERE type_label = 'Concept')
+    AND key IN (SELECT key FROM ddigraph_memberships WHERE dataset = $2
+      UNION ALL SELECT CAST($1 AS TEXT))
+)
+SELECT c0, c1, c2, c3
+FROM (
+SELECT p0.string_value AS c0, p0.language AS c1, p1.string_value AS c2, p1.language AS c3
+FROM (
+  SELECT n0.key AS n0, n1.key AS n1
+  FROM v0 AS n0, v1 AS n1, ddigraph_relationships AS e0
+  WHERE e0.start_key = n0.key AND e0.type = 'USES_CONCEPT' AND e0.end_key = n1.key
+) AS m
+LEFT JOIN ddigraph_properties AS p0
+  ON p0.key = m.n0 AND p0.name = 'name'
+LEFT JOIN ddigraph_properties AS p1
+  ON p1.key = m.n1 AND p1.name = 'label'
+) AS r
+ORDER BY c0 ASC NULLS LAST, coalesce(lower(c1), '') ASC, coalesce(c1, '') ASC
+['28abecfcd0f23d302bc97f27c1f9f01a', 'm10-codebook']
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p><code>to_sparql</code> ne donne que le texte. Les valeurs y sont écrites, échappées :</p>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">asc</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">to_sparql</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+    <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">),</span> <span class="n">node</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"Concept"</span><span class="p">),</span> <span class="n">edge</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"USES_CONCEPT"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">)],</span>
+    <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">),</span> <span class="n">prop</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">)],</span>
+    <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">))],</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m10-codebook"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">to_sparql</span><span class="p">(</span><span class="n">query</span><span class="p">))</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>PREFIX ddigraph: &lt;https://pbisson44.github.io/ddigraph/ns/1.0/&gt;
+PREFIX rdf: &lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#&gt;
+PREFIX rdfs: &lt;http://www.w3.org/2000/01/rdf-schema#&gt;
+PREFIX skos: &lt;http://www.w3.org/2004/02/skos/core#&gt;
+SELECT (STR(?_p0) AS ?_t0) (LANG(?_p0) AS ?_l0) (STR(?_p1) AS ?_t1) (LANG(?_p1) AS ?_l1) (1 AS ?_row)
+WHERE {
+  ?v ddigraph:key ?_k_v .
+  ?v a ddigraph:Variable .
+  FILTER(?_k_v = "28abecfcd0f23d302bc97f27c1f9f01a" || EXISTS { ?_m_v ddigraph:member ?v ; ddigraph:dataset "m10-codebook" })
+  ?c ddigraph:key ?_k_c .
+  ?c a ddigraph:Concept .
+  FILTER(?_k_c = "28abecfcd0f23d302bc97f27c1f9f01a" || EXISTS { ?_m_c ddigraph:member ?c ; ddigraph:dataset "m10-codebook" })
+  ?_e0 rdf:subject ?v ; rdf:predicate ddigraph:usesConcept ; rdf:object ?c .
+  FILTER(STRSTARTS(STR(?_e0), "urn:ddigraph:relationship:"))
+  OPTIONAL { ?v ddigraph:name ?_p0 . FILTER NOT EXISTS { ?v ddigraph:name ?_o0 . FILTER(LANG(?_p0) != "" &amp;&amp; (LANG(?_o0) = "" || LCASE(LANG(?_o0)) &lt; LCASE(LANG(?_p0)))) } }
+  OPTIONAL { ?c rdfs:label|skos:prefLabel ?_p1 . FILTER NOT EXISTS { ?c rdfs:label|skos:prefLabel ?_o1 . FILTER(LANG(?_p1) != "" &amp;&amp; (LANG(?_o1) = "" || LCASE(LANG(?_o1)) &lt; LCASE(LANG(?_p1)))) } }
+}
+ORDER BY ASC(!BOUND(?_t0)) ASC(?_t0) ASC(LCASE(COALESCE(?_l0, ""))) ASC(COALESCE(?_l0, ""))
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>À remarquer :</p>
+<ul>
+<li><strong>Les paramètres.</strong> Cypher et SQL gardent les valeurs hors du texte. Le
+  jeu de données est le paramètre <code>$dataset</code> en Cypher, et <code>$1</code> et <code>$2</code> en
+  SQL. Le littéral d'un filtre serait lui aussi un paramètre. SPARQL écrit
+  les valeurs dans le texte, échappées.</li>
+<li><strong>Le jeu de données.</strong> Chaque langage atteint le jeu de données comme
+  son dépôt le garde : les arêtes <code>IN_DATASET</code> dans Neo4j (module 7), la
+  table <code>ddigraph_memberships</code> en SQL, et les ressources
+  <code>ddigraph:Membership</code> en RDF (module 8).</li>
+<li><strong>Les motifs.</strong> Cypher écrit chaque motif dans son propre <code>MATCH</code>. SQL
+  joint <code>ddigraph_relationships</code> aux deux nœuds. SPARQL fait correspondre
+  le <code>rdf:Statement</code> de chaque arête : deux relations entre les mêmes
+  nœuds donnent donc deux lignes, comme dans Neo4j.</li>
+<li><strong>Le texte et les valeurs manquantes.</strong> Une propriété texte revient en
+  deux colonnes, sa valeur et sa langue. Une propriété est un <code>LEFT JOIN</code>
+  en SQL et un <code>OPTIONAL</code> en SPARQL : une propriété manquante est donc
+  <code>NULL</code> ou non liée, jamais une ligne perdue.</li>
+</ul>
+<p>La page <a href="../../backends/postgresql/">PostgreSQL et DuckDB</a> décrit les tables
+de la lentille SQL.</p>
+<h2 id="6-les-regles-que-suit-chaque-moteur">6. Les règles que suit chaque moteur<a class="headerlink" href="#6-les-regles-que-suit-chaque-moteur" title="Lien permanent">&para;</a></h2>
+<p>Les moteurs sont d'accord parce que ddigraph fixe les règles, et écrit
+chaque langage pour les suivre. Trois règles comptent le plus.</p>
+<p><strong>Les lignes forment un multiensemble.</strong> Un motif d'arête donne une ligne
+pour chaque relation qu'il trouve. La même ligne peut donc revenir deux
+fois. <code>distinct=True</code> retire les répétitions. <code>count()</code> compte les lignes.</p>
+<p><strong>Une valeur manquante est inconnue.</strong> Un filtre sur une propriété qu'un
+nœud n'a pas n'est ni vrai ni faux, comme en SQL. <code>not_</code> d'un inconnu
+reste inconnu, et une ligne n'est gardée que si son filtre est vrai.
+<code>missing(...)</code> et <code>exists(...)</code> ne sont jamais inconnus.</p>
+<p><strong>Une limite demande un ordre.</strong> <code>limit=n</code> demande un <code>order_by</code> sur
+chaque terme renvoyé. Sinon, deux moteurs pourraient garder des lignes
+différentes.</p>
+<p>Cet exemple montre les deux premières sur les trois moteurs. Dans le
+fichier Codebook, la variable SEX emploie deux catégories, Male et Female.
+Cinq variables ont un texte de question. Les deux variables dérivées,
+AGEGRP et ILOSTAT, n'en ont pas : elles sont calculées à partir d'autres
+réponses, pas posées.</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemoryLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.oxigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">OxigraphLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SQLLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">asc</span><span class="p">,</span> <span class="n">compare</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">missing</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">not_</span><span class="p">,</span> <span class="n">or_</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">run</span>
+
+<span class="n">lenses</span> <span class="o">=</span> <span class="p">[</span><span class="n">MemoryLens</span><span class="p">(),</span> <span class="n">SQLLens</span><span class="p">(</span><span class="n">duckdb</span><span class="o">.</span><span class="n">connect</span><span class="p">()),</span> <span class="n">OxigraphLens</span><span class="p">()]</span>
+<span class="k">for</span> <span class="n">lens</span> <span class="ow">in</span> <span class="n">lenses</span><span class="p">:</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+        <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"codebook"</span><span class="p">),</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"codebook"</span>
+    <span class="p">)</span>
+
+<span class="n">uses</span> <span class="o">=</span> <span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">),</span> <span class="n">node</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="s2">"Category"</span><span class="p">),</span> <span class="n">edge</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"USES_CATEGORY"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">)]</span>
+<span class="n">name</span> <span class="o">=</span> <span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"question_text"</span><span class="p">)</span>
+<span class="n">is_sex</span> <span class="o">=</span> <span class="n">compare</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">"=="</span><span class="p">,</span> <span class="s2">"SEX"</span><span class="p">)</span>
+<span class="n">sex_question</span> <span class="o">=</span> <span class="n">compare</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="s2">"=="</span><span class="p">,</span> <span class="s2">"What is your sex?"</span><span class="p">)</span>
+<span class="n">queries</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"rows"</span><span class="p">:</span> <span class="n">Query</span><span class="p">(</span><span class="n">match</span><span class="o">=</span><span class="n">uses</span><span class="p">,</span> <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">where</span><span class="o">=</span><span class="n">is_sex</span><span class="p">),</span>
+    <span class="s2">"distinct"</span><span class="p">:</span> <span class="n">Query</span><span class="p">(</span><span class="n">match</span><span class="o">=</span><span class="n">uses</span><span class="p">,</span> <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">where</span><span class="o">=</span><span class="n">is_sex</span><span class="p">,</span> <span class="n">distinct</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="s2">"count"</span><span class="p">:</span> <span class="n">Query</span><span class="p">(</span><span class="n">match</span><span class="o">=</span><span class="n">uses</span><span class="p">,</span> <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">count</span><span class="p">()],</span> <span class="n">where</span><span class="o">=</span><span class="n">is_sex</span><span class="p">),</span>
+    <span class="s2">"not sex"</span><span class="p">:</span> <span class="n">Query</span><span class="p">(</span>
+        <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">)],</span>
+        <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">name</span><span class="p">],</span>
+        <span class="n">where</span><span class="o">=</span><span class="n">not_</span><span class="p">(</span><span class="n">sex_question</span><span class="p">),</span>
+        <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">name</span><span class="p">)],</span>
+    <span class="p">),</span>
+    <span class="s2">"missing or not sex"</span><span class="p">:</span> <span class="n">Query</span><span class="p">(</span>
+        <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">)],</span>
+        <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">name</span><span class="p">],</span>
+        <span class="n">where</span><span class="o">=</span><span class="n">or_</span><span class="p">(</span><span class="n">missing</span><span class="p">(</span><span class="n">text</span><span class="p">),</span> <span class="n">not_</span><span class="p">(</span><span class="n">sex_question</span><span class="p">)),</span>
+        <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">name</span><span class="p">)],</span>
+    <span class="p">),</span>
+<span class="p">}</span>
+<span class="k">for</span> <span class="n">title</span><span class="p">,</span> <span class="n">query</span> <span class="ow">in</span> <span class="n">queries</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">answers</span> <span class="o">=</span> <span class="p">[</span><span class="n">run</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">lens</span><span class="p">)</span> <span class="k">for</span> <span class="n">lens</span> <span class="ow">in</span> <span class="n">lenses</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">answers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">  same on every engine: </span><span class="si">{</span><span class="n">answers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">answers</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">answers</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>rows: [(Text(value='SEX', lang=None),), (Text(value='SEX', lang=None),)]  same on every engine: True
+distinct: [(Text(value='SEX', lang=None),)]  same on every engine: True
+count: [(2,)]  same on every engine: True
+not sex: [(Text(value='AGE', lang=None),), (Text(value='EDUC', lang=None),), (Text(value='HOURS', lang=None),), (Text(value='REGION', lang=None),)]  same on every engine: True
+missing or not sex: [(Text(value='AGE', lang=None),), (Text(value='AGEGRP', lang=None),), (Text(value='EDUC', lang=None),), (Text(value='HOURS', lang=None),), (Text(value='ILOSTAT', lang=None),), (Text(value='REGION', lang=None),)]  same on every engine: True
+</code></pre></div>
+<p>Regardez <code>not sex</code>. Elle renvoie quatre variables, pas six. AGEGRP et
+ILOSTAT n'ont pas de texte de question : « le texte de la question est
+What is your sex? » est donc inconnu pour elles, et « non inconnu » est
+inconnu aussi. Pour les garder, dites-le avec <code>missing(text)</code>. Sans règles
+communes, un moteur les garderait et un autre les retirerait.</p>
+<h2 id="7-ce-qui-nest-pas-une-cible-de-requete">7. Ce qui n'est pas une cible de requête<a class="headerlink" href="#7-ce-qui-nest-pas-une-cible-de-requete" title="Lien permanent">&para;</a></h2>
+<p><code>run</code> accepte une <code>MemoryLens</code>, une <code>SQLLens</code>, une <code>OxigraphLens</code>, une
+<code>RDFLens</code>, une <code>Neo4jLens</code> ou un pilote <code>neo4j</code>. <strong>NetworkX et pandas ne
+sont pas des cibles de requête.</strong> Leurs lentilles stockent le graphe pour
+l'analyser dans ces bibliothèques, et <code>run</code> les refuse avec <code>TypeError</code>.
+Pour interroger un tel graphe, copiez-le d'abord dans une <code>MemoryLens</code> :
+chaque lentille relit le même flux.</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemoryLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.networkx</span><span class="w"> </span><span class="kn">import</span> <span class="n">NetworkXLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">asc</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">run</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+    <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">"QuestionItem"</span><span class="p">),</span> <span class="n">node</span><span class="p">(</span><span class="s2">"l"</span><span class="p">,</span> <span class="s2">"CodeList"</span><span class="p">),</span> <span class="n">edge</span><span class="p">(</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">"USES_CODELIST"</span><span class="p">,</span> <span class="s2">"l"</span><span class="p">)],</span>
+    <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">),</span> <span class="n">prop</span><span class="p">(</span><span class="s2">"l"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">)],</span>
+    <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">))],</span>
+<span class="p">)</span>
+
+<span class="n">nx_lens</span> <span class="o">=</span> <span class="n">NetworkXLens</span><span class="p">()</span>
+<span class="n">nx_lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+    <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"survey"</span><span class="p">),</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"survey"</span>
+<span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">run</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">nx_lens</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">TypeError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"TypeError:"</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+
+<span class="n">memory</span> <span class="o">=</span> <span class="n">MemoryLens</span><span class="p">()</span>
+<span class="n">memory</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">nx_lens</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">dataset_id</span><span class="o">=</span><span class="s2">"survey"</span><span class="p">),</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"survey"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">run</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">memory</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>TypeError: Cannot run a query on a NetworkXLens
+(Text(value='AVAIL', lang='en'), Text(value='Yes or no', lang='en'))
+(Text(value='EDUC', lang='en'), Text(value='Highest level of education', lang='en'))
+(Text(value='LOOK', lang='en'), Text(value='Yes or no', lang='en'))
+(Text(value='REGION', lang='en'), Text(value='Region', lang='en'))
+(Text(value='SEX', lang='en'), Text(value='Sex', lang='en'))
+(Text(value='WORK', lang='en'), Text(value='Yes or no', lang='en'))
+</code></pre></div>
+<p>La copie contient toute l'enquête DDI-L, <code>tests/fixtures/lfs_lifecycle.xml</code>.
+Six de ses huit questions emploient une liste de codes. AGE et HOURS
+demandent un nombre : elles n'en ont pas. Trois questions partagent la
+liste Yes or no (oui ou non), comme au module 9.</p>
+<p>Dans NetworkX, on interroge avec NetworkX lui-même : chemins, voisins,
+algorithmes de graphes. La <a href="../../backends/networkx/">page NetworkX</a> montre
+comment.</p>
+<hr />
+<h2 id="exercices">Exercices<a class="headerlink" href="#exercices" title="Lien permanent">&para;</a></h2>
+<div class="admonition example">
+<p class="admonition-title">Mise en situation</p>
+<p>Votre équipe garde des métadonnées d'enquête dans DuckDB pour les
+rapports, et dans Oxigraph pour le site de données liées. Une collègue
+demande si un vérificateur de questions peut s'écrire une seule fois et
+rester fiable sur les deux.</p>
+</div>
+<p><strong>Exercice 1 (O1, O2).</strong> Écrivez une requête qui renvoie le <code>name</code> de
+chaque <code>QuestionItem</code> qui emploie (<code>USES_CODELIST</code>) la <code>CodeList</code> dont le
+<code>label</code> vaut <code>"Yes or no"</code>, trié par nom. Écrivez
+<code>tests/fixtures/lfs_lifecycle.xml</code> dans une <code>MemoryLens</code>, une <code>SQLLens</code>
+sur DuckDB et une <code>OxigraphLens</code>. Affichez le nom de classe et les lignes
+de chaque lentille, puis si les trois sont d'accord.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>MemoryLens [(Text(value='AVAIL', lang='en'),), (Text(value='LOOK', lang='en'),), (Text(value='WORK', lang='en'),)]
+SQLLens [(Text(value='AVAIL', lang='en'),), (Text(value='LOOK', lang='en'),), (Text(value='WORK', lang='en'),)]
+OxigraphLens [(Text(value='AVAIL', lang='en'),), (Text(value='LOOK', lang='en'),), (Text(value='WORK', lang='en'),)]
+same: True
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemoryLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.oxigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">OxigraphLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SQLLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">asc</span><span class="p">,</span> <span class="n">compare</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">run</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+    <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">"QuestionItem"</span><span class="p">),</span> <span class="n">node</span><span class="p">(</span><span class="s2">"l"</span><span class="p">,</span> <span class="s2">"CodeList"</span><span class="p">),</span> <span class="n">edge</span><span class="p">(</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">"USES_CODELIST"</span><span class="p">,</span> <span class="s2">"l"</span><span class="p">)],</span>
+    <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">)],</span>
+    <span class="n">where</span><span class="o">=</span><span class="n">compare</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"l"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">),</span> <span class="s2">"=="</span><span class="p">,</span> <span class="s2">"Yes or no"</span><span class="p">),</span>
+    <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">))],</span>
+<span class="p">)</span>
+
+<span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">lens</span> <span class="ow">in</span> <span class="p">(</span><span class="n">MemoryLens</span><span class="p">(),</span> <span class="n">SQLLens</span><span class="p">(</span><span class="n">duckdb</span><span class="o">.</span><span class="n">connect</span><span class="p">()),</span> <span class="n">OxigraphLens</span><span class="p">()):</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+        <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"survey"</span><span class="p">),</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"survey"</span>
+    <span class="p">)</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">lens</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">lens</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">rows</span><span class="p">)</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"same:"</span><span class="p">,</span> <span class="nb">all</span><span class="p">(</span><span class="n">rows</span> <span class="o">==</span> <span class="n">results</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">rows</span> <span class="ow">in</span> <span class="n">results</span><span class="p">))</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>MemoryLens [(Text(value='AVAIL', lang='en'),), (Text(value='LOOK', lang='en'),), (Text(value='WORK', lang='en'),)]
+SQLLens [(Text(value='AVAIL', lang='en'),), (Text(value='LOOK', lang='en'),), (Text(value='WORK', lang='en'),)]
+OxigraphLens [(Text(value='AVAIL', lang='en'),), (Text(value='LOOK', lang='en'),), (Text(value='WORK', lang='en'),)]
+same: True
+</code></pre></div>
+<p>Le code qui écrit et interroge ne change pas d'une lentille à
+l'autre. Seul le constructeur de la lentille change. Une propriété
+texte comme <code>label</code> se compare à une simple chaîne : le filtre lit sa
+valeur, pas sa langue. Les trois questions partagent une seule liste
+de codes : un changement de cette liste les atteint donc toutes les
+trois.</p>
+</details>
+<p><strong>Exercice 2 (O3).</strong> Construisez une requête sur chaque <code>QuestionItem</code> dont
+le <code>name</code> vaut <code>"WORK"</code>, qui renvoie son nom. Affichez les paramètres de son
+SQL PostgreSQL, les paramètres de son Cypher, et si <code>"WORK"</code> (avec ses
+guillemets) apparaît dans son texte SPARQL. Affichez ensuite le SQL
+PostgreSQL lui-même.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>['WORK'] {'p0': 'WORK'} True
+WITH RECURSIVE v0 (key) AS MATERIALIZED (
+  SELECT key FROM ddigraph_nodes
+  WHERE key IN (SELECT key FROM ddigraph_labels WHERE type_label = 'QuestionItem')
+)
+SELECT p0.string_value AS c0, p0.language AS c1
+FROM (
+  SELECT n0.key AS n0
+  FROM v0 AS n0
+) AS m
+LEFT JOIN ddigraph_properties AS p0
+  ON p0.key = m.n0 AND p0.name = 'name'
+WHERE (p0.string_value COLLATE "C" = $1)
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">compare</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">to_cypher</span><span class="p">,</span> <span class="n">to_sparql</span><span class="p">,</span> <span class="n">to_sql</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+    <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">"QuestionItem"</span><span class="p">)],</span>
+    <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">)],</span>
+    <span class="n">where</span><span class="o">=</span><span class="n">compare</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">),</span> <span class="s2">"=="</span><span class="p">,</span> <span class="s2">"WORK"</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">sql</span><span class="p">,</span> <span class="n">sql_parameters</span> <span class="o">=</span> <span class="n">to_sql</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="s2">"postgres"</span><span class="p">)</span>
+<span class="n">_cypher</span><span class="p">,</span> <span class="n">cypher_parameters</span> <span class="o">=</span> <span class="n">to_cypher</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">sql_parameters</span><span class="p">,</span> <span class="n">cypher_parameters</span><span class="p">,</span> <span class="s1">'"WORK"'</span> <span class="ow">in</span> <span class="n">to_sparql</span><span class="p">(</span><span class="n">query</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">sql</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>['WORK'] {'p0': 'WORK'} True
+WITH RECURSIVE v0 (key) AS MATERIALIZED (
+  SELECT key FROM ddigraph_nodes
+  WHERE key IN (SELECT key FROM ddigraph_labels WHERE type_label = 'QuestionItem')
+)
+SELECT p0.string_value AS c0, p0.language AS c1
+FROM (
+  SELECT n0.key AS n0
+  FROM v0 AS n0
+) AS m
+LEFT JOIN ddigraph_properties AS p0
+  ON p0.key = m.n0 AND p0.name = 'name'
+WHERE (p0.string_value COLLATE "C" = $1)
+</code></pre></div>
+<p>SQL et Cypher gardent chaque littéral hors du texte, sous forme de
+paramètre. Une valeur venue d'un utilisateur ne peut donc jamais
+changer la requête elle-même. SPARQL écrit le littéral dans le texte,
+échappé. Sur PostgreSQL, <code>COLLATE "C"</code> fait comparer par point de code,
+comme sur les autres moteurs.</p>
+</details>
+<p><strong>Exercice 3 (O4).</strong> Dans l'enquête, HOURS est la seule variable dont
+l'univers est plus étroit : on la pose aux personnes en emploi seulement.
+Dans le fichier Codebook, listez chaque <code>Variable</code> dont le <code>question_text</code>
+n'est pas la question de HOURS, « How many hours a week do you usually
+work in your main job? ». <strong>Incluez</strong> les variables dérivées, qui n'ont
+pas de texte de question du tout. Renvoyez le nom, trié. Lancez-la sur les
+trois moteurs et affichez les lignes de chacun.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>[(Text(value='AGE', lang=None),), (Text(value='AGEGRP', lang=None),), (Text(value='EDUC', lang=None),), (Text(value='ILOSTAT', lang=None),), (Text(value='REGION', lang=None),), (Text(value='SEX', lang=None),)]
+[(Text(value='AGE', lang=None),), (Text(value='AGEGRP', lang=None),), (Text(value='EDUC', lang=None),), (Text(value='ILOSTAT', lang=None),), (Text(value='REGION', lang=None),), (Text(value='SEX', lang=None),)]
+[(Text(value='AGE', lang=None),), (Text(value='AGEGRP', lang=None),), (Text(value='EDUC', lang=None),), (Text(value='ILOSTAT', lang=None),), (Text(value='REGION', lang=None),), (Text(value='SEX', lang=None),)]
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemoryLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.oxigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">OxigraphLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SQLLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">asc</span><span class="p">,</span> <span class="n">compare</span><span class="p">,</span> <span class="n">missing</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">or_</span><span class="p">,</span> <span class="n">prop</span><span class="p">,</span> <span class="n">run</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"question_text"</span><span class="p">)</span>
+<span class="n">hours_question</span> <span class="o">=</span> <span class="s2">"How many hours a week do you usually work in your main job?"</span>
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+    <span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">)],</span>
+    <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">)],</span>
+    <span class="n">where</span><span class="o">=</span><span class="n">or_</span><span class="p">(</span><span class="n">missing</span><span class="p">(</span><span class="n">text</span><span class="p">),</span> <span class="n">compare</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="s2">"!="</span><span class="p">,</span> <span class="n">hours_question</span><span class="p">)),</span>
+    <span class="n">order_by</span><span class="o">=</span><span class="p">[</span><span class="n">asc</span><span class="p">(</span><span class="n">prop</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">))],</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">lens</span> <span class="ow">in</span> <span class="p">(</span><span class="n">MemoryLens</span><span class="p">(),</span> <span class="n">SQLLens</span><span class="p">(</span><span class="n">duckdb</span><span class="o">.</span><span class="n">connect</span><span class="p">()),</span> <span class="n">OxigraphLens</span><span class="p">()):</span>
+    <span class="n">lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+        <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"codebook"</span><span class="p">),</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"codebook"</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">run</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">lens</span><span class="p">))</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>[(Text(value='AGE', lang=None),), (Text(value='AGEGRP', lang=None),), (Text(value='EDUC', lang=None),), (Text(value='ILOSTAT', lang=None),), (Text(value='REGION', lang=None),), (Text(value='SEX', lang=None),)]
+[(Text(value='AGE', lang=None),), (Text(value='AGEGRP', lang=None),), (Text(value='EDUC', lang=None),), (Text(value='ILOSTAT', lang=None),), (Text(value='REGION', lang=None),), (Text(value='SEX', lang=None),)]
+[(Text(value='AGE', lang=None),), (Text(value='AGEGRP', lang=None),), (Text(value='EDUC', lang=None),), (Text(value='ILOSTAT', lang=None),), (Text(value='REGION', lang=None),), (Text(value='SEX', lang=None),)]
+</code></pre></div>
+<p><code>compare(text, "!=", ...)</code> seul retirerait AGEGRP et ILOSTAT, dont le
+texte de question manque : le filtre y est inconnu. <code>missing(text)</code>
+n'est jamais inconnu, donc <code>or_</code> les garde.</p>
+</details>
+<p><strong>Exercice 4 (O4).</strong> Écrivez <code>tests/fixtures/lfs_codebook.xml</code> dans une
+<code>NetworkXLens</code>, comme jeu de données <code>codebook</code>. Comptez ses nœuds
+<code>Variable</code> avec une requête <code>count()</code> : essayez d'abord <code>run</code> sur la
+lentille NetworkX et affichez l'erreur, puis copiez le jeu de données dans
+une <code>MemoryLens</code> et lancez la requête là.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>TypeError: Cannot run a query on a NetworkXLens
+[(7,)]
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemoryLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.networkx</span><span class="w"> </span><span class="kn">import</span> <span class="n">NetworkXLens</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">run</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="n">match</span><span class="o">=</span><span class="p">[</span><span class="n">node</span><span class="p">(</span><span class="s2">"v"</span><span class="p">,</span> <span class="s2">"Variable"</span><span class="p">)],</span> <span class="n">returns</span><span class="o">=</span><span class="p">[</span><span class="n">count</span><span class="p">()])</span>
+
+<span class="n">nx_lens</span> <span class="o">=</span> <span class="n">NetworkXLens</span><span class="p">()</span>
+<span class="n">nx_lens</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+    <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"codebook"</span><span class="p">),</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"codebook"</span>
+<span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">run</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">nx_lens</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">TypeError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"TypeError:"</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+
+<span class="n">memory</span> <span class="o">=</span> <span class="n">MemoryLens</span><span class="p">()</span>
+<span class="n">memory</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">nx_lens</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">dataset_id</span><span class="o">=</span><span class="s2">"codebook"</span><span class="p">),</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"codebook"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">run</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">memory</span><span class="p">))</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>TypeError: Cannot run a query on a NetworkXLens
+[(7,)]
+</code></pre></div>
+<p>NetworkX et pandas sont des dépôts pour l'analyse, pas des moteurs
+de requête. Chaque lentille relit le même flux : passer un jeu de
+données d'une lentille à une autre tient donc en un <code>write</code> du <code>read</code>
+de l'autre. Le compte donne les sept variables de l'enquête.</p>
+</details>
+<hr />
+<h2 id="quiz">Quiz<a class="headerlink" href="#quiz" title="Lien permanent">&para;</a></h2>
+<details class="question" open="open">
+<summary>Question 1 (O1) : Vous faites une faute de frappe dans une propriété, <code>prop('v', 'lable')</code>. Quand vous en apercevez-vous ?</summary>
+<p><strong>A.</strong> Quand <code>run</code> envoie la requête à DuckDB, qui signale une colonne inconnue.</p>
+<p><strong>B.</strong> Jamais : la requête renvoie <code>None</code> dans cette colonne.</p>
+<p><strong>C.</strong> Quand vous construisez la <code>Query</code> : elle lève <code>ValueError</code> et propose <code>label</code>.</p>
+<p><strong>D.</strong> Seulement sur Neo4j, qui avertit pour les propriétés inconnues.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>C.</strong> Une requête est vérifiée contre le modèle à sa construction.
+B est ce que ferait une faute en Cypher dans Neo4j, d'où la
+tentation : une propriété inconnue y vaut tranquillement <code>null</code>.
+C'est l'erreur que la requête typée empêche.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 2 (O2) : Quel appel exécute une requête sur une base DuckDB en mémoire ?</summary>
+<p><strong>A.</strong> <code>run(query, duckdb.connect())</code></p>
+<p><strong>B.</strong> <code>run(query, SQLLens(duckdb.connect()))</code>, une fois que la lentille a écrit le graphe.</p>
+<p><strong>C.</strong> <code>evaluate(query, SQLLens(duckdb.connect()))</code></p>
+<p><strong>D.</strong> <code>to_sql(query, "duckdb")</code> seul.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> <code>run</code> a besoin d'une lentille, qui connaît ses tables. A est
+tentant, mais une connexion nue n'a pas de tables <code>ddigraph_</code> tant
+qu'une lentille ne les a pas créées, et <code>run</code> ne l'accepte pas.
+<code>evaluate</code> ne marche que sur une <code>MemoryLens</code>. <code>to_sql</code> donne le
+texte et n'exécute rien.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 3 (O3) : <code>to_cypher(query)</code> renvoie une paire. Quel est le second élément ?</summary>
+<p><strong>A.</strong> La version de Cypher, <code>"5"</code> ou <code>"25"</code>.</p>
+<p><strong>B.</strong> Les paramètres : chaque valeur de la requête, comme <code>{'p0': 'SEX'}</code>.</p>
+<p><strong>C.</strong> Les noms des colonnes du résultat.</p>
+<p><strong>D.</strong> Les lignes de la requête, exécutée sur le serveur par défaut.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Chaque littéral est un paramètre : une valeur ne peut donc
+jamais changer le texte de la requête. A est tentant, car le texte
+commence par <code>CYPHER 5</code>, mais la version est le second argument de
+la fonction, pas une partie de ce qu'elle renvoie.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 4 (O4) : Une requête filtre avec <code>not_(compare(prop('v', 'question_text'), '==', 'What is your sex?'))</code>. La variable dérivée ILOSTAT n'a pas de <code>question_text</code>. Est-elle dans le résultat ?</summary>
+<p><strong>A.</strong> Oui : son texte de question n'est pas « What is your sex? ».</p>
+<p><strong>B.</strong> Non : la comparaison est inconnue, <code>not</code> d'un inconnu est inconnu, et seules les lignes vraies sont gardées.</p>
+<p><strong>C.</strong> Cela dépend du moteur.</p>
+<p><strong>D.</strong> La requête lève <code>ValueError</code>, parce que <code>question_text</code> peut manquer.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Une valeur manquante est inconnue, comme en SQL. A est la
+lecture de tous les jours, d'où la tentation. C serait vrai sans
+<code>ddigraph.query</code> : c'est la règle commune qui met tous les moteurs
+d'accord. Ajoutez <code>missing(...)</code> avec <code>or_</code> pour garder ces lignes.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 5 (O4) : Pourquoi <code>Query(..., limit=10)</code> demande-t-elle un <code>order_by</code> sur chaque terme renvoyé ?</summary>
+<p><strong>A.</strong> Parce que SQL ne peut pas exécuter <code>LIMIT</code> sans <code>ORDER BY</code>.</p>
+<p><strong>B.</strong> Sans ordre complet, deux moteurs pourraient garder deux ensembles différents de 10 lignes.</p>
+<p><strong>C.</strong> Pour rendre la requête plus rapide.</p>
+<p><strong>D.</strong> Parce que les lignes sont renvoyées sous forme de tuples.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Chaque moteur peut renvoyer les lignes dans n'importe quel
+ordre avant la limite. Seul un ordre complet fait que « les 10
+premières » désignent les mêmes lignes partout. A est faux : SQL
+accepte un <code>LIMIT</code> nu, et c'est justement le problème.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 6 (O4) : Vous gardez un graphe dans une <code>PandasLens</code> et voulez y lancer une requête <code>ddigraph.query</code>. Que faites-vous ?</summary>
+<p><strong>A.</strong> Appeler <code>run(query, pandas_lens)</code>.</p>
+<p><strong>B.</strong> Employer <code>to_sql</code> et exécuter le SQL sur les DataFrames.</p>
+<p><strong>C.</strong> Écrire <code>pandas_lens.read()</code> dans une <code>MemoryLens</code>, ou une autre cible de requête, et lancer la requête là.</p>
+<p><strong>D.</strong> C'est impossible : les graphes pandas ont un autre modèle.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>C.</strong> pandas, comme NetworkX, n'est pas une cible de requête : <code>run</code>
+lève <code>TypeError</code>. Mais chaque lentille relit le même flux, donc une
+copie tient en un <code>write</code>. B est tentant, mais le SQL lit les tables
+de la lentille SQL, pas vos DataFrames.</p>
+</details>
+</details>
+<hr />
+<h2 id="verifiez-vos-acquis">Vérifiez vos acquis<a class="headerlink" href="#verifiez-vos-acquis" title="Lien permanent">&para;</a></h2>
+<ul class="task-list">
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais écrire une requête typée avec <code>ddigraph.query</code>, et lire l'erreur que donne un mauvais nom. (O1)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais exécuter la même requête sur <code>MemoryLens</code>, sur DuckDB via <code>SQLLens</code> et sur <code>OxigraphLens</code>, et vérifier que les lignes sont identiques. (O2)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais afficher le texte que chaque moteur exécute avec <code>to_sql</code>, <code>to_sparql</code> et <code>to_cypher</code>, et trouver les paramètres de la requête. (O3)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais appliquer les règles que partagent tous les moteurs, et dire quelles lentilles ne sont pas des cibles de requête. (O4)</li>
+</ul>
+<hr />
+<p>Suivant : <a href="../module-11-history-and-diffs/">Module 11 : Rechargement, historique et différences</a></p>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pied de page" >
+        
+          
+          <a href="../module-09-code-lists-skos-xkos/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: 9. Listes de codes, SKOS et XKOS">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Précédent
+              </span>
+              <div class="md-ellipsis">
+                9. Listes de codes, SKOS et XKOS
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../module-11-history-and-diffs/" class="md-footer__link md-footer__link--next" aria-label="Suivant: 11. Historique et différences">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Suivant
+              </span>
+              <div class="md-ellipsis">
+                11. Historique et différences
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      &copy; 2026 Philippe Bisson - Licence MIT
+    </div>
+  
+  
+    Réalisé avec
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/pbisson44/ddigraph" target="_blank" rel="noopener" title="ddigraph sur GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://pypi.org/project/ddigraph/" target="_blank" rel="noopener" title="ddigraph sur PyPI" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://buymeacoffee.com/pbisson44" target="_blank" rel="noopener" title="Offrez-moi un café" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 21h18v-2H2M20 8h-2V5h2m0-2H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      
+<div class="md-progress" data-md-component="progress" role="progressbar" aria-label="Loading"></div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+          
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","search.share","search.suggest","toc.follow"],"redirect":"../../redirect.json","search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copié dans le presse-papier","clipboard.copy":"Copier dans le presse-papier","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 de plus sur cette page","search.result.more.other":"# de plus sur cette page","search.result.none":"Aucun document trouvé","search.result.one":"1 document trouvé","search.result.other":"# documents trouvés","search.result.placeholder":"Taper pour démarrer la recherche","search.result.term.missing":"Non trouvé","select.version":"Sélectionner la version"},"version":null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+    
+  <script>
+    document$.subscribe(function () {
+      var links = Array.prototype.slice.call(
+        document.querySelectorAll("a.md-select__link[data-dg-base]")
+      )
+      var lang = document.documentElement.getAttribute("lang")
+      var here = links.filter(function (link) { return link.hreflang === lang })[0]
+      var canonical = document.querySelector('link[rel="canonical"]')
+      var page = ""
+      if (here && canonical) {
+        var path = new URL(canonical.href).pathname
+        var base = here.getAttribute("data-dg-base")
+        if (path.indexOf(base) === 0) page = path.slice(base.length)
+      }
+      links.forEach(function (link) {
+        link.href = link.getAttribute("data-dg-base") + page
+      })
+    })
+  </script>
+
+  </body>
+</html>

@@ -1,0 +1,5033 @@
+
+
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Module 15 du cours ddigraph : donner à un modèle de langage un outil qui parcourt le graphe DDI, jouer un tour du modèle à la main pour éprouver l&#x27;outil, et choisir entre un dossier d&#x27;ancrage et un outil.">
+      
+      
+      
+        <link rel="canonical" href="https://pbisson44.github.io/ddigraph/fr/curriculum/module-15-tools-over-the-graph/">
+      
+      
+      
+      
+        <link rel="prev" href="../module-14-grounding-a-model/">
+      
+      
+        <link rel="next" href="../module-16-capstone/">
+      
+      
+        
+          <link rel="alternate" href="/ddigraph/" hreflang="en">
+        
+          <link rel="alternate" href="/ddigraph/fr/" hreflang="fr">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/ddigraph.svg">
+      <meta name="generator" content="zensical-0.1.5">
+    
+    
+      
+        <title>15. Des outils sur le graphe - ddigraph</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Aller au contenu
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Ne plus montrer cela">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            
+            ddigraph 0.6 lit toutes les variantes DDI dans un seul graphe. Vous venez
+    de la 0.5 ? <a href="../../project/upgrading/">Passer à la 0.6</a>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../.." title="ddigraph" class="md-header__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ddigraph
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              15. Des outils sur le graphe
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode clair"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Passer au mode clair" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode sombre"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Passer au mode sombre" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Suivre le thème du système"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Suivre le thème du système" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      
+<div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/curriculum/module-15-tools-over-the-graph/" hreflang="en" class="md-select__link" data-dg-base="/ddigraph/">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/fr/curriculum/module-15-tools-over-the-graph/" hreflang="fr" class="md-select__link" data-dg-base="/ddigraph/fr/">
+              Français
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Recherche</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Recherche">
+  <button type="button" class="md-search__button">
+    Recherche
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  Pour commencer
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Programme de formation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/architecture/" class="md-tabs__link">
+          
+  
+  Guide de l'utilisateur
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../backends/neo4j/" class="md-tabs__link">
+          
+  
+  Backends
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/cli/" class="md-tabs__link">
+          
+  
+  Référence
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../advanced/tuning/" class="md-tabs__link">
+          
+  
+  Avancé
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/presentation/" class="md-tabs__link">
+          
+  
+  Projet
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ddigraph" class="md-nav__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    ddigraph
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Accueil
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Pour commencer
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Pour commencer
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démarrage rapide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/ten-minutes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10 minutes avec ddigraph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vos premières requêtes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Programme de formation
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Programme de formation
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 1 : les bases
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 1 : les bases
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-01-metadata-as-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Ce qu'est DDI, et pourquoi un graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-02-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Préparer l'environnement
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-03-look-before-you-load/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Regarder avant de charger
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-04-nodes-edges-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Nœuds, relations et identité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-05-query-in-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Interroger en mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-06-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Prouver que c'est juste
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-07-first-database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Votre première base de graphes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 2 : avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 2 : avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-08-linked-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Données liées
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-09-code-lists-skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Listes de codes, SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-10-one-query-many-engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Une requête, plusieurs moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-11-history-and-diffs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. Historique et différences
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-12-your-own-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Votre propre pipeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-13-big-broken-untrusted/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Fichiers gros, cassés ou douteux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-14-grounding-a-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Ancrer un modèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Des outils sur le graphe
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Des outils sur le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-la-limite-dun-dossier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. La limite d'un dossier
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-un-outil-est-une-fonction-plus-une-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Un outil est une fonction plus une description
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-loutil-parcourt-le-graphe" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. L'outil parcourt le graphe
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-un-tour-du-modele-a-la-main" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Un tour du modèle, à la main
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-la-vraie-boucle" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. La vraie boucle
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-un-dossier-ou-un-outil" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Un dossier ou un outil ?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercices
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifiez-vos-acquis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérifiez vos acquis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-16-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  16. Projets de synthèse
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 3 : parcours par moteur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 3 : parcours par moteur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-17-neo4j-in-depth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  17. Neo4j en profondeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-18-networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  18. NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-19-pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  19. pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-20-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. SQL : DuckDB et PostgreSQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-21-rdf-sparql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. RDF et SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-22-gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  22. Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-23-serve-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  23. Servir le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 4 : sujets
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 4 : sujets
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-24-match-scores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  24. Même variable, deux jeux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../instructor-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'instructeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Aide-mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../answer-keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Corrigés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'utilisateur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide de l'utilisateur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Comment ddigraph charge vos données
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Identité des nœuds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/relationships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Modèle des relations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/fragments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-L FragmentInstance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sister-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Utiliser ddigraph avec ddi-l et ddi2sdmx
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/lifecycle4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-Lifecycle 4.0 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/cdi11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-CDI 1.1 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le dépôt
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Requêtes sur tous les moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/adapter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adaptateurs personnalisés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API HTTP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/dcat-ap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notices DCAT-AP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Backends
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Backends
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/neo4j/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Neo4j
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF / SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/postgresql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PostgreSQL / DuckDB
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Référence
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Référence
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/metamodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Métamodèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ns/1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vocabulaire RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Glossaire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/tuning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Optimisation des performances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/bulk-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Import en masse et gros fichiers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rust-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le moteur Rust
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le bac à sable
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/arrow-flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Arrow Flight
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/matching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Liens candidats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Preuves (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/graph-vs-relational/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graphe vs Relationnel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Préparation pour l'IA
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/interoperability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interopérabilité des standards
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rdf-case-study/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Étude de cas : RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Projet
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Projet
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/presentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Présentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  FAQ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contribuer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Assurance qualité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Passer à la 0.6
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Journal des modifications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-la-limite-dun-dossier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. La limite d'un dossier
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-un-outil-est-une-fonction-plus-une-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Un outil est une fonction plus une description
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-loutil-parcourt-le-graphe" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. L'outil parcourt le graphe
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-un-tour-du-modele-a-la-main" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Un tour du modèle, à la main
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-la-vraie-boucle" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. La vraie boucle
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-un-dossier-ou-un-outil" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Un dossier ou un outil ?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercices
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifiez-vos-acquis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérifiez vos acquis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Accueil
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Programme de formation
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../module-08-linked-data/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Niveau 2 : avancé
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="module-15-donner-a-un-modele-des-outils-sur-le-graphe">Module 15 : Donner à un modèle des outils sur le graphe<a class="headerlink" href="#module-15-donner-a-un-modele-des-outils-sur-le-graphe" title="Lien permanent">&para;</a></h1>
+<div class="admonition info">
+<p class="admonition-title">Objectifs d'apprentissage</p>
+<p>À la fin de ce module, vous saurez :</p>
+<ul>
+<li><strong>O1.</strong> Écrire la définition d'un outil : un nom, une description qui dit quand appeler l'outil, et un schéma d'entrée.</li>
+<li><strong>O2.</strong> Programmer un outil comme un parcours du graphe, d'une question à sa liste de codes et à ses catégories, et renvoyer une erreur claire quand rien ne correspond.</li>
+<li><strong>O3.</strong> Jouer un tour du modèle à la main : diriger une demande <code>tool_use</code> vers votre fonction, et construire le <code>tool_result</code> qui repart, avec le <code>tool_use_id</code> correspondant.</li>
+<li><strong>O4.</strong> Choisir entre un dossier d'ancrage et un outil pour un besoin donné, ou combiner les deux.</li>
+</ul>
+</div>
+<p><strong>Prérequis :</strong> <a href="../module-14-grounding-a-model/">Module 14</a></p>
+<p><strong>Durée :</strong> 45 min en autonomie / 60 min avec instructeur.</p>
+<p><strong>Besoins :</strong> Aucun serveur. Une clé d'API Anthropic pour l'unique vraie boucle avec le modèle, que vous pouvez sauter : tous les autres exemples s'exécutent sans elle.</p>
+<p><strong>Nouveau dans ce module :</strong> définitions d'outils, <code>input_schema</code>, blocs <code>tool_use</code> et <code>tool_result</code>, <code>tool_use_id</code>, <code>is_error</code>, <code>stop_reason</code></p>
+<hr />
+<h2 id="1-la-limite-dun-dossier">1. La limite d'un dossier<a class="headerlink" href="#1-la-limite-dun-dossier" title="Lien permanent">&para;</a></h2>
+<p>Le module 14 plaçait les faits dans l'invite. Cela marche, et cela cesse de
+marcher toujours pour la même raison : il faut décider quoi envoyer <em>avant</em>
+de savoir ce dont le modèle aura besoin.</p>
+<p>Cherchez trop peu, et la réponse n'y est pas. Cherchez trop, et vous le
+payez à chaque requête. Certaines questions demandent un parcours qu'on ne
+peut pas prévoir. Voici une question simple que les utilisateurs d'une
+enquête sur la population active posent tout le temps. La recherche par
+mots-clés trouve les deux catégories dont le libellé contient « tertiary »,
+et un pas le long des relations amène leurs codes. La réponse, la variable
+<code>EDUC</code>, est à trois pas : catégorie, code, liste de codes, variable.</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">!=</span> <span class="s2">"Dataset"</span><span class="p">:</span>
+            <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">edge</span><span class="o">.</span><span class="n">start</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">text_of</span><span class="p">(</span><span class="n">node</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return all the text of a node, in lower case."""</span>
+    <span class="k">return</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="n">plain</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Text</span><span class="p">))</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+
+
+<span class="n">question</span> <span class="o">=</span> <span class="s2">"Which variables tell me if someone has a tertiary degree?"</span>
+<span class="n">words</span> <span class="o">=</span> <span class="p">{</span><span class="n">word</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"?.,"</span><span class="p">)</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">question</span><span class="o">.</span><span class="n">split</span><span class="p">()</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">word</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">3</span><span class="p">}</span>
+<span class="n">hits</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">word</span> <span class="ow">in</span> <span class="n">text_of</span><span class="p">(</span><span class="n">node</span><span class="p">)</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">words</span><span class="p">)}</span>
+<span class="n">sent</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">hits</span>
+    <span class="o">|</span> <span class="p">{</span><span class="n">end</span> <span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">edges</span> <span class="k">if</span> <span class="n">start</span> <span class="ow">in</span> <span class="n">hits</span><span class="p">}</span>
+    <span class="o">|</span> <span class="p">{</span><span class="n">start</span> <span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">edges</span> <span class="k">if</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">hits</span><span class="p">}</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Kinds of node sent:"</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">nodes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">label</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">sent</span><span class="p">}))</span>
+<span class="nb">print</span><span class="p">(</span>
+    <span class="s2">"Variables sent:"</span><span class="p">,</span>
+    <span class="nb">sorted</span><span class="p">(</span><span class="n">plain</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"name"</span><span class="p">])</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">sent</span> <span class="k">if</span> <span class="n">nodes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">label</span> <span class="o">==</span> <span class="s2">"Variable"</span><span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Kinds of node sent: ['Category', 'Code', 'CodeList', 'Concept', 'QuestionConstruct', 'QuestionItem', 'Variable']
+Variables sent: ['REGION']
+</code></pre></div>
+<p>Le dossier contient une variable, mais pas la bonne. <code>REGION</code> y est entrée
+parce que sa question, « In which region do you live? », contient le mot
+« which ». <code>EDUC</code>, la réponse, n'y est pas. Vous pourriez ajouter un
+deuxième pas, puis un troisième, mais chaque pas grossit chaque requête,
+pour chaque question. « Quelles variables viennent de questions à réponse
+oui ou non ? » est à quatre pas des catégories <code>Yes</code> et <code>No</code>, et aucun
+mot-clé ne la trouve.</p>
+<p>L'autre voie est d'arrêter de deviner. Donnez au modèle un <strong>outil</strong>, et
+laissez-le demander.</p>
+<h2 id="2-un-outil-est-une-fonction-plus-une-description">2. Un outil est une fonction plus une description<a class="headerlink" href="#2-un-outil-est-une-fonction-plus-une-description" title="Lien permanent">&para;</a></h2>
+<p>Un <strong>outil</strong> est une fonction que vous exécutez pour le compte du modèle. Le
+modèle n'exécute jamais de code. Il demande un appel, vous exécutez la
+fonction, et vous renvoyez le résultat. Pour demander, le modèle a besoin de
+trois choses de votre part :</p>
+<ul>
+<li>un <strong>nom</strong> ;</li>
+<li>une <strong>description</strong> qui lui dit quand appeler l'outil ;</li>
+<li>un <strong>schéma d'entrée</strong>, un JSON Schema pour les arguments.</li>
+</ul>
+<p>On néglige souvent la description. Le modèle la lit pour décider si l'outil
+convient à une demande : elle doit donc dire <em>quand l'appeler</em>, pas
+seulement ce qu'il fait :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="n">ANSWER_OPTIONS_TOOL</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"get_answer_options"</span><span class="p">,</span>
+    <span class="s2">"description"</span><span class="p">:</span> <span class="p">(</span>
+        <span class="s2">"Return the answer options a respondent could choose for a survey "</span>
+        <span class="s2">"question. Call this whenever the user asks what someone could answer, "</span>
+        <span class="s2">"what a variable's values mean, or which categories a question uses. "</span>
+        <span class="s2">"Matches on question text, case-insensitively."</span>
+    <span class="p">),</span>
+    <span class="s2">"input_schema"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+        <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"question"</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
+                <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"The question text, or any distinctive part of it."</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"question"</span><span class="p">],</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">ANSWER_OPTIONS_TOOL</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span> <span class="s2">"-&gt;"</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">ANSWER_OPTIONS_TOOL</span><span class="p">[</span><span class="s2">"input_schema"</span><span class="p">][</span><span class="s2">"properties"</span><span class="p">]))</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>get_answer_options -&gt; ['question']
+</code></pre></div>
+<h2 id="3-loutil-parcourt-le-graphe">3. L'outil parcourt le graphe<a class="headerlink" href="#3-loutil-parcourt-le-graphe" title="Lien permanent">&para;</a></h2>
+<p>Voici la fonction. C'est le chemin des listes de codes du module 9, emballé
+pour prendre une question et renvoyer ses options :</p>
+<ol>
+<li>Trouver le <code>QuestionItem</code> dont le texte correspond.</li>
+<li>Suivre <code>USES_CODELIST</code> jusqu'à sa liste de codes.</li>
+<li>Depuis la liste de codes, suivre <code>CONTAINS</code> jusqu'à chaque code, ou
+   rester sur la liste, puis <code>HAS_CATEGORY</code> jusqu'à la catégorie. En Cypher,
+   cela s'écrit <code>(cl:CodeList)-[:CONTAINS*0..1]-&gt;()-[:HAS_CATEGORY]-&gt;(cat)</code>.</li>
+</ol>
+<p>La troisième étape couvre les deux formes d'une liste de codes. Un code DDI
+3.2 ou 3.3 a un ID, comme dans cette enquête : c'est donc un nœud entre la
+liste de codes et sa catégorie. Un code sans ID, comme en DDI 3.1, laisse
+la catégorie sur la liste de codes elle-même. L'exercice 3 montre les deux.</p>
+<p>L'onglet Memory parcourt l'IR en Python, sans base de données. L'onglet
+Neo4j charge le même fichier dans Neo4j, comme jeu de données <code>m15-survey</code>,
+et le parcourt en Cypher. L'outil donne les mêmes réponses des deux côtés,
+et le modèle ne peut pas faire la différence. Une base de données ne garde
+pas l'ordre du fichier : le Cypher trie donc les réponses selon la <code>value</code>
+de leur code, <code>1</code> en premier.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Memory</label><label for="__tabbed_1_2">Neo4j</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+        <span class="n">edges</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">follow</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">rel_type</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Every node reachable from `start` by one `rel_type` edge."""</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">end</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">edges</span> <span class="k">if</span> <span class="n">s</span> <span class="o">==</span> <span class="n">start</span> <span class="ow">and</span> <span class="n">t</span> <span class="o">==</span> <span class="n">rel_type</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">get_answer_options</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The tool's implementation. Its return value goes back to the model."""</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">!=</span> <span class="s2">"QuestionItem"</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"question_text"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">question</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
+            <span class="k">continue</span>
+
+        <span class="n">options</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">code_list</span> <span class="ow">in</span> <span class="n">follow</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"USES_CODELIST"</span><span class="p">):</span>
+            <span class="c1"># Un code doté d'un ID est un nœud que sa liste de codes CONTAINS, et</span>
+            <span class="c1"># la catégorie dépend du code. Un code sans ID laisse la</span>
+            <span class="c1"># catégorie sur la liste de codes elle-même.</span>
+            <span class="k">for</span> <span class="n">owner</span> <span class="ow">in</span> <span class="p">[</span><span class="n">code_list</span><span class="p">,</span> <span class="o">*</span><span class="n">follow</span><span class="p">(</span><span class="n">code_list</span><span class="p">,</span> <span class="s2">"CONTAINS"</span><span class="p">)]:</span>
+                <span class="k">for</span> <span class="n">category</span> <span class="ow">in</span> <span class="n">follow</span><span class="p">(</span><span class="n">owner</span><span class="p">,</span> <span class="s2">"HAS_CATEGORY"</span><span class="p">):</span>
+                    <span class="n">found</span> <span class="o">=</span> <span class="n">nodes</span><span class="p">[</span><span class="n">category</span><span class="p">]</span>
+                    <span class="n">options</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">plain</span><span class="p">(</span><span class="n">found</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"label"</span><span class="p">)))</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"question"</span><span class="p">:</span> <span class="n">text</span><span class="p">,</span> <span class="s2">"options"</span><span class="p">:</span> <span class="n">options</span><span class="p">}</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"No question matching </span><span class="si">{</span><span class="n">question</span><span class="si">!r}</span><span class="s2">"</span><span class="p">}</span>
+
+
+<span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">get_answer_options</span><span class="p">(</span><span class="s2">"education"</span><span class="p">),</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">get_answer_options</span><span class="p">(</span><span class="s2">"income"</span><span class="p">),</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>{
+  "question": "What is the highest level of education you have completed?",
+  "options": [
+    "Primary or less (ISCED 0-1)",
+    "Lower secondary (ISCED 2)",
+    "Upper secondary (ISCED 3)",
+    "Post-secondary non-tertiary (ISCED 4)",
+    "Tertiary (ISCED 5-8)"
+  ]
+}
+{
+  "error": "No question matching 'income'"
+}
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<!-- runnable: neo4j -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">neo4j</span><span class="w"> </span><span class="kn">import</span> <span class="n">GraphDatabase</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">ddigraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.lens.neo4j</span><span class="w"> </span><span class="kn">import</span> <span class="n">Neo4jLens</span>
+
+<span class="n">ddigraph</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m15-survey"</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">driver</span> <span class="o">=</span> <span class="n">GraphDatabase</span><span class="o">.</span><span class="n">driver</span><span class="p">(</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"DDIGRAPH_NEO4J_URI"</span><span class="p">],</span>
+    <span class="n">auth</span><span class="o">=</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"DDIGRAPH_NEO4J_USER"</span><span class="p">],</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"DDIGRAPH_NEO4J_PASSWORD"</span><span class="p">]),</span>
+<span class="p">)</span>
+
+<span class="c1"># Le même parcours en Cypher : question, liste de codes, code (ou aucun), catégorie,</span>
+<span class="c1"># avec les réponses dans l'ordre de leurs codes</span>
+<span class="n">ANSWER_OPTIONS</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">MATCH (q:QuestionItem)-[:IN_DATASET]-&gt;(:Dataset {dataset_id: $dataset})</span>
+<span class="s2">WHERE toLower(q.question_text) CONTAINS toLower($question)</span>
+<span class="s2">OPTIONAL MATCH (q)-[:USES_CODELIST]-&gt;(:CodeList)-[:CONTAINS*0..1]-&gt;(code)-[:HAS_CATEGORY]-&gt;(cat:Category)</span>
+<span class="s2">WITH q, cat ORDER BY code.value</span>
+<span class="s2">RETURN q.question_text AS question, collect(cat.label) AS options</span>
+<span class="s2">"""</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">get_answer_options</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The tool's implementation. Its return value goes back to the model."""</span>
+    <span class="n">records</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">driver</span><span class="o">.</span><span class="n">execute_query</span><span class="p">(</span><span class="n">ANSWER_OPTIONS</span><span class="p">,</span> <span class="n">question</span><span class="o">=</span><span class="n">question</span><span class="p">,</span> <span class="n">dataset</span><span class="o">=</span><span class="s2">"m15-survey"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">records</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"No question matching </span><span class="si">{</span><span class="n">question</span><span class="si">!r}</span><span class="s2">"</span><span class="p">}</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"question"</span><span class="p">:</span> <span class="n">records</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"question"</span><span class="p">],</span> <span class="s2">"options"</span><span class="p">:</span> <span class="n">records</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"options"</span><span class="p">]}</span>
+
+
+<span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">get_answer_options</span><span class="p">(</span><span class="s2">"education"</span><span class="p">),</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">get_answer_options</span><span class="p">(</span><span class="s2">"income"</span><span class="p">),</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+
+<span class="n">Neo4jLens</span><span class="p">(</span><span class="n">driver</span><span class="p">)</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="s2">"m15-survey"</span><span class="p">)</span>  <span class="c1"># ménage : retire le jeu de données de ce module</span>
+<span class="n">driver</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>{
+  "question": "What is the highest level of education you have completed?",
+  "options": [
+    "Primary or less (ISCED 0-1)",
+    "Lower secondary (ISCED 2)",
+    "Upper secondary (ISCED 3)",
+    "Post-secondary non-tertiary (ISCED 4)",
+    "Tertiary (ISCED 5-8)"
+  ]
+}
+{
+  "error": "No question matching 'income'"
+}
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>Le second appel compte autant que le premier. Cette enquête n'a pas de
+question sur le revenu, et l'outil le dit. <strong>Renvoyez une erreur claire,
+pas un résultat vide.</strong> Pour un modèle, <code>{"options": []}</code> se lit « cette
+question n'a pas d'options de réponse ». C'est faux, et le modèle le
+rapporterait comme un fait. Une <code>error</code> lui dit que la recherche a échoué,
+et il le dira.</p>
+<h2 id="4-un-tour-du-modele-a-la-main">4. Un tour du modèle, à la main<a class="headerlink" href="#4-un-tour-du-modele-a-la-main" title="Lien permanent">&para;</a></h2>
+<p>Comment l'outil rencontre-t-il le modèle ? L'échange a toujours la même
+forme :</p>
+<ol>
+<li>Vous envoyez la question, avec les définitions des outils.</li>
+<li>Le modèle répond par un bloc <strong><code>tool_use</code></strong> : le nom de l'outil, son
+   entrée et un <code>id</code>. Le <code>stop_reason</code> de la réponse vaut <code>"tool_use"</code>.</li>
+<li>Vous exécutez la fonction, et renvoyez un bloc <strong><code>tool_result</code></strong>, dans un
+   tour <code>user</code>. Son <code>tool_use_id</code> reprend l'<code>id</code>, pour que l'API puisse
+   associer le résultat à l'appel.</li>
+<li>Le modèle lit le résultat et écrit sa réponse.</li>
+</ol>
+<p>Vous pouvez jouer vous-même le rôle du modèle à l'étape 2, avec un bloc
+<code>tool_use</code> écrit à la main. Cela éprouve votre côté de l'échange sans clé.
+<code>SimpleNamespace</code> construit un objet qui a les mêmes attributs qu'un bloc du
+SDK d'Anthropic :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+        <span class="n">edges</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">follow</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">rel_type</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Every node reachable from `start` by one `rel_type` edge."""</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">end</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">edges</span> <span class="k">if</span> <span class="n">s</span> <span class="o">==</span> <span class="n">start</span> <span class="ow">and</span> <span class="n">t</span> <span class="o">==</span> <span class="n">rel_type</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">get_answer_options</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The tool's implementation. Its return value goes back to the model."""</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">!=</span> <span class="s2">"QuestionItem"</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"question_text"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">question</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
+            <span class="k">continue</span>
+        <span class="n">options</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">code_list</span> <span class="ow">in</span> <span class="n">follow</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"USES_CODELIST"</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">owner</span> <span class="ow">in</span> <span class="p">[</span><span class="n">code_list</span><span class="p">,</span> <span class="o">*</span><span class="n">follow</span><span class="p">(</span><span class="n">code_list</span><span class="p">,</span> <span class="s2">"CONTAINS"</span><span class="p">)]:</span>
+                <span class="k">for</span> <span class="n">category</span> <span class="ow">in</span> <span class="n">follow</span><span class="p">(</span><span class="n">owner</span><span class="p">,</span> <span class="s2">"HAS_CATEGORY"</span><span class="p">):</span>
+                    <span class="n">options</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">plain</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">category</span><span class="p">]</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"label"</span><span class="p">)))</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"question"</span><span class="p">:</span> <span class="n">text</span><span class="p">,</span> <span class="s2">"options"</span><span class="p">:</span> <span class="n">options</span><span class="p">}</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"No question matching </span><span class="si">{</span><span class="n">question</span><span class="si">!r}</span><span class="s2">"</span><span class="p">}</span>
+
+
+<span class="n">TOOLS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"get_answer_options"</span><span class="p">:</span> <span class="n">get_answer_options</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">tool_results</span><span class="p">(</span><span class="n">content</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Run each tool_use block of a reply; return the user turn that answers it."""</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">content</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">type</span> <span class="o">!=</span> <span class="s2">"tool_use"</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">output</span> <span class="o">=</span> <span class="n">TOOLS</span><span class="p">[</span><span class="n">block</span><span class="o">.</span><span class="n">name</span><span class="p">](</span><span class="o">**</span><span class="n">block</span><span class="o">.</span><span class="n">input</span><span class="p">)</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tool_result"</span><span class="p">,</span> <span class="s2">"tool_use_id"</span><span class="p">:</span> <span class="n">block</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">output</span><span class="p">)}</span>
+        <span class="k">if</span> <span class="s2">"error"</span> <span class="ow">in</span> <span class="n">output</span><span class="p">:</span>
+            <span class="n">result</span><span class="p">[</span><span class="s2">"is_error"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">results</span><span class="p">}</span>
+
+
+<span class="c1"># La réponse du modèle, écrite à la main : du texte, puis une demande d'outil</span>
+<span class="n">reply</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">SimpleNamespace</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">"text"</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="s2">"I will look up the answer options."</span><span class="p">),</span>
+    <span class="n">SimpleNamespace</span><span class="p">(</span>
+        <span class="nb">type</span><span class="o">=</span><span class="s2">"tool_use"</span><span class="p">,</span>
+        <span class="nb">id</span><span class="o">=</span><span class="s2">"toolu_01"</span><span class="p">,</span>
+        <span class="n">name</span><span class="o">=</span><span class="s2">"get_answer_options"</span><span class="p">,</span>
+        <span class="nb">input</span><span class="o">=</span><span class="p">{</span><span class="s2">"question"</span><span class="p">:</span> <span class="s2">"look for work"</span><span class="p">},</span>
+    <span class="p">),</span>
+<span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">tool_results</span><span class="p">(</span><span class="n">reply</span><span class="p">),</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>{
+  "role": "user",
+  "content": [
+    {
+      "type": "tool_result",
+      "tool_use_id": "toolu_01",
+      "content": "{\"question\": \"In the last four weeks, did you look for work?\", \"options\": [\"Yes\", \"No\"]}"
+    }
+  ]
+}
+</code></pre></div>
+<p>Ce tour est exactement ce qui repart vers l'API. Le <code>content</code> d'un
+<code>tool_result</code> est une chaîne : le dictionnaire voyage donc en JSON. Quand
+l'outil renvoie une erreur, <code>tool_results</code> met aussi <code>is_error</code>, qui dit
+clairement au modèle que l'appel a échoué.</p>
+<h2 id="5-la-vraie-boucle">5. La vraie boucle<a class="headerlink" href="#5-la-vraie-boucle" title="Lien permanent">&para;</a></h2>
+<p>Avec une clé, les mêmes pièces font tourner un vrai modèle. Ce bloc appelle
+l'API d'Anthropic. Il lui faut le paquet <code>anthropic</code> et une clé d'API : la
+suite de tests ne l'exécute donc pas. Il utilise <code>ANSWER_OPTIONS_TOOL</code> et
+<code>get_answer_options</code> des sections 2 et 3 :</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">anthropic</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">anthropic</span><span class="o">.</span><span class="n">Anthropic</span><span class="p">()</span>
+
+<span class="n">messages</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"What can people answer when asked if they looked for work?"</span><span class="p">}</span>
+<span class="p">]</span>
+
+<span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">beta</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"claude-opus-5-5"</span><span class="p">,</span>
+    <span class="n">max_tokens</span><span class="o">=</span><span class="mi">16000</span><span class="p">,</span>
+    <span class="n">betas</span><span class="o">=</span><span class="p">[</span><span class="s2">"server-side-fallback-2026-07-01"</span><span class="p">],</span>
+    <span class="n">fallbacks</span><span class="o">=</span><span class="s2">"default"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">ANSWER_OPTIONS_TOOL</span><span class="p">],</span>
+    <span class="n">messages</span><span class="o">=</span><span class="n">messages</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">stop_reason</span> <span class="o">==</span> <span class="s2">"tool_use"</span><span class="p">:</span>
+    <span class="n">tool_call</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">block</span> <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span> <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="s2">"tool_use"</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">get_answer_options</span><span class="p">(</span><span class="o">**</span><span class="n">tool_call</span><span class="o">.</span><span class="n">input</span><span class="p">)</span>
+
+    <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="p">})</span>
+    <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+            <span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tool_result"</span><span class="p">,</span>
+                    <span class="s2">"tool_use_id"</span><span class="p">:</span> <span class="n">tool_call</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+                    <span class="s2">"content"</span><span class="p">:</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">result</span><span class="p">),</span>
+                <span class="p">}</span>
+            <span class="p">],</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+
+    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">beta</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"claude-opus-5-5"</span><span class="p">,</span>
+        <span class="n">max_tokens</span><span class="o">=</span><span class="mi">16000</span><span class="p">,</span>
+        <span class="n">betas</span><span class="o">=</span><span class="p">[</span><span class="s2">"server-side-fallback-2026-07-01"</span><span class="p">],</span>
+        <span class="n">fallbacks</span><span class="o">=</span><span class="s2">"default"</span><span class="p">,</span>
+        <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">ANSWER_OPTIONS_TOOL</span><span class="p">],</span>
+        <span class="n">messages</span><span class="o">=</span><span class="n">messages</span><span class="p">,</span>
+    <span class="p">)</span>
+
+<span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="s2">"text"</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+</code></pre></div>
+<p>Les noms de modèles changent. La
+<a href="https://docs.claude.com/en/docs/about-claude/models">liste des modèles</a>
+donne les noms actuels. <code>fallbacks="default"</code> permet à l'API de réessayer
+sur un autre modèle si celui-ci décline la requête. C'est une fonction en
+bêta : l'appel passe donc par <code>client.beta.messages</code>.</p>
+<p>Trois choses sont faciles à rater :</p>
+<ul>
+<li><strong>Ajoutez tout <code>response.content</code></strong>, pas seulement son texte. Il contient
+  le bloc <code>tool_use</code>, et la requête suivante en a besoin pour associer votre
+  résultat à l'appel.</li>
+<li><strong>Le <code>tool_use_id</code> doit correspondre</strong> à l'<code>id</code> de l'appel. C'est ainsi
+  que l'API associe un résultat à son appel, et il n'est pas facultatif.</li>
+<li><strong>Un tour n'est pas la boucle.</strong> Un modèle peut appeler un outil, lire le
+  résultat, puis en appeler un autre. Le vrai code boucle tant que
+  <code>stop_reason</code> vaut <code>"tool_use"</code>, et exécute chaque bloc <code>tool_use</code> d'une
+  réponse, comme le fait <code>tool_results</code> à la section 4. Le SDK d'Anthropic
+  fournit aussi un <em>tool runner</em> qui boucle pour vous.</li>
+</ul>
+<h2 id="6-un-dossier-ou-un-outil">6. Un dossier ou un outil ?<a class="headerlink" href="#6-un-dossier-ou-un-outil" title="Lien permanent">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Dossier d'ancrage (module 14)</th>
+<th>Outils (ce module)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Taille du graphe</td>
+<td>Petit, ou réduit après recherche</td>
+<td>Toute taille</td>
+</tr>
+<tr>
+<td>Forme des questions</td>
+<td>Connue d'avance</td>
+<td>Ouverte</td>
+</tr>
+<tr>
+<td>Allers-retours</td>
+<td>Un</td>
+<td>Deux ou plus</td>
+</tr>
+<tr>
+<td>Échoue en</td>
+<td>Omettant ce qu'il fallait</td>
+<td>Appelant le mauvais outil</td>
+</tr>
+</tbody>
+</table>
+<p>Les deux se combinent bien. Un petit dossier dit au modèle ce qu'est
+l'enquête et quelles sortes d'éléments elle contient. Les outils lui
+permettent d'aller chercher les détails. Le dossier reste bon marché, car il
+n'a plus besoin d'être complet :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+
+<span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span>
+    <span class="n">node</span><span class="o">.</span><span class="n">label</span>
+    <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span>
+    <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">!=</span> <span class="s2">"Dataset"</span>
+<span class="p">)</span>
+<span class="n">kinds</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"This survey holds </span><span class="si">{</span><span class="n">kinds</span><span class="si">}</span><span class="s2">. Use the tools to look up details."</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>This survey holds 23 Category, 23 Code, 6 CodeList, 5 Concept, 1 IfThenElse, 1 Instrument, 8 QuestionConstruct, 8 QuestionItem, 2 Sequence, 2 Universe, 7 Variable. Use the tools to look up details.
+</code></pre></div>
+<p>Cette seule ligne va dans l'invite système. Quelle que soit la taille de
+l'enquête, elle reste une ligne.</p>
+<hr />
+<h2 id="exercices">Exercices<a class="headerlink" href="#exercices" title="Lien permanent">&para;</a></h2>
+<div class="admonition example">
+<p class="admonition-title">Mise en situation</p>
+<p>Votre assistant du module 14 répond maintenant à des questions sur un
+catalogue de milliers de variables, issues de nombreuses enquêtes. Un
+dossier ne peut plus les contenir. Vous donnez des outils à
+l'assistant, et vous testez chacun avant qu'il ne rencontre un modèle.</p>
+</div>
+<p><strong>Exercice 1 (O1, O2).</strong> Écrivez un second outil, <code>find_questions_about</code>, sur
+<code>tests/fixtures/lfs_codebook.xml</code> : à partir d'un concept, il renvoie
+chaque variable qui utilise ce concept (<code>USES_CONCEPT</code>), avec le nom et le
+texte de question de la variable. Écrivez aussi sa définition, avec une
+description qui dit quand l'appeler. Affichez le nom de l'outil, puis les
+résultats pour <code>demographic characteristics</code> et pour <code>health</code>.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>find_questions_about
+{
+  "concept": "demographic characteristics",
+  "variables": [
+    {
+      "variable": "AGEGRP",
+      "question": null
+    },
+    {
+      "variable": "AGE",
+      "question": "What was your age on your last birthday?"
+    },
+    {
+      "variable": "SEX",
+      "question": "What is your sex?"
+    }
+  ]
+}
+{"error": "No concept matching 'health'"}
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+<span class="n">CONCEPT_TOOL</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"find_questions_about"</span><span class="p">,</span>
+    <span class="s2">"description"</span><span class="p">:</span> <span class="p">(</span>
+        <span class="s2">"Find the variables, and the questions behind them, that measure a "</span>
+        <span class="s2">"concept. Call this when the user asks which questions or variables "</span>
+        <span class="s2">"cover a topic or concept."</span>
+    <span class="p">),</span>
+    <span class="s2">"input_schema"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+        <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"concept"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"The concept name."</span><span class="p">}},</span>
+        <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"concept"</span><span class="p">],</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+        <span class="n">edges</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">find_questions_about</span><span class="p">(</span><span class="n">concept</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The tool's implementation: the variables that use a concept."""</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">matched</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">rel_type</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">edges</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">rel_type</span> <span class="o">!=</span> <span class="s2">"USES_CONCEPT"</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">concept</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">!=</span> <span class="n">plain</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">end</span><span class="p">]</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"label"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
+            <span class="k">continue</span>
+        <span class="n">matched</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">variable</span> <span class="o">=</span> <span class="n">nodes</span><span class="p">[</span><span class="n">start</span><span class="p">]</span>
+        <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"variable"</span><span class="p">:</span> <span class="n">plain</span><span class="p">(</span><span class="n">variable</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)),</span>
+                <span class="s2">"question"</span><span class="p">:</span> <span class="n">plain</span><span class="p">(</span><span class="n">variable</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"question_text"</span><span class="p">)),</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">matched</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"No concept matching </span><span class="si">{</span><span class="n">concept</span><span class="si">!r}</span><span class="s2">"</span><span class="p">}</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"concept"</span><span class="p">:</span> <span class="n">concept</span><span class="p">,</span> <span class="s2">"variables"</span><span class="p">:</span> <span class="n">found</span><span class="p">}</span>
+
+
+<span class="nb">print</span><span class="p">(</span><span class="n">CONCEPT_TOOL</span><span class="p">[</span><span class="s2">"name"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">find_questions_about</span><span class="p">(</span><span class="s2">"demographic characteristics"</span><span class="p">),</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">find_questions_about</span><span class="p">(</span><span class="s2">"health"</span><span class="p">)))</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>find_questions_about
+{
+  "concept": "demographic characteristics",
+  "variables": [
+    {
+      "variable": "AGEGRP",
+      "question": null
+    },
+    {
+      "variable": "AGE",
+      "question": "What was your age on your last birthday?"
+    },
+    {
+      "variable": "SEX",
+      "question": "What is your sex?"
+    }
+  ]
+}
+{"error": "No concept matching 'health'"}
+</code></pre></div>
+<p><code>AGEGRP</code> n'a pas de question : elle est dérivée de <code>AGE</code>. L'outil
+renvoie <code>null</code>, et le modèle peut le dire, plutôt que d'inventer une
+question. L'enquête n'a pas de question sur la santé : le second appel
+renvoie donc une erreur.</p>
+<p>L'outil parcourt chaque relation <code>USES_CONCEPT</code>, et il ne s'arrête pas
+au premier concept qui correspond. Cela compte ici. DDI-Codebook répète
+le texte du concept dans chaque variable : ce graphe contient donc trois
+nœuds « Demographic characteristics », un pour chacune de <code>SEX</code>, <code>AGE</code>
+et <code>AGEGRP</code>. Un outil qui s'arrêterait au premier ne trouverait que
+<code>SEX</code>.</p>
+<p>Gardez un outil distinct plutôt qu'un mode de <code>get_answer_options</code>. Le
+modèle choisit en lisant les descriptions, et « renvoie des options de
+réponse <em>ou</em> des questions, selon l'argument passé » ne décrit rien
+clairement. Deux outils aux limites nettes valent mieux qu'un outil à
+drapeau de mode.</p>
+</details>
+<p><strong>Exercice 2 (O3).</strong> Un modèle peut demander plusieurs outils dans une même
+réponse. Écrivez à la main une réponse avec deux blocs <code>tool_use</code> :
+<code>get_answer_options</code> pour <code>education</code> (id <code>toolu_01</code>) et pour <code>income</code> (id
+<code>toolu_02</code>). Renvoyez <strong>un seul</strong> tour <code>user</code> qui contient les deux
+résultats, chacun avec son <code>tool_use_id</code>, et marquez celui qui échoue avec
+<code>is_error</code>. Affichez le <code>tool_use_id</code> et le <code>is_error</code> de chaque résultat.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>Turns to send: 1
+toolu_01 is_error=False
+toolu_02 is_error=True
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+        <span class="n">edges</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">follow</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">rel_type</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Every node reachable from `start` by one `rel_type` edge."""</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">end</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">edges</span> <span class="k">if</span> <span class="n">s</span> <span class="o">==</span> <span class="n">start</span> <span class="ow">and</span> <span class="n">t</span> <span class="o">==</span> <span class="n">rel_type</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">get_answer_options</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The tool's implementation. Its return value goes back to the model."""</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">!=</span> <span class="s2">"QuestionItem"</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"question_text"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">question</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
+            <span class="k">continue</span>
+        <span class="n">options</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">code_list</span> <span class="ow">in</span> <span class="n">follow</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"USES_CODELIST"</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">owner</span> <span class="ow">in</span> <span class="p">[</span><span class="n">code_list</span><span class="p">,</span> <span class="o">*</span><span class="n">follow</span><span class="p">(</span><span class="n">code_list</span><span class="p">,</span> <span class="s2">"CONTAINS"</span><span class="p">)]:</span>
+                <span class="k">for</span> <span class="n">category</span> <span class="ow">in</span> <span class="n">follow</span><span class="p">(</span><span class="n">owner</span><span class="p">,</span> <span class="s2">"HAS_CATEGORY"</span><span class="p">):</span>
+                    <span class="n">options</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">plain</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">category</span><span class="p">]</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"label"</span><span class="p">)))</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"question"</span><span class="p">:</span> <span class="n">text</span><span class="p">,</span> <span class="s2">"options"</span><span class="p">:</span> <span class="n">options</span><span class="p">}</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"No question matching </span><span class="si">{</span><span class="n">question</span><span class="si">!r}</span><span class="s2">"</span><span class="p">}</span>
+
+
+<span class="n">TOOLS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"get_answer_options"</span><span class="p">:</span> <span class="n">get_answer_options</span><span class="p">}</span>
+<span class="n">reply</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">SimpleNamespace</span><span class="p">(</span>
+        <span class="nb">type</span><span class="o">=</span><span class="s2">"tool_use"</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"toolu_01"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"get_answer_options"</span><span class="p">,</span> <span class="nb">input</span><span class="o">=</span><span class="p">{</span><span class="s2">"question"</span><span class="p">:</span> <span class="s2">"education"</span><span class="p">}</span>
+    <span class="p">),</span>
+    <span class="n">SimpleNamespace</span><span class="p">(</span>
+        <span class="nb">type</span><span class="o">=</span><span class="s2">"tool_use"</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"toolu_02"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"get_answer_options"</span><span class="p">,</span> <span class="nb">input</span><span class="o">=</span><span class="p">{</span><span class="s2">"question"</span><span class="p">:</span> <span class="s2">"income"</span><span class="p">}</span>
+    <span class="p">),</span>
+<span class="p">]</span>
+
+<span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">reply</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="s2">"tool_use"</span><span class="p">:</span>
+        <span class="n">output</span> <span class="o">=</span> <span class="n">TOOLS</span><span class="p">[</span><span class="n">block</span><span class="o">.</span><span class="n">name</span><span class="p">](</span><span class="o">**</span><span class="n">block</span><span class="o">.</span><span class="n">input</span><span class="p">)</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tool_result"</span><span class="p">,</span>
+                <span class="s2">"tool_use_id"</span><span class="p">:</span> <span class="n">block</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+                <span class="s2">"content"</span><span class="p">:</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">output</span><span class="p">),</span>
+                <span class="s2">"is_error"</span><span class="p">:</span> <span class="s2">"error"</span> <span class="ow">in</span> <span class="n">output</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+<span class="n">turns</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">results</span><span class="p">}]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Turns to send:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">turns</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">turns</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"content"</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"tool_use_id"</span><span class="p">],</span> <span class="sa">f</span><span class="s2">"is_error=</span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">'is_error'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>Turns to send: 1
+toolu_01 is_error=False
+toolu_02 is_error=True
+</code></pre></div>
+<p>Tous les résultats d'une réponse repartent dans un seul tour <code>user</code>. Les
+répartir sur plusieurs tours apprend au modèle à ne plus demander
+d'outils en parallèle. <code>is_error</code> empêche la recherche ratée de passer
+pour un fait.</p>
+</details>
+<p><strong>Exercice 3 (O2).</strong> En DDI 3.2 et 3.3, un code a son propre ID, comme dans
+cette enquête. En DDI 3.1, et dans bien des fichiers anciens d'archives, il
+n'en a pas. Faites une copie de <code>tests/fixtures/lfs_lifecycle.xml</code> où
+chaque <code>&lt;l:Code&gt;</code> perd son URN, son agence, son ID et sa version. Sur la
+copie, comparez deux parcours de la liste de codes <code>Yes or no</code> à ses
+catégories : l'un passe toujours par les codes (<code>CONTAINS</code>, puis
+<code>HAS_CATEGORY</code>), l'autre suit <code>CONTAINS</code> zéro ou une fois, comme le fait
+<code>get_answer_options</code>.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>Through the codes: []
+CONTAINS zero or one time: ['Yes', 'No']
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="c1"># Un code à la manière de DDI 3.1 : sans URN, agence, ID ni version propres</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">old_style</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span>
+    <span class="sa">r</span><span class="s1">'&lt;l:Code isUniversallyUnique="true"&gt;\s*&lt;r:URN&gt;.*?&lt;/r:Version&gt;'</span><span class="p">,</span> <span class="s2">"&lt;l:Code&gt;"</span><span class="p">,</span> <span class="n">text</span>
+<span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"old-codes.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">old_style</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"old-codes.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+        <span class="n">edges</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">follow</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">rel_type</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Every node reachable from `start` by one `rel_type` edge."""</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">end</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">edges</span> <span class="k">if</span> <span class="n">s</span> <span class="o">==</span> <span class="n">start</span> <span class="ow">and</span> <span class="n">t</span> <span class="o">==</span> <span class="n">rel_type</span><span class="p">]</span>
+
+
+<span class="n">code_list</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+    <span class="n">key</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">==</span> <span class="s2">"CodeList"</span> <span class="ow">and</span> <span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"label"</span><span class="p">])</span> <span class="o">==</span> <span class="s2">"Yes or no"</span>
+<span class="p">)</span>
+<span class="n">through_codes</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">plain</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"label"</span><span class="p">])</span>
+    <span class="k">for</span> <span class="n">code</span> <span class="ow">in</span> <span class="n">follow</span><span class="p">(</span><span class="n">code_list</span><span class="p">,</span> <span class="s2">"CONTAINS"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">follow</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="s2">"HAS_CATEGORY"</span><span class="p">)</span>
+<span class="p">]</span>
+<span class="n">zero_or_one</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">plain</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"label"</span><span class="p">])</span>
+    <span class="k">for</span> <span class="n">owner</span> <span class="ow">in</span> <span class="p">[</span><span class="n">code_list</span><span class="p">,</span> <span class="o">*</span><span class="n">follow</span><span class="p">(</span><span class="n">code_list</span><span class="p">,</span> <span class="s2">"CONTAINS"</span><span class="p">)]</span>
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">follow</span><span class="p">(</span><span class="n">owner</span><span class="p">,</span> <span class="s2">"HAS_CATEGORY"</span><span class="p">)</span>
+<span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Through the codes:"</span><span class="p">,</span> <span class="n">through_codes</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"CONTAINS zero or one time:"</span><span class="p">,</span> <span class="n">zero_or_one</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>Through the codes: []
+CONTAINS zero or one time: ['Yes', 'No']
+</code></pre></div>
+<p>Sans ID, un code n'est pas un nœud à part entière : la catégorie dépend
+donc de la liste de codes, et le parcours par les codes ne trouve rien.
+Pire, un outil bâti dessus renverrait <code>{"options": []}</code>, que le modèle
+lit comme « aucune réponse ». Suivre <code>CONTAINS</code> zéro ou une fois couvre
+les deux formes. La copie échoue aussi au XSD de DDI 3.3, qui exige un
+ID sur chaque code : elle tient lieu de fichier ancien, pas de fichier
+3.3 valide.</p>
+</details>
+<p><strong>Exercice 4 (O4).</strong> Vous devez choisir pour un catalogue de 3 000 variables
+oui/non. Construisez un tel Codebook (comme au module 13), et mesurez deux
+coûts : un dossier complet, avec une ligne par variable et ses réponses, et
+le résultat d'un appel d'outil pour une variable. Affichez la taille de
+chacun, et le nombre d'appels d'outil qui coûteraient autant qu'un dossier.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>Full pack: 73971 characters, about 18492 tokens per request
+One tool result: 55 characters
+Tool calls for the cost of one pack: 1344
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+<span class="n">variables</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+    <span class="sa">f</span><span class="s1">'&lt;var ID="v</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1">" name="Q</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1">"&gt;&lt;labl&gt;Question </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1">&lt;/labl&gt;'</span>
+    <span class="s2">"&lt;catgry&gt;&lt;catValu&gt;1&lt;/catValu&gt;&lt;labl&gt;Yes&lt;/labl&gt;&lt;/catgry&gt;"</span>
+    <span class="s2">"&lt;catgry&gt;&lt;catValu&gt;2&lt;/catValu&gt;&lt;labl&gt;No&lt;/labl&gt;&lt;/catgry&gt;&lt;/var&gt;"</span>
+    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3001</span><span class="p">)</span>
+<span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"big.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span>
+    <span class="sa">f</span><span class="s2">"&lt;codeBook&gt;&lt;dataDscr&gt;</span><span class="si">{</span><span class="n">variables</span><span class="si">}</span><span class="s2">&lt;/dataDscr&gt;&lt;/codeBook&gt;"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span>
+<span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">answers</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"big.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="s2">"USES_CATEGORY"</span><span class="p">:</span>
+            <span class="n">answers</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">plain</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">]</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"label"</span><span class="p">]))</span>
+
+<span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"The codebook has these variables. Do not invent variables that are not listed."</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">options</span> <span class="ow">in</span> <span class="n">answers</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"- </span><span class="si">{</span><span class="n">plain</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s1">'label'</span><span class="p">])</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">options</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">pack</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+
+<span class="n">first</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">answers</span><span class="p">))</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"variable"</span><span class="p">:</span> <span class="n">plain</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">first</span><span class="p">]</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"label"</span><span class="p">]),</span> <span class="s2">"options"</span><span class="p">:</span> <span class="n">answers</span><span class="p">[</span><span class="n">first</span><span class="p">]}</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Full pack:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">pack</span><span class="p">),</span> <span class="s2">"characters, about"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">pack</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span><span class="p">,</span> <span class="s2">"tokens per request"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"One tool result:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="p">),</span> <span class="s2">"characters"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Tool calls for the cost of one pack:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">pack</span><span class="p">)</span> <span class="o">//</span> <span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="p">))</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>Full pack: 73971 characters, about 18492 tokens per request
+One tool result: 55 characters
+Tool calls for the cost of one pack: 1344
+</code></pre></div>
+<p>Pour ce catalogue, l'outil l'emporte de loin : un dossier complet coûte
+autant que plus de mille recherches, et vous le payez à chaque requête.
+Pour l'unique questionnaire du module 14, un dossier reste un choix
+raisonnable : environ 3 000 jetons, en une requête, sans aller-retour.
+Mesurez avant de choisir, et gardez un dossier d'une ligne qui dit au
+modèle ce que les outils savent trouver.</p>
+</details>
+<hr />
+<h2 id="quiz">Quiz<a class="headerlink" href="#quiz" title="Lien permanent">&para;</a></h2>
+<details class="question" open="open">
+<summary>Question 1 (O1) : Pourquoi la description est-elle la partie la plus importante de la définition d'un outil ?</summary>
+<p><strong>A.</strong> Parce que l'API refuse un outil qui n'en a pas.</p>
+<p><strong>B.</strong> Parce que le modèle la lit pour décider s'il appelle l'outil : elle doit donc dire quand l'outil s'applique.</p>
+<p><strong>C.</strong> Parce qu'elle est montrée à l'utilisateur.</p>
+<p><strong>D.</strong> Parce qu'elle fixe les types des entrées.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Le modèle choisit les outils d'après leurs descriptions. Une
+description qui dit seulement ce que fait la fonction laisse le
+modèle deviner quand s'en servir. D est le rôle du schéma d'entrée,
+pas de la description.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 2 (O2) : Votre outil ne trouve aucune question qui corresponde aux mots de l'utilisateur. Pourquoi renvoyer une erreur plutôt que {\"options\": []} ?</summary>
+<p><strong>A.</strong> Parce que JSON ne peut pas contenir de liste vide.</p>
+<p><strong>B.</strong> Parce qu'une liste vide se lit « cette question n'a pas d'options de réponse », ce qui est faux, et le modèle le rapportera comme un fait.</p>
+<p><strong>C.</strong> Parce que l'API relance un appel qui renvoie une erreur.</p>
+<p><strong>D.</strong> Parce qu'une liste vide coûte plus de jetons.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Un résultat vide affirme quelque chose sur l'enquête. Une
+erreur affirme quelque chose sur la recherche, et c'est ici la
+vérité. C est faux : l'API ne relance pas vos outils ; le modèle peut
+choisir de rappeler.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 3 (O3) : Vous envoyez un tool_result dont le tool_use_id ne correspond pas à l'id de l'appel. Qu'est-ce qui ne va pas ?</summary>
+<p><strong>A.</strong> Rien : l'API associe les résultats dans l'ordre.</p>
+<p><strong>B.</strong> L'API ne peut pas associer le résultat à l'appel, et refuse la requête.</p>
+<p><strong>C.</strong> Le modèle ignore le résultat et devine.</p>
+<p><strong>D.</strong> L'outil s'exécute à nouveau.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Le <code>tool_use_id</code> est ce qui relie un résultat à son appel, et
+chaque bloc <code>tool_use</code> a besoin de son résultat. A est le raccourci
+tentant : avec deux appels dans une même réponse, l'ordre seul
+pourrait intervertir deux réponses.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 4 (O3) : Après la première réponse, vous n'ajoutez que son texte à messages, puis vous envoyez le tool_result. Pourquoi la requête suivante échoue-t-elle ?</summary>
+<p><strong>A.</strong> Parce que le texte est trop long.</p>
+<p><strong>B.</strong> Parce que le bloc <code>tool_use</code> manque dans l'historique : le <code>tool_result</code> renvoie à un appel que l'API n'a jamais vu.</p>
+<p><strong>C.</strong> Parce qu'un tour <code>user</code> ne peut pas suivre un tour <code>assistant</code>.</p>
+<p><strong>D.</strong> Parce qu'il faut définir l'outil à nouveau.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Ajoutez tout <code>response.content</code>. Le bloc <code>tool_use</code> qu'il
+contient est ce à quoi répond le <code>tool_result</code>. D semble plausible,
+mais vous envoyez de toute façon <code>tools</code> à chaque requête ; la pièce
+manquante est l'appel.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 5 (O4) : Une équipe d'enquête pose chaque jour les cinq mêmes questions sur un petit instrument. Dossier ou outil ?</summary>
+<p><strong>A.</strong> Un outil, toujours : c'est la manière moderne.</p>
+<p><strong>B.</strong> Un dossier : le graphe est petit et les questions sont connues, donc une seule requête avec les faits est moins chère et plus simple.</p>
+<p><strong>C.</strong> Ni l'un ni l'autre : le modèle connaît déjà l'instrument.</p>
+<p><strong>D.</strong> Les deux, avec un dossier qui liste chaque nœud et un outil par nœud.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Un petit graphe et des questions connues sont le cas idéal
+d'un dossier : un seul aller-retour, rien à appeler. Un outil vaut
+son aller-retour de plus quand le graphe est grand ou que les
+questions sont ouvertes. C est l'erreur par laquelle a commencé le
+module 14.</p>
+</details>
+</details>
+<hr />
+<h2 id="verifiez-vos-acquis">Vérifiez vos acquis<a class="headerlink" href="#verifiez-vos-acquis" title="Lien permanent">&para;</a></h2>
+<ul class="task-list">
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais écrire la définition d'un outil avec un nom, une description qui dit quand l'appeler, et un schéma d'entrée. (O1)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais programmer un outil comme un parcours du graphe, d'une question à ses catégories, et renvoyer une erreur claire quand rien ne correspond. (O2)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais diriger à la main une demande <code>tool_use</code> vers ma fonction, et construire le <code>tool_result</code> qui repart avec le <code>tool_use_id</code> correspondant. (O3)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais choisir entre un dossier d'ancrage et un outil pour un besoin donné, ou combiner les deux. (O4)</li>
+</ul>
+<hr />
+<p>Suivant : <a href="../module-16-capstone/">Module 16 : Projets de synthèse</a></p>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pied de page" >
+        
+          
+          <a href="../module-14-grounding-a-model/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: 14. Ancrer un modèle">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Précédent
+              </span>
+              <div class="md-ellipsis">
+                14. Ancrer un modèle
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../module-16-capstone/" class="md-footer__link md-footer__link--next" aria-label="Suivant: 16. Projets de synthèse">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Suivant
+              </span>
+              <div class="md-ellipsis">
+                16. Projets de synthèse
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      &copy; 2026 Philippe Bisson - Licence MIT
+    </div>
+  
+  
+    Réalisé avec
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/pbisson44/ddigraph" target="_blank" rel="noopener" title="ddigraph sur GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://pypi.org/project/ddigraph/" target="_blank" rel="noopener" title="ddigraph sur PyPI" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://buymeacoffee.com/pbisson44" target="_blank" rel="noopener" title="Offrez-moi un café" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 21h18v-2H2M20 8h-2V5h2m0-2H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      
+<div class="md-progress" data-md-component="progress" role="progressbar" aria-label="Loading"></div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+          
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","search.share","search.suggest","toc.follow"],"redirect":"../../redirect.json","search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copié dans le presse-papier","clipboard.copy":"Copier dans le presse-papier","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 de plus sur cette page","search.result.more.other":"# de plus sur cette page","search.result.none":"Aucun document trouvé","search.result.one":"1 document trouvé","search.result.other":"# documents trouvés","search.result.placeholder":"Taper pour démarrer la recherche","search.result.term.missing":"Non trouvé","select.version":"Sélectionner la version"},"version":null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+    
+  <script>
+    document$.subscribe(function () {
+      var links = Array.prototype.slice.call(
+        document.querySelectorAll("a.md-select__link[data-dg-base]")
+      )
+      var lang = document.documentElement.getAttribute("lang")
+      var here = links.filter(function (link) { return link.hreflang === lang })[0]
+      var canonical = document.querySelector('link[rel="canonical"]')
+      var page = ""
+      if (here && canonical) {
+        var path = new URL(canonical.href).pathname
+        var base = here.getAttribute("data-dg-base")
+        if (path.indexOf(base) === 0) page = path.slice(base.length)
+      }
+      links.forEach(function (link) {
+        link.href = link.getAttribute("data-dg-base") + page
+      })
+    })
+  </script>
+
+  </body>
+</html>

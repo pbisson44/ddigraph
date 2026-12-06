@@ -1,0 +1,4895 @@
+
+
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Module 14 du cours ddigraph : construire un dossier d&#x27;ancrage à partir d&#x27;un graphe DDI, ne retrouver que la partie utile à une question, et la placer devant un modèle de langage pour qu&#x27;il réponde à partir de vos métadonnées.">
+      
+      
+      
+        <link rel="canonical" href="https://pbisson44.github.io/ddigraph/fr/curriculum/module-14-grounding-a-model/">
+      
+      
+      
+      
+        <link rel="prev" href="../module-13-big-broken-untrusted/">
+      
+      
+        <link rel="next" href="../module-15-tools-over-the-graph/">
+      
+      
+        
+          <link rel="alternate" href="/ddigraph/" hreflang="en">
+        
+          <link rel="alternate" href="/ddigraph/fr/" hreflang="fr">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/ddigraph.svg">
+      <meta name="generator" content="zensical-0.1.5">
+    
+    
+      
+        <title>14. Ancrer un modèle - ddigraph</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Aller au contenu
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Ne plus montrer cela">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            
+            ddigraph 0.6 lit toutes les variantes DDI dans un seul graphe. Vous venez
+    de la 0.5 ? <a href="../../project/upgrading/">Passer à la 0.6</a>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../.." title="ddigraph" class="md-header__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ddigraph
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              14. Ancrer un modèle
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode clair"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Passer au mode clair" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode sombre"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Passer au mode sombre" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Suivre le thème du système"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Suivre le thème du système" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      
+<div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/curriculum/module-14-grounding-a-model/" hreflang="en" class="md-select__link" data-dg-base="/ddigraph/">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/fr/curriculum/module-14-grounding-a-model/" hreflang="fr" class="md-select__link" data-dg-base="/ddigraph/fr/">
+              Français
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Recherche</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Recherche">
+  <button type="button" class="md-search__button">
+    Recherche
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  Pour commencer
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Programme de formation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/architecture/" class="md-tabs__link">
+          
+  
+  Guide de l'utilisateur
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../backends/neo4j/" class="md-tabs__link">
+          
+  
+  Backends
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/cli/" class="md-tabs__link">
+          
+  
+  Référence
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../advanced/tuning/" class="md-tabs__link">
+          
+  
+  Avancé
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/presentation/" class="md-tabs__link">
+          
+  
+  Projet
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ddigraph" class="md-nav__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    ddigraph
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Accueil
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Pour commencer
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Pour commencer
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démarrage rapide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/ten-minutes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10 minutes avec ddigraph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vos premières requêtes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Programme de formation
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Programme de formation
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 1 : les bases
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 1 : les bases
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-01-metadata-as-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Ce qu'est DDI, et pourquoi un graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-02-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Préparer l'environnement
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-03-look-before-you-load/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Regarder avant de charger
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-04-nodes-edges-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Nœuds, relations et identité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-05-query-in-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Interroger en mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-06-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Prouver que c'est juste
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-07-first-database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Votre première base de graphes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 2 : avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 2 : avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-08-linked-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Données liées
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-09-code-lists-skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Listes de codes, SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-10-one-query-many-engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Une requête, plusieurs moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-11-history-and-diffs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. Historique et différences
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-12-your-own-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Votre propre pipeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-13-big-broken-untrusted/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Fichiers gros, cassés ou douteux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Ancrer un modèle
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Ancrer un modèle
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-ce-quun-modele-ne-sait-pas" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Ce qu'un modèle ne sait pas
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-un-dossier-dancrage" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Un dossier d'ancrage
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-envoyer-le-dossier-a-un-modele" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Envoyer le dossier à un modèle
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-quand-le-graphe-est-trop-gros-chercher-dabord" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Quand le graphe est trop gros, chercher d'abord
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-amener-aussi-les-voisins" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Amener aussi les voisins
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercices
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifiez-vos-acquis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérifiez vos acquis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-15-tools-over-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Des outils sur le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-16-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  16. Projets de synthèse
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 3 : parcours par moteur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 3 : parcours par moteur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-17-neo4j-in-depth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  17. Neo4j en profondeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-18-networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  18. NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-19-pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  19. pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-20-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. SQL : DuckDB et PostgreSQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-21-rdf-sparql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. RDF et SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-22-gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  22. Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-23-serve-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  23. Servir le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 4 : sujets
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 4 : sujets
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-24-match-scores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  24. Même variable, deux jeux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../instructor-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'instructeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Aide-mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../answer-keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Corrigés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'utilisateur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide de l'utilisateur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Comment ddigraph charge vos données
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Identité des nœuds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/relationships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Modèle des relations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/fragments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-L FragmentInstance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sister-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Utiliser ddigraph avec ddi-l et ddi2sdmx
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/lifecycle4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-Lifecycle 4.0 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/cdi11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-CDI 1.1 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le dépôt
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Requêtes sur tous les moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/adapter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adaptateurs personnalisés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API HTTP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/dcat-ap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notices DCAT-AP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Backends
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Backends
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/neo4j/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Neo4j
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF / SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/postgresql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PostgreSQL / DuckDB
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Référence
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Référence
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/metamodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Métamodèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ns/1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vocabulaire RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Glossaire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/tuning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Optimisation des performances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/bulk-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Import en masse et gros fichiers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rust-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le moteur Rust
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le bac à sable
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/arrow-flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Arrow Flight
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/matching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Liens candidats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Preuves (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/graph-vs-relational/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graphe vs Relationnel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Préparation pour l'IA
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/interoperability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interopérabilité des standards
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rdf-case-study/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Étude de cas : RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Projet
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Projet
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/presentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Présentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  FAQ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contribuer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Assurance qualité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Passer à la 0.6
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Journal des modifications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-ce-quun-modele-ne-sait-pas" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Ce qu'un modèle ne sait pas
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-un-dossier-dancrage" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Un dossier d'ancrage
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-envoyer-le-dossier-a-un-modele" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Envoyer le dossier à un modèle
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-quand-le-graphe-est-trop-gros-chercher-dabord" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Quand le graphe est trop gros, chercher d'abord
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-amener-aussi-les-voisins" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Amener aussi les voisins
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercices
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifiez-vos-acquis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérifiez vos acquis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Accueil
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Programme de formation
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../module-08-linked-data/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Niveau 2 : avancé
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="module-14-ancrer-un-modele-de-langage-dans-le-graphe">Module 14 : Ancrer un modèle de langage dans le graphe<a class="headerlink" href="#module-14-ancrer-un-modele-de-langage-dans-le-graphe" title="Lien permanent">&para;</a></h1>
+<div class="admonition info">
+<p class="admonition-title">Objectifs d'apprentissage</p>
+<p>À la fin de ce module, vous saurez :</p>
+<ul>
+<li><strong>O1.</strong> Expliquer pourquoi la réponse plausible d'un modèle sur une enquête est un risque, et ce que change un dossier d'ancrage.</li>
+<li><strong>O2.</strong> Construire un dossier d'ancrage à partir d'<code>iter_graph</code>, avec les valeurs <code>Text</code> déballées, <code>urn.text</code> comme nom de secours, et les relations incluses.</li>
+<li><strong>O3.</strong> Retrouver par mots-clés les seuls nœuds dont une question a besoin, et y ajouter leurs voisins à une relation de distance.</li>
+<li><strong>O4.</strong> Envoyer un dossier à un modèle : le placer dans l'invite système, dire quoi faire quand la réponse manque, et lire <code>response.content</code> selon le type de bloc.</li>
+</ul>
+</div>
+<p><strong>Prérequis :</strong> <a href="../module-13-big-broken-untrusted/">Module 13</a></p>
+<p><strong>Durée :</strong> 40 min en autonomie / 55 min avec instructeur.</p>
+<p><strong>Besoins :</strong> Aucun serveur. Une clé d'API Anthropic pour l'unique appel au modèle, que vous pouvez sauter : tous les autres exemples s'exécutent sans elle.</p>
+<p><strong>Nouveau dans ce module :</strong> dossier d'ancrage, <code>urn.text</code>, recherche par mots-clés, le client <code>anthropic</code>, <code>response.content</code></p>
+<hr />
+<h2 id="1-ce-quun-modele-ne-sait-pas">1. Ce qu'un modèle ne sait pas<a class="headerlink" href="#1-ce-quun-modele-ne-sait-pas" title="Lien permanent">&para;</a></h2>
+<p>Demandez à un modèle de langage quelles réponses proposait une question
+d'enquête : il vous donne une liste plausible. Tout le problème est là. Le
+modèle a lu beaucoup d'enquêtes, il sait donc à quoi ressemble d'habitude
+une question sur les études : école secondaire, collège, baccalauréat, et
+ainsi de suite. Il écrira une telle liste, et elle aura l'air juste. Ce ne
+sera pas la vôtre.</p>
+<p>Vos réponses sont dans vos métadonnées. Ce module utilise l'enquête
+d'exemple du cours, une Enquête sur la population active en DDI-Lifecycle.
+Voici ce qu'elle propose vraiment pour sa question sur les études. Le code
+va de la liste de codes à chaque code (<code>CONTAINS</code>), puis à la catégorie du
+code (<code>HAS_CATEGORY</code>) :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+        <span class="n">edges</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">follow</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">rel_type</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Every node reachable from `start` by one `rel_type` edge."""</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">end</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">edges</span> <span class="k">if</span> <span class="n">s</span> <span class="o">==</span> <span class="n">start</span> <span class="ow">and</span> <span class="n">t</span> <span class="o">==</span> <span class="n">rel_type</span><span class="p">]</span>
+
+
+<span class="n">education</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+    <span class="n">key</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">==</span> <span class="s2">"CodeList"</span> <span class="ow">and</span> <span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"label"</span><span class="p">])</span> <span class="o">==</span> <span class="s2">"Highest level of education"</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">code</span> <span class="ow">in</span> <span class="n">follow</span><span class="p">(</span><span class="n">education</span><span class="p">,</span> <span class="s2">"CONTAINS"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">category</span> <span class="ow">in</span> <span class="n">follow</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="s2">"HAS_CATEGORY"</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Answer option:"</span><span class="p">,</span> <span class="n">plain</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">category</span><span class="p">]</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"label"</span><span class="p">]))</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Answer option: Primary or less (ISCED 0-1)
+Answer option: Lower secondary (ISCED 2)
+Answer option: Upper secondary (ISCED 3)
+Answer option: Post-secondary non-tertiary (ISCED 4)
+Answer option: Tertiary (ISCED 5-8)
+</code></pre></div>
+<p>Cinq options, chacune nommée d'après ses niveaux CITE (ISCED en anglais),
+la classification internationale de l'éducation. La dernière regroupe les
+niveaux 5 à 8 : l'enquête ne demande donc jamais quel diplôme une personne
+détient. Aucun modèle ne pourrait le deviner. Le travail n'est donc pas de
+rendre le modèle plus intelligent. Il est de lui mettre les faits sous les
+yeux, et de dire clairement que ce sont les faits. C'est ce qu'on appelle
+<strong>ancrer</strong> le modèle.</p>
+<h2 id="2-un-dossier-dancrage">2. Un dossier d'ancrage<a class="headerlink" href="#2-un-dossier-dancrage" title="Lien permanent">&para;</a></h2>
+<p>Le moyen le plus simple est un <strong>dossier d'ancrage</strong> : une description
+courte, en texte brut, du graphe, qui part dans la requête avec la question.
+Les modules 4 et 12 vous ont donné tout le nécessaire. Trois détails
+comptent :</p>
+<ul>
+<li>Une propriété textuelle comme <code>label</code> est un <code>Text</code>, qui garde sa langue.
+  La fonction <code>plain</code> ci-dessous en tire la chaîne.</li>
+<li>Une variable a un nom court, comme <code>EDUC</code>, et un libellé, comme
+  « Highest level of education ». Les utilisateurs posent des questions sur
+  l'un comme sur l'autre : <code>name_of</code> écrit donc les deux.</li>
+<li>Le nœud Dataset représente le fichier, pas un élément du fichier : le
+  dossier le laisse de côté, avec sa relation.</li>
+</ul>
+<p>Quand un nœud n'a ni nom ni libellé, <code>urn.text</code> écrit son identité sous
+forme d'URN : chaque ligne nomme ainsi quelque chose. Dans cette enquête,
+c'est le cas de chaque code.</p>
+<p>Le dossier complet fait environ 200 lignes : le bloc affiche donc sa
+taille, puis seulement les lignes sur la question sur les études, <code>EDUC</code> :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span><span class="p">,</span> <span class="n">urn</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">name_of</span><span class="p">(</span><span class="n">node</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Name a node by its name and label, or by its URN when it has neither."""</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">))</span>
+    <span class="n">label</span> <span class="o">=</span> <span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"label"</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="ow">and</span> <span class="n">label</span> <span class="ow">and</span> <span class="n">name</span> <span class="o">!=</span> <span class="n">label</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1"> "</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1">"'</span>
+    <span class="k">return</span> <span class="n">name</span> <span class="ow">or</span> <span class="n">label</span> <span class="ow">or</span> <span class="n">urn</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">identity</span><span class="p">)</span>
+
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">!=</span> <span class="s2">"Dataset"</span><span class="p">:</span>  <span class="c1"># le fichier lui-même, pas un de ses éléments</span>
+            <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">edge</span><span class="o">.</span><span class="n">start</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>  <span class="c1"># laisse de côté la relation du Dataset</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">))</span>
+
+<span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"The survey contains these items. Do not invent items that are not listed."</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">nodes</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">label</span><span class="p">):</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"question_text"</span><span class="p">)</span>
+    <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"- </span><span class="si">{</span><span class="n">node</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">name_of</span><span class="p">(</span><span class="n">node</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s1">' — asks "</span><span class="si">{</span><span class="n">plain</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="si">}</span><span class="s1">"'</span> <span class="k">if</span> <span class="n">text</span> <span class="k">else</span> <span class="s2">""</span><span class="p">))</span>
+
+<span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
+<span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Links between them:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">rel_type</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">edges</span><span class="p">:</span>
+    <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"- </span><span class="si">{</span><span class="n">nodes</span><span class="p">[</span><span class="n">start</span><span class="p">]</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">name_of</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">start</span><span class="p">])</span><span class="si">}</span><span class="s2"> --</span><span class="si">{</span><span class="n">rel_type</span><span class="si">}</span><span class="s2">--&gt; "</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">nodes</span><span class="p">[</span><span class="n">end</span><span class="p">]</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">name_of</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">end</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
+
+<span class="n">pack</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">),</span> <span class="s2">"lines,"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">pack</span><span class="p">),</span> <span class="s2">"characters"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">:</span>
+    <span class="k">if</span> <span class="s2">"EDUC"</span> <span class="ow">in</span> <span class="n">line</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>196 lines, 12264 characters
+- QuestionConstruct: EDUC
+- QuestionItem: EDUC — asks "What is the highest level of education you have completed?"
+- Variable: EDUC "Highest level of education"
+- QuestionConstruct EDUC --REFERENCES_QUESTION--&gt; QuestionItem EDUC
+- Sequence Main sequence --HAS_CONSTRUCT--&gt; QuestionConstruct EDUC
+- QuestionItem EDUC --USES_CODELIST--&gt; CodeList Highest level of education
+- QuestionItem EDUC --USES_CONCEPT--&gt; Concept Educational attainment
+- Variable EDUC "Highest level of education" --IN_UNIVERSE--&gt; Universe Persons aged 15 and over living in private households
+- Variable EDUC "Highest level of education" --REFERENCES_QUESTION--&gt; QuestionItem EDUC
+- Variable EDUC "Highest level of education" --USES_CODELIST--&gt; CodeList Highest level of education
+- Variable EDUC "Highest level of education" --USES_CONCEPT--&gt; Concept Educational attainment
+</code></pre></div>
+<p>Environ 12 000 caractères pour un questionnaire de 8 questions, et il
+répond à des questions que le modèle devinerait sinon. Notez que le dossier
+contient les liens, pas seulement les éléments. « Quelle liste de codes la
+question sur les études utilise-t-elle ? » porte sur une relation, et seul
+le lien
+<code>QuestionItem EDUC --USES_CODELIST--&gt; CodeList Highest level of education</code>
+y répond.</p>
+<p>La première ligne compte aussi. Elle dit au modèle que la liste est
+complète : il ne doit pas y ajouter d'éléments de son cru.</p>
+<h2 id="3-envoyer-le-dossier-a-un-modele">3. Envoyer le dossier à un modèle<a class="headerlink" href="#3-envoyer-le-dossier-a-un-modele" title="Lien permanent">&para;</a></h2>
+<p>Placez le dossier dans l'<strong>invite système</strong>, la partie d'une requête qui
+fixe les règles, et posez la question normalement. Ce bloc appelle l'API
+d'Anthropic. Il lui faut le paquet <code>anthropic</code> et une clé d'API : la suite
+de tests ne l'exécute donc pas, et vous pouvez le sauter.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">anthropic</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">anthropic</span><span class="o">.</span><span class="n">Anthropic</span><span class="p">()</span>
+
+<span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">beta</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"claude-opus-5-5"</span><span class="p">,</span>
+    <span class="n">max_tokens</span><span class="o">=</span><span class="mi">16000</span><span class="p">,</span>
+    <span class="n">betas</span><span class="o">=</span><span class="p">[</span><span class="s2">"server-side-fallback-2026-07-01"</span><span class="p">],</span>
+    <span class="n">fallbacks</span><span class="o">=</span><span class="s2">"default"</span><span class="p">,</span>
+    <span class="n">system</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"Answer questions about this survey using only the structure below. "</span>
+        <span class="s2">"If the answer is not there, say so rather than guessing.</span><span class="se">\n\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">pack</span>
+    <span class="p">),</span>
+    <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Which questions use the Yes or no list?"</span><span class="p">}],</span>
+<span class="p">)</span>
+
+<span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="s2">"text"</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+</code></pre></div>
+<p>Les noms de modèles changent. La
+<a href="https://docs.claude.com/en/docs/about-claude/models">liste des modèles</a>
+donne les noms actuels. <code>fallbacks="default"</code> permet à l'API de réessayer
+sur un autre modèle si celui-ci décline la requête. C'est une fonction en
+bêta : l'appel passe donc par <code>client.beta.messages</code>.</p>
+<p>Deux détails sont faciles à rater.</p>
+<p><strong><code>response.content</code> est une liste de blocs, pas une chaîne.</strong> Une réponse
+peut commencer par un bloc <code>thinking</code>, ou contenir d'autres sortes de blocs.
+Vérifiez <code>block.type</code> avant de lire <code>block.text</code>. Un code qui lit
+<code>response.content[0].text</code> casse dès que le premier bloc n'est pas du texte.</p>
+<p><strong>Dites quoi faire quand la réponse manque.</strong> Sans la phrase « If the answer
+is not there, say so », un modèle interrogé sur un point que le dossier ne
+couvre pas répondra souvent quand même. Interrogez-le sur le revenu, que
+cette enquête ne couvre pas, et il décrira peut-être une question type sur
+le revenu. Avec la phrase, vous obtenez « les métadonnées ne le disent
+pas », qui est la réponse que vous voulez.</p>
+<p>La partie autour de l'appel n'a pas besoin de clé : vérifiez-la avant de
+dépenser de l'argent. Ce bloc construit l'invite système à partir d'un
+dossier plus court, les éléments seulement, et en affiche la taille. Un
+jeton vaut environ 4 caractères d'anglais, et vous payez l'invite système à
+chaque requête :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span><span class="p">,</span> <span class="n">urn</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"The survey contains these items. Do not invent items that are not listed."</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">!=</span> <span class="s2">"Dataset"</span><span class="p">:</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"label"</span><span class="p">)</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"- </span><span class="si">{</span><span class="n">node</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">plain</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">urn</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">identity</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">pack</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+
+<span class="n">system</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"Answer questions about this survey using only the structure below. "</span>
+    <span class="s2">"If the answer is not there, say so rather than guessing.</span><span class="se">\n\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">pack</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">system</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">system</span><span class="p">),</span> <span class="s2">"characters, about"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">system</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span><span class="p">,</span> <span class="s2">"tokens"</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Answer questions about this survey using only the structure below. If the answer is not there, say so rather than guessing.
+2822 characters, about 705 tokens
+</code></pre></div>
+<h2 id="4-quand-le-graphe-est-trop-gros-chercher-dabord">4. Quand le graphe est trop gros, chercher d'abord<a class="headerlink" href="#4-quand-le-graphe-est-trop-gros-chercher-dabord" title="Lien permanent">&para;</a></h2>
+<p>Quatre-vingt-dix nœuds tiennent dans une invite. Soixante mille, non, et
+les envoyer tous gaspillerait de l'argent même s'ils tenaient : la plus
+grande partie du graphe n'a rien à voir avec une question donnée.</p>
+<p>Donc <strong>cherchez</strong> d'abord : choisissez les nœuds dont parle la question, et
+n'envoyez que ceux-là. Pas besoin de base vectorielle pour commencer.
+Comparer les mots de la question au texte déjà présent dans le graphe mène
+loin. Voici une question qu'un utilisateur de données pose souvent sur une
+enquête sur la population active :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">relevant</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">question</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">10</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return nodes whose text overlaps the question."""</span>
+    <span class="n">words</span> <span class="o">=</span> <span class="p">{</span><span class="n">word</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"?.,"</span><span class="p">)</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">question</span><span class="o">.</span><span class="n">split</span><span class="p">()</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">word</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">3</span><span class="p">}</span>
+    <span class="n">hits</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+            <span class="n">haystack</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+                <span class="n">plain</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Text</span><span class="p">))</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+            <span class="n">score</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">words</span> <span class="k">if</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">haystack</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">score</span><span class="p">:</span>
+                <span class="n">hits</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">score</span><span class="p">,</span> <span class="n">node</span><span class="p">))</span>
+
+    <span class="n">hits</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="o">-</span><span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">node</span> <span class="k">for</span> <span class="n">_score</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">hits</span><span class="p">[:</span><span class="n">limit</span><span class="p">]]</span>
+
+
+<span class="n">question</span> <span class="o">=</span> <span class="s2">"What does ILOSTAT mean and where does it come from?"</span>
+<span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">relevant</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">,</span> <span class="n">question</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">,</span> <span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)))</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>QuestionItem - SEX
+QuestionItem - AGE
+QuestionItem - EDUC
+Concept - Place of residence
+Concept - Educational attainment
+Variable - AGEGRP
+Variable - ILOSTAT
+</code></pre></div>
+<p>Sept nœuds au lieu de quatre-vingt-dix. Sur un vrai fichier, c'est deux
+cents au lieu de soixante mille, et c'est ce qui rend chaque requête
+abordable.</p>
+<p>Regardez pourtant les résultats. Les sept ont un score de 1. La variable
+<code>ILOSTAT</code> correspond à « ilostat », qui est bien le sujet de la question.
+Les trois questions correspondent à « what », tiré du texte de leur
+question. Deux concepts et la variable <code>AGEGRP</code> correspondent à « where »
+ou « from », tirés de leur description. Aucun de ces mots ne dit quoi que
+ce soit du sujet. Le tri de Python est stable : une égalité garde l'ordre
+du fichier, et le seul résultat utile arrive en dernier. Avec une limite
+de 5, il n'aurait pas été envoyé du tout. C'est bien pour un premier jet,
+et c'est aussi la première chose à améliorer : l'exercice 2 le fait.</p>
+<h2 id="5-amener-aussi-les-voisins">5. Amener aussi les voisins<a class="headerlink" href="#5-amener-aussi-les-voisins" title="Lien permanent">&para;</a></h2>
+<p>Un nœud seul n'est qu'une moitié de réponse. La variable <code>ILOSTAT</code> a un
+libellé, « Labour force status (ILO) », mais son origine est dans ses
+relations : les questions dont elle est dérivée, sa liste de codes et son
+concept. Une fois vos résultats en main, suivez donc leurs relations d'un
+pas, dans les deux sens, et envoyez ce que vous trouvez :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span><span class="p">,</span> <span class="n">urn</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">name_of</span><span class="p">(</span><span class="n">node</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Name a node by its name and label, or by its URN when it has neither."""</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">))</span>
+    <span class="n">label</span> <span class="o">=</span> <span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"label"</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="ow">and</span> <span class="n">label</span> <span class="ow">and</span> <span class="n">name</span> <span class="o">!=</span> <span class="n">label</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1"> "</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1">"'</span>
+    <span class="k">return</span> <span class="n">name</span> <span class="ow">or</span> <span class="n">label</span> <span class="ow">or</span> <span class="n">urn</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">identity</span><span class="p">)</span>
+
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">!=</span> <span class="s2">"Dataset"</span><span class="p">:</span>
+            <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">edge</span><span class="o">.</span><span class="n">start</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">relevant</span><span class="p">(</span><span class="n">question</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">10</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return the keys of the nodes whose text shares a word with the question."""</span>
+    <span class="n">words</span> <span class="o">=</span> <span class="p">{</span><span class="n">word</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"?.,"</span><span class="p">)</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">question</span><span class="o">.</span><span class="n">split</span><span class="p">()</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">word</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">3</span><span class="p">}</span>
+    <span class="n">hits</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">haystack</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+            <span class="n">plain</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Text</span><span class="p">))</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="n">score</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">words</span> <span class="k">if</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">haystack</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">score</span><span class="p">:</span>
+            <span class="n">hits</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">score</span><span class="p">,</span> <span class="n">key</span><span class="p">))</span>
+    <span class="n">hits</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="o">-</span><span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">key</span> <span class="k">for</span> <span class="n">_score</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">hits</span><span class="p">[:</span><span class="n">limit</span><span class="p">]]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">pack_for</span><span class="p">(</span><span class="n">question</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return the edges that touch a hit: the hits and their neighbours."""</span>
+    <span class="n">hits</span> <span class="o">=</span> <span class="n">relevant</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"- </span><span class="si">{</span><span class="n">nodes</span><span class="p">[</span><span class="n">start</span><span class="p">]</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">name_of</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">start</span><span class="p">])</span><span class="si">}</span><span class="s2"> --</span><span class="si">{</span><span class="n">rel_type</span><span class="si">}</span><span class="s2">--&gt; "</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">nodes</span><span class="p">[</span><span class="n">end</span><span class="p">]</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">name_of</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">end</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">rel_type</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">edges</span>
+        <span class="k">if</span> <span class="n">start</span> <span class="ow">in</span> <span class="n">hits</span> <span class="ow">or</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">hits</span>
+    <span class="p">)</span>
+
+
+<span class="nb">print</span><span class="p">(</span><span class="n">pack_for</span><span class="p">(</span><span class="s2">"What does ILOSTAT mean and where does it come from?"</span><span class="p">))</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>- QuestionConstruct EDUC --REFERENCES_QUESTION--&gt; QuestionItem EDUC
+- QuestionConstruct SEX --REFERENCES_QUESTION--&gt; QuestionItem SEX
+- Variable AGE "Age in completed years" --REFERENCES_QUESTION--&gt; QuestionItem AGE
+- Variable SEX "Sex of the person" --REFERENCES_QUESTION--&gt; QuestionItem SEX
+- QuestionItem AGE --USES_CONCEPT--&gt; Concept Demographic characteristics
+- QuestionItem EDUC --USES_CODELIST--&gt; CodeList Highest level of education
+- QuestionItem EDUC --USES_CONCEPT--&gt; Concept Educational attainment
+- QuestionItem SEX --USES_CODELIST--&gt; CodeList Sex
+- QuestionItem SEX --USES_CONCEPT--&gt; Concept Demographic characteristics
+- Variable ILOSTAT "Labour force status (ILO)" --IN_UNIVERSE--&gt; Universe Persons aged 15 and over living in private households
+- Variable ILOSTAT "Labour force status (ILO)" --REFERENCES_QUESTION--&gt; QuestionItem LOOK
+- Variable ILOSTAT "Labour force status (ILO)" --REFERENCES_QUESTION--&gt; QuestionItem WORK
+- Variable ILOSTAT "Labour force status (ILO)" --REFERENCES_QUESTION--&gt; QuestionItem AVAIL
+- Variable ILOSTAT "Labour force status (ILO)" --USES_CODELIST--&gt; CodeList Labour force status (ILO)
+- Variable ILOSTAT "Labour force status (ILO)" --USES_CONCEPT--&gt; Concept Labour market status
+- Variable EDUC "Highest level of education" --REFERENCES_QUESTION--&gt; QuestionItem EDUC
+- Variable EDUC "Highest level of education" --USES_CONCEPT--&gt; Concept Educational attainment
+- QuestionItem REGION --USES_CONCEPT--&gt; Concept Place of residence
+- QuestionConstruct AGE --REFERENCES_QUESTION--&gt; QuestionItem AGE
+- Variable AGEGRP "Age group" --IN_UNIVERSE--&gt; Universe Persons aged 15 and over living in private households
+- Variable AGEGRP "Age group" --REFERENCES_QUESTION--&gt; QuestionItem AGE
+- Variable AGEGRP "Age group" --USES_CODELIST--&gt; CodeList Age group
+- Variable AGEGRP "Age group" --USES_CONCEPT--&gt; Concept Demographic characteristics
+- Variable REGION "Region of residence" --USES_CONCEPT--&gt; Concept Place of residence
+</code></pre></div>
+<p>La réponse est maintenant dans le dossier : <code>ILOSTAT</code> est dérivée des
+questions <code>WORK</code>, <code>LOOK</code> et <code>AVAIL</code>, elle prend ses valeurs dans la liste
+de codes « Labour force status (ILO) », et elle couvre les personnes de 15
+ans et plus. La plupart des lignes sont du bruit, en revanche. Elles
+viennent des six résultats qui correspondaient à « what », « where » ou
+« from », et le modèle n'en a pas besoin. Les exercices 2 et 4 font le ménage.</p>
+<p>Le dossier ne peut contenir que ce que contient le graphe. Le fichier dit
+aussi, en toutes lettres, comment <code>ILOSTAT</code> est dérivée : en emploi si
+<code>WORK</code> vaut Yes, et ainsi de suite. ddigraph garde cette phrase comme
+<code>description</code> de la variable, mais ce dossier n'affiche que les noms et les
+libellés : la phrase n'y est donc pas. Vérifiez ce que garde votre graphe,
+et ce qu'envoie votre dossier, avant de promettre une réponse aux
+utilisateurs.</p>
+<p>La recherche décide quoi envoyer <em>avant</em> de savoir comment le modèle va
+raisonner. Le <a href="../module-15-tools-over-the-graph/">module 15</a> renverse la
+logique : c'est le modèle qui demande au graphe ce dont il a besoin.
+<a href="../../advanced/ai-readiness/">Préparation à l'IA</a> reprend ces idées en
+Cypher, pour un graphe chargé dans Neo4j, avec la recherche vectorielle.</p>
+<hr />
+<h2 id="exercices">Exercices<a class="headerlink" href="#exercices" title="Lien permanent">&para;</a></h2>
+<div class="admonition example">
+<p class="admonition-title">Mise en situation</p>
+<p>Votre bureau de statistique veut un assistant de soutien qui réponde aux
+questions sur son Enquête sur la population active. Un premier essai a
+donné des niveaux d'études que l'enquête n'a jamais utilisés. Vous
+ancrez l'assistant dans les métadonnées DDI, et vous gardez chaque
+requête petite.</p>
+</div>
+<p><strong>Exercice 1 (O2).</strong> Construisez un dossier d'ancrage à partir de
+<code>tests/fixtures/lfs_codebook.xml</code>, la même enquête en DDI Codebook. Donnez
+une ligne par variable, avec son nom et son libellé, le texte de sa question
+si elle en a une, ses réponses avec leurs codes (<code>USES_CATEGORY</code>, et le
+<code>code</code> de chaque catégorie) et son concept (<code>USES_CONCEPT</code>). Commencez par
+une ligne qui dit que la liste est complète.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>The codebook has these variables. Do not invent variables that are not listed.
+- SEX: Sex of the person; asks "What is your sex?"; answers: 1 = Male, 2 = Female; concept: Demographic characteristics
+- AGE: Age in completed years; asks "What was your age on your last birthday?"; concept: Demographic characteristics
+- AGEGRP: Age group; answers: 1 = 15-24, 2 = 25-34, 3 = 35-44, 4 = 45-54, 5 = 55-64, 6 = 65 and over; concept: Demographic characteristics
+- REGION: Region of residence; asks "In which region do you live?"; answers: 1 = Capital region, 2 = North, 3 = South, 4 = East, 5 = West; concept: Place of residence
+- EDUC: Highest level of education; asks "What is the highest level of education you have completed?"; answers: 1 = Primary or less (ISCED 0-1), 2 = Lower secondary (ISCED 2), 3 = Upper secondary (ISCED 3), 4 = Post-secondary non-tertiary (ISCED 4), 5 = Tertiary (ISCED 5-8); concept: Educational attainment
+- ILOSTAT: Labour force status (ILO); answers: 1 = Employed, 2 = Unemployed, 3 = Not in the labour force; concept: Labour market status
+- HOURS: Usual weekly hours in the main job; asks "How many hours a week do you usually work in your main job?"; concept: Working time
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+        <span class="n">edges</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">linked</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">rel_type</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return the nodes that `key` reaches by one `rel_type` edge."""</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">nodes</span><span class="p">[</span><span class="n">end</span><span class="p">]</span> <span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">kind</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">edges</span> <span class="k">if</span> <span class="n">start</span> <span class="o">==</span> <span class="n">key</span> <span class="ow">and</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">rel_type</span><span class="p">]</span>
+
+
+<span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"The codebook has these variables. Do not invent variables that are not listed."</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">!=</span> <span class="s2">"Variable"</span><span class="p">:</span>
+        <span class="k">continue</span>
+    <span class="n">line</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"- </span><span class="si">{</span><span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s1">'name'</span><span class="p">])</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s1">'label'</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">if</span> <span class="s2">"question_text"</span> <span class="ow">in</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="p">:</span>
+        <span class="n">line</span> <span class="o">+=</span> <span class="sa">f</span><span class="s1">'; asks "</span><span class="si">{</span><span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"question_text"</span><span class="p">])</span><span class="si">}</span><span class="s1">"'</span>
+    <span class="k">if</span> <span class="n">answers</span> <span class="o">:=</span> <span class="n">linked</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"USES_CATEGORY"</span><span class="p">):</span>
+        <span class="n">codes</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s1">'code'</span><span class="p">]</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">plain</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s1">'label'</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">answers</span><span class="p">]</span>
+        <span class="n">line</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"; answers: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">codes</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">if</span> <span class="n">concepts</span> <span class="o">:=</span> <span class="n">linked</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"USES_CONCEPT"</span><span class="p">):</span>
+        <span class="n">line</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"; concept: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">plain</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s1">'label'</span><span class="p">])</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">concepts</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+    <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">))</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>The codebook has these variables. Do not invent variables that are not listed.
+- SEX: Sex of the person; asks "What is your sex?"; answers: 1 = Male, 2 = Female; concept: Demographic characteristics
+- AGE: Age in completed years; asks "What was your age on your last birthday?"; concept: Demographic characteristics
+- AGEGRP: Age group; answers: 1 = 15-24, 2 = 25-34, 3 = 35-44, 4 = 45-54, 5 = 55-64, 6 = 65 and over; concept: Demographic characteristics
+- REGION: Region of residence; asks "In which region do you live?"; answers: 1 = Capital region, 2 = North, 3 = South, 4 = East, 5 = West; concept: Place of residence
+- EDUC: Highest level of education; asks "What is the highest level of education you have completed?"; answers: 1 = Primary or less (ISCED 0-1), 2 = Lower secondary (ISCED 2), 3 = Upper secondary (ISCED 3), 4 = Post-secondary non-tertiary (ISCED 4), 5 = Tertiary (ISCED 5-8); concept: Educational attainment
+- ILOSTAT: Labour force status (ILO); answers: 1 = Employed, 2 = Unemployed, 3 = Not in the labour force; concept: Labour market status
+- HOURS: Usual weekly hours in the main job; asks "How many hours a week do you usually work in your main job?"; concept: Working time
+</code></pre></div>
+<p>Une ligne par variable, construite à partir de ses relations, en dit
+plus qu'une liste de tous les nœuds. Chaque ligne contient aussi ce
+qu'il faut à un utilisateur pour lire le fichier de données : le code
+derrière chaque réponse. <code>AGE</code> et <code>HOURS</code> n'ont pas de ligne de
+réponses, car ce sont des nombres, pas des codes. <code>AGEGRP</code> et <code>ILOSTAT</code>
+n'ont pas de question, car elles sont dérivées d'autres variables. Le
+dossier le dit en omettant la ligne, pas en inventant.</p>
+</details>
+<p><strong>Exercice 2 (O3).</strong> À la section 4, six nœuds n'étaient des résultats
+que parce que leur texte contient le mot « what », « where » ou « from ».
+Donnez à <code>relevant</code> un ensemble de <strong>mots vides</strong>, des mots courants qui ne
+disent rien du sujet, comme <code>what</code>, <code>which</code>, <code>does</code>, <code>where</code> et <code>from</code>. Affichez ensuite à
+nouveau le dossier pour « What does ILOSTAT mean and where does it come
+from? ».</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>- Variable ILOSTAT "Labour force status (ILO)" --IN_UNIVERSE--&gt; Universe Persons aged 15 and over living in private households
+- Variable ILOSTAT "Labour force status (ILO)" --REFERENCES_QUESTION--&gt; QuestionItem LOOK
+- Variable ILOSTAT "Labour force status (ILO)" --REFERENCES_QUESTION--&gt; QuestionItem WORK
+- Variable ILOSTAT "Labour force status (ILO)" --REFERENCES_QUESTION--&gt; QuestionItem AVAIL
+- Variable ILOSTAT "Labour force status (ILO)" --USES_CODELIST--&gt; CodeList Labour force status (ILO)
+- Variable ILOSTAT "Labour force status (ILO)" --USES_CONCEPT--&gt; Concept Labour market status
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span><span class="p">,</span> <span class="n">urn</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+<span class="n">STOP_WORDS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"what"</span><span class="p">,</span> <span class="s2">"which"</span><span class="p">,</span> <span class="s2">"does"</span><span class="p">,</span> <span class="s2">"mean"</span><span class="p">,</span> <span class="s2">"where"</span><span class="p">,</span> <span class="s2">"from"</span><span class="p">,</span> <span class="s2">"have"</span><span class="p">,</span> <span class="s2">"this"</span><span class="p">,</span> <span class="s2">"that"</span><span class="p">,</span> <span class="s2">"with"</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">name_of</span><span class="p">(</span><span class="n">node</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Name a node by its name and label, or by its URN when it has neither."""</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">))</span>
+    <span class="n">label</span> <span class="o">=</span> <span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"label"</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="ow">and</span> <span class="n">label</span> <span class="ow">and</span> <span class="n">name</span> <span class="o">!=</span> <span class="n">label</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1"> "</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1">"'</span>
+    <span class="k">return</span> <span class="n">name</span> <span class="ow">or</span> <span class="n">label</span> <span class="ow">or</span> <span class="n">urn</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">identity</span><span class="p">)</span>
+
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">!=</span> <span class="s2">"Dataset"</span><span class="p">:</span>
+            <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">edge</span><span class="o">.</span><span class="n">start</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">relevant</span><span class="p">(</span><span class="n">question</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">10</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return the keys of the nodes whose text shares a topic word with the question."""</span>
+    <span class="n">words</span> <span class="o">=</span> <span class="p">{</span><span class="n">word</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"?.,"</span><span class="p">)</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">question</span><span class="o">.</span><span class="n">split</span><span class="p">()</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">word</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">3</span><span class="p">}</span>
+    <span class="n">words</span> <span class="o">-=</span> <span class="n">STOP_WORDS</span>
+    <span class="n">hits</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">haystack</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+            <span class="n">plain</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Text</span><span class="p">))</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="n">score</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">words</span> <span class="k">if</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">haystack</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">score</span><span class="p">:</span>
+            <span class="n">hits</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">score</span><span class="p">,</span> <span class="n">key</span><span class="p">))</span>
+    <span class="n">hits</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="o">-</span><span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">key</span> <span class="k">for</span> <span class="n">_score</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">hits</span><span class="p">[:</span><span class="n">limit</span><span class="p">]]</span>
+
+
+<span class="n">hits</span> <span class="o">=</span> <span class="n">relevant</span><span class="p">(</span><span class="s2">"What does ILOSTAT mean and where does it come from?"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">rel_type</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">edges</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">start</span> <span class="ow">in</span> <span class="n">hits</span> <span class="ow">or</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">hits</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"- </span><span class="si">{</span><span class="n">nodes</span><span class="p">[</span><span class="n">start</span><span class="p">]</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">name_of</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">start</span><span class="p">])</span><span class="si">}</span><span class="s2"> --</span><span class="si">{</span><span class="n">rel_type</span><span class="si">}</span><span class="s2">--&gt; "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">nodes</span><span class="p">[</span><span class="n">end</span><span class="p">]</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">name_of</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">end</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>- Variable ILOSTAT "Labour force status (ILO)" --IN_UNIVERSE--&gt; Universe Persons aged 15 and over living in private households
+- Variable ILOSTAT "Labour force status (ILO)" --REFERENCES_QUESTION--&gt; QuestionItem LOOK
+- Variable ILOSTAT "Labour force status (ILO)" --REFERENCES_QUESTION--&gt; QuestionItem WORK
+- Variable ILOSTAT "Labour force status (ILO)" --REFERENCES_QUESTION--&gt; QuestionItem AVAIL
+- Variable ILOSTAT "Labour force status (ILO)" --USES_CODELIST--&gt; CodeList Labour force status (ILO)
+- Variable ILOSTAT "Labour force status (ILO)" --USES_CONCEPT--&gt; Concept Labour market status
+</code></pre></div>
+<p>Le seul résultat est maintenant <code>ILOSTAT</code>, et ses voisins amènent ce
+que l'utilisateur demandait : les trois questions dont elle vient, sa
+liste de codes, son concept et son univers. Les lignes sur les autres
+questions ont disparu, car aucun résultat ne les touche. Un meilleur
+score a donné un dossier plus petit et plus utile.</p>
+</details>
+<p><strong>Exercice 3 (O4).</strong> Écrivez une fonction <code>ask(client, pack, question)</code> qui
+envoie la requête de la section 3 et renvoie le texte de la réponse. Vous
+n'avez pas de clé : testez-la donc avec un <strong>client de substitution</strong>, une
+petite classe qui a la même forme <code>client.beta.messages.create</code>, qui note ce
+qu'on lui envoie et renvoie une réponse dont le premier bloc est un bloc
+<code>thinking</code>. Demandez « Which questions use the Yes or no list? », et
+affichez le modèle qu'il a reçu, la dernière ligne de l'invite système et
+la réponse.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>Model: claude-opus-5-5
+System ends with: - QuestionItem AVAIL --USES_CODELIST--&gt; CodeList Yes or no
+Answer: WORK, LOOK and AVAIL use the Yes or no list.
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">ask</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">pack</span><span class="p">,</span> <span class="n">question</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Ask a question about the survey; return the text blocks of the reply."""</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">beta</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"claude-opus-5-5"</span><span class="p">,</span>
+        <span class="n">max_tokens</span><span class="o">=</span><span class="mi">16000</span><span class="p">,</span>
+        <span class="n">betas</span><span class="o">=</span><span class="p">[</span><span class="s2">"server-side-fallback-2026-07-01"</span><span class="p">],</span>
+        <span class="n">fallbacks</span><span class="o">=</span><span class="s2">"default"</span><span class="p">,</span>
+        <span class="n">system</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"Answer questions about this survey using only the structure below. "</span>
+            <span class="s2">"If the answer is not there, say so rather than guessing.</span><span class="se">\n\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">pack</span>
+        <span class="p">),</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">question</span><span class="p">}],</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">text</span> <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span> <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="s2">"text"</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">StandInMessages</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Records the request, and replies as the API can: thinking first, then text."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">request</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">request</span> <span class="o">=</span> <span class="n">request</span>
+        <span class="k">return</span> <span class="n">SimpleNamespace</span><span class="p">(</span>
+            <span class="n">content</span><span class="o">=</span><span class="p">[</span>
+                <span class="n">SimpleNamespace</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">"thinking"</span><span class="p">,</span> <span class="n">thinking</span><span class="o">=</span><span class="s2">""</span><span class="p">),</span>
+                <span class="n">SimpleNamespace</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">"text"</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="s2">"WORK, LOOK and AVAIL use the Yes or no list."</span><span class="p">),</span>
+            <span class="p">]</span>
+        <span class="p">)</span>
+
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">SimpleNamespace</span><span class="p">(</span><span class="n">beta</span><span class="o">=</span><span class="n">SimpleNamespace</span><span class="p">(</span><span class="n">messages</span><span class="o">=</span><span class="n">StandInMessages</span><span class="p">()))</span>
+<span class="n">pack</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+    <span class="p">[</span>
+        <span class="s2">"- QuestionItem WORK --USES_CODELIST--&gt; CodeList Yes or no"</span><span class="p">,</span>
+        <span class="s2">"- QuestionItem LOOK --USES_CODELIST--&gt; CodeList Yes or no"</span><span class="p">,</span>
+        <span class="s2">"- QuestionItem AVAIL --USES_CODELIST--&gt; CodeList Yes or no"</span><span class="p">,</span>
+    <span class="p">]</span>
+<span class="p">)</span>
+<span class="n">answer</span> <span class="o">=</span> <span class="n">ask</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">pack</span><span class="p">,</span> <span class="s2">"Which questions use the Yes or no list?"</span><span class="p">)</span>
+
+<span class="n">sent</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">beta</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">request</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Model:"</span><span class="p">,</span> <span class="n">sent</span><span class="p">[</span><span class="s2">"model"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"System ends with:"</span><span class="p">,</span> <span class="n">sent</span><span class="p">[</span><span class="s2">"system"</span><span class="p">]</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Answer:"</span><span class="p">,</span> <span class="n">answer</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>Model: claude-opus-5-5
+System ends with: - QuestionItem AVAIL --USES_CODELIST--&gt; CodeList Yes or no
+Answer: WORK, LOOK and AVAIL use the Yes or no list.
+</code></pre></div>
+<p>Ici, <code>response.content[0]</code> est le bloc <code>thinking</code>, qui n'a pas de
+<code>text</code>. La lecture selon <code>block.type</code> le saute. Avec une vraie clé,
+passez <code>anthropic.Anthropic()</code> comme <code>client</code>, et rien d'autre ne change.</p>
+</details>
+<p><strong>Exercice 4 (O2).</strong> Dans le dossier de la section 2, les séquences, les
+constructs de question et le <code>IfThenElse</code> sont du câblage : ils disent
+comment le questionnaire se déroule, pas ce qu'il demande. Laissez de côté
+les nœuds <code>Sequence</code>, <code>QuestionConstruct</code> et <code>IfThenElse</code>. À leur place,
+suivez la chaîne de l'instrument jusqu'à ses questions (<code>HAS_CONSTRUCT</code>,
+<code>THEN</code> et <code>ELSE</code>, puis <code>REFERENCES_QUESTION</code>) et écrivez une ligne <code>ASKS</code>
+par question. Affichez les lignes <code>ASKS</code> et la taille du nouveau dossier.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem SEX
+- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem AGE
+- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem REGION
+- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem EDUC
+- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem WORK
+- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem LOOK
+- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem AVAIL
+- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem HOURS
+11225 characters
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span><span class="p">,</span> <span class="n">urn</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+<span class="n">WIRING</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Sequence"</span><span class="p">,</span> <span class="s2">"QuestionConstruct"</span><span class="p">,</span> <span class="s2">"IfThenElse"</span><span class="p">}</span>
+<span class="n">FLOW</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"HAS_CONSTRUCT"</span><span class="p">,</span> <span class="s2">"THEN"</span><span class="p">,</span> <span class="s2">"ELSE"</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plain</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a property as Python has it, and a Text as its string."""</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">value</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">name_of</span><span class="p">(</span><span class="n">node</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Name a node by its name and label, or by its URN when it has neither."""</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">))</span>
+    <span class="n">label</span> <span class="o">=</span> <span class="n">plain</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"label"</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="ow">and</span> <span class="n">label</span> <span class="ow">and</span> <span class="n">name</span> <span class="o">!=</span> <span class="n">label</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1"> "</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1">"'</span>
+    <span class="k">return</span> <span class="n">name</span> <span class="ow">or</span> <span class="n">label</span> <span class="ow">or</span> <span class="n">urn</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">identity</span><span class="p">)</span>
+
+
+<span class="n">nodes</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">!=</span> <span class="s2">"Dataset"</span><span class="p">:</span>
+            <span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span>
+    <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">edge</span><span class="o">.</span><span class="n">start</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>
+            <span class="n">edges</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">edge</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">edge</span><span class="o">.</span><span class="n">end</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">questions_under</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Follow the flow (HAS_CONSTRUCT, THEN, ELSE) down to the questions."""</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">rel_type</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">edges</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">start</span> <span class="o">==</span> <span class="n">key</span> <span class="ow">and</span> <span class="n">rel_type</span> <span class="ow">in</span> <span class="n">FLOW</span><span class="p">:</span>
+            <span class="n">found</span> <span class="o">+=</span> <span class="n">questions_under</span><span class="p">(</span><span class="n">end</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">start</span> <span class="o">==</span> <span class="n">key</span> <span class="ow">and</span> <span class="n">rel_type</span> <span class="o">==</span> <span class="s2">"REFERENCES_QUESTION"</span><span class="p">:</span>
+            <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">end</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">found</span>
+
+
+<span class="n">items</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">node</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">WIRING</span><span class="p">}</span>
+<span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"The survey contains these items. Do not invent items that are not listed."</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">items</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">label</span><span class="p">):</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"question_text"</span><span class="p">)</span>
+    <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"- </span><span class="si">{</span><span class="n">node</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">name_of</span><span class="p">(</span><span class="n">node</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s1">' — asks "</span><span class="si">{</span><span class="n">plain</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="si">}</span><span class="s1">"'</span> <span class="k">if</span> <span class="n">text</span> <span class="k">else</span> <span class="s2">""</span><span class="p">))</span>
+
+<span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
+<span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Links between them:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">rel_type</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">edges</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">start</span> <span class="ow">in</span> <span class="n">items</span> <span class="ow">and</span> <span class="n">end</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+        <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"- </span><span class="si">{</span><span class="n">nodes</span><span class="p">[</span><span class="n">start</span><span class="p">]</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">name_of</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">start</span><span class="p">])</span><span class="si">}</span><span class="s2"> --</span><span class="si">{</span><span class="n">rel_type</span><span class="si">}</span><span class="s2">--&gt; "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">nodes</span><span class="p">[</span><span class="n">end</span><span class="p">]</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">name_of</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">end</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+<span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">items</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">==</span> <span class="s2">"Instrument"</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">question</span> <span class="ow">in</span> <span class="n">questions_under</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"- Instrument </span><span class="si">{</span><span class="n">name_of</span><span class="p">(</span><span class="n">node</span><span class="p">)</span><span class="si">}</span><span class="s2"> --ASKS--&gt; QuestionItem </span><span class="si">{</span><span class="n">name_of</span><span class="p">(</span><span class="n">nodes</span><span class="p">[</span><span class="n">question</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+
+<span class="n">pack</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">:</span>
+    <span class="k">if</span> <span class="s2">"--ASKS--&gt;"</span> <span class="ow">in</span> <span class="n">line</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">pack</span><span class="p">),</span> <span class="s2">"characters"</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem SEX
+- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem AGE
+- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem REGION
+- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem EDUC
+- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem WORK
+- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem LOOK
+- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem AVAIL
+- Instrument LFS questionnaire "Labour Force Survey questionnaire, 2025" --ASKS--&gt; QuestionItem HOURS
+11225 characters
+</code></pre></div>
+<p>Le dossier garde chaque fait qu'un lecteur demande, et il est plus
+petit : 11 225 caractères au lieu de 12 264. Chaque ligne coûte de
+l'argent à chaque requête : une ligne que personne ne demande ne
+rapporte jamais ce qu'elle coûte. <code>ASKS</code> est un nom inventé pour le
+dossier, pas un type de relation du graphe : le modèle a besoin d'un
+mot clair, pas du schéma.</p>
+<p>Un fait se perd, pourtant : l'acheminement. <code>HOURS</code> n'est posée qu'aux
+personnes qui ont travaillé la semaine dernière, et <code>LOOK</code> et <code>AVAIL</code>
+qu'à celles qui n'ont pas travaillé. L'univers de la variable <code>HOURS</code>,
+« Employed persons aged 15 and over », en dit encore une partie. Si vos
+utilisateurs demandent qui répond à quelle question, gardez le
+<code>IfThenElse</code> et son libellé dans le dossier.</p>
+</details>
+<hr />
+<h2 id="quiz">Quiz<a class="headerlink" href="#quiz" title="Lien permanent">&para;</a></h2>
+<details class="question" open="open">
+<summary>Question 1 (O1) : Pourquoi une réponse plausible mais non ancrée sur une enquête est-elle pire que pas de réponse du tout ?</summary>
+<p><strong>A.</strong> Parce que les modèles se trompent toujours sur les enquêtes.</p>
+<p><strong>B.</strong> Parce qu'elle a l'air juste, donc personne ne la vérifie, et ce n'est pas ce que votre enquête demandait.</p>
+<p><strong>C.</strong> Parce qu'elle coûte plus de jetons qu'une réponse ancrée.</p>
+<p><strong>D.</strong> Parce que le modèle refuse les questions qu'il ne peut pas ancrer.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Un modèle qui a lu beaucoup d'enquêtes écrit des options de
+réponse qui ont l'air justes. C'est là le danger : une réponse
+fausse qui a l'air fausse se repère, une réponse plausible non. A
+est trop fort : le modèle tombe souvent près, et c'est justement
+pour cela que ses erreurs passent.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 2 (O2) : Votre dossier liste tous les nœuds d'une enquête, mais aucune relation. À quelle question ne peut-il pas répondre ?</summary>
+<p><strong>A.</strong> « Y a-t-il une question sur les études ? »</p>
+<p><strong>B.</strong> « Quelle liste de codes la question sur les études utilise-t-elle ? »</p>
+<p><strong>C.</strong> « Comment s'appelle le questionnaire ? »</p>
+<p><strong>D.</strong> « Y a-t-il une catégorie appelée Unemployed ? »</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> La liste de codes qu'utilise une question est un lien entre
+deux nœuds, <code>USES_CODELIST</code>. Une liste de nœuds montre que la
+question et la liste de codes existent, mais pas que l'une utilise
+l'autre. Les trois autres portent sur un seul nœud : la liste seule
+y répond.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 3 (O3) : La recherche par mots-clés renvoie la variable ILOSTAT pour la question « Where does ILOSTAT come from? ». Pourquoi ajouter ses voisins avant de l'envoyer ?</summary>
+<p><strong>A.</strong> Pour allonger le dossier, afin que le modèle le prenne au sérieux.</p>
+<p><strong>B.</strong> Parce que les questions dont elle est dérivée sont à une relation, et qu'aucun mot de la question ne les nomme.</p>
+<p><strong>C.</strong> Parce que l'API refuse un dossier d'un seul nœud.</p>
+<p><strong>D.</strong> Parce que les voisins sont toujours plus pertinents que le résultat lui-même.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> La réponse, les questions <code>WORK</code>, <code>LOOK</code> et <code>AVAIL</code>, se
+trouve dans les nœuds à une relation de la variable, et aucun mot de
+la question n'y correspond. Un pas le long des relations les amène.
+D exagère : les voisins complètent un résultat, ils ne le remplacent
+pas.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 4 (O4) : Votre code affiche response.content[0].text. Il marchait hier, et il échoue aujourd'hui avec une AttributeError. Quelle est la cause probable ?</summary>
+<p><strong>A.</strong> La clé d'API a expiré.</p>
+<p><strong>B.</strong> Le premier bloc de la réponse du jour n'est pas un bloc de texte, par exemple un bloc <code>thinking</code>.</p>
+<p><strong>C.</strong> Le dossier était trop long.</p>
+<p><strong>D.</strong> <code>content</code> est une chaîne, et les chaînes n'ont pas de <code>text</code>.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> <code>response.content</code> est une liste de blocs de plusieurs types,
+et le premier n'est pas toujours du texte. Parcourez les blocs et
+gardez ceux dont le <code>type</code> vaut <code>"text"</code>. D est l'image tentante,
+mais <code>content</code> est une liste, jamais une chaîne.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 5 (O4) : Pourquoi l'invite système dit-elle « If the answer is not there, say so rather than guessing » ?</summary>
+<p><strong>A.</strong> Sans elle, l'API renvoie une erreur pour les questions que le dossier ne couvre pas.</p>
+<p><strong>B.</strong> Sans elle, un modèle répond souvent quand même à partir de ce qu'il sait, ce qui est la devinette que vous vouliez éviter.</p>
+<p><strong>C.</strong> Elle raccourcit la réponse.</p>
+<p><strong>D.</strong> Elle active le modèle de repli.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Le dossier limite ce que le modèle doit utiliser, et cette
+phrase dit quoi faire à cette limite. A est faux : l'API ne vérifie
+jamais votre dossier. D confond avec <code>fallbacks="default"</code>, qui
+concerne un modèle qui décline une requête.</p>
+</details>
+</details>
+<hr />
+<h2 id="verifiez-vos-acquis">Vérifiez vos acquis<a class="headerlink" href="#verifiez-vos-acquis" title="Lien permanent">&para;</a></h2>
+<ul class="task-list">
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais expliquer pourquoi la réponse plausible d'un modèle sur une enquête est un risque, et ce que change un dossier d'ancrage. (O1)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais construire un dossier d'ancrage à partir d'<code>iter_graph</code>, avec les valeurs <code>Text</code> déballées, <code>urn.text</code> comme nom de secours, et les relations incluses. (O2)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais retrouver par mots-clés les seuls nœuds dont une question a besoin, et y ajouter leurs voisins à une relation de distance. (O3)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais envoyer un dossier à un modèle dans l'invite système, dire quoi faire quand la réponse manque, et lire <code>response.content</code> selon le type de bloc. (O4)</li>
+</ul>
+<hr />
+<p>Suivant : <a href="../module-15-tools-over-the-graph/">Module 15 : Donner à un modèle des outils sur le graphe</a></p>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pied de page" >
+        
+          
+          <a href="../module-13-big-broken-untrusted/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: 13. Fichiers gros, cassés ou douteux">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Précédent
+              </span>
+              <div class="md-ellipsis">
+                13. Fichiers gros, cassés ou douteux
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../module-15-tools-over-the-graph/" class="md-footer__link md-footer__link--next" aria-label="Suivant: 15. Des outils sur le graphe">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Suivant
+              </span>
+              <div class="md-ellipsis">
+                15. Des outils sur le graphe
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      &copy; 2026 Philippe Bisson - Licence MIT
+    </div>
+  
+  
+    Réalisé avec
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/pbisson44/ddigraph" target="_blank" rel="noopener" title="ddigraph sur GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://pypi.org/project/ddigraph/" target="_blank" rel="noopener" title="ddigraph sur PyPI" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://buymeacoffee.com/pbisson44" target="_blank" rel="noopener" title="Offrez-moi un café" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 21h18v-2H2M20 8h-2V5h2m0-2H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      
+<div class="md-progress" data-md-component="progress" role="progressbar" aria-label="Loading"></div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+          
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","search.share","search.suggest","toc.follow"],"redirect":"../../redirect.json","search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copié dans le presse-papier","clipboard.copy":"Copier dans le presse-papier","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 de plus sur cette page","search.result.more.other":"# de plus sur cette page","search.result.none":"Aucun document trouvé","search.result.one":"1 document trouvé","search.result.other":"# documents trouvés","search.result.placeholder":"Taper pour démarrer la recherche","search.result.term.missing":"Non trouvé","select.version":"Sélectionner la version"},"version":null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+    
+  <script>
+    document$.subscribe(function () {
+      var links = Array.prototype.slice.call(
+        document.querySelectorAll("a.md-select__link[data-dg-base]")
+      )
+      var lang = document.documentElement.getAttribute("lang")
+      var here = links.filter(function (link) { return link.hreflang === lang })[0]
+      var canonical = document.querySelector('link[rel="canonical"]')
+      var page = ""
+      if (here && canonical) {
+        var path = new URL(canonical.href).pathname
+        var base = here.getAttribute("data-dg-base")
+        if (path.indexOf(base) === 0) page = path.slice(base.length)
+      }
+      links.forEach(function (link) {
+        link.href = link.getAttribute("data-dg-base") + page
+      })
+    })
+  </script>
+
+  </body>
+</html>

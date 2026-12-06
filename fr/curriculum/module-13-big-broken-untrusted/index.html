@@ -1,0 +1,4884 @@
+
+
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Module 13 du cours ddigraph : lire des fichiers mal formés en mode tolérant et en mode strict, connaître les limites de sécurité de libxml2 et les bombes d&#x27;entités, choisir le moteur qui lit un fichier et lire un gros fichier par blocs.">
+      
+      
+      
+        <link rel="canonical" href="https://pbisson44.github.io/ddigraph/fr/curriculum/module-13-big-broken-untrusted/">
+      
+      
+      
+      
+        <link rel="prev" href="../module-12-your-own-pipeline/">
+      
+      
+        <link rel="next" href="../module-14-grounding-a-model/">
+      
+      
+        
+          <link rel="alternate" href="/ddigraph/" hreflang="en">
+        
+          <link rel="alternate" href="/ddigraph/fr/" hreflang="fr">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/ddigraph.svg">
+      <meta name="generator" content="zensical-0.1.5">
+    
+    
+      
+        <title>13. Fichiers gros, cassés ou douteux - ddigraph</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Aller au contenu
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Ne plus montrer cela">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            
+            ddigraph 0.6 lit toutes les variantes DDI dans un seul graphe. Vous venez
+    de la 0.5 ? <a href="../../project/upgrading/">Passer à la 0.6</a>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../.." title="ddigraph" class="md-header__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ddigraph
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              13. Fichiers gros, cassés ou douteux
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode clair"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Passer au mode clair" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode sombre"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Passer au mode sombre" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Suivre le thème du système"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Suivre le thème du système" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      
+<div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/curriculum/module-13-big-broken-untrusted/" hreflang="en" class="md-select__link" data-dg-base="/ddigraph/">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/fr/curriculum/module-13-big-broken-untrusted/" hreflang="fr" class="md-select__link" data-dg-base="/ddigraph/fr/">
+              Français
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Recherche</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Recherche">
+  <button type="button" class="md-search__button">
+    Recherche
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  Pour commencer
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Programme de formation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/architecture/" class="md-tabs__link">
+          
+  
+  Guide de l'utilisateur
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../backends/neo4j/" class="md-tabs__link">
+          
+  
+  Backends
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/cli/" class="md-tabs__link">
+          
+  
+  Référence
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../advanced/tuning/" class="md-tabs__link">
+          
+  
+  Avancé
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/presentation/" class="md-tabs__link">
+          
+  
+  Projet
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ddigraph" class="md-nav__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    ddigraph
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Accueil
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Pour commencer
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Pour commencer
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démarrage rapide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/ten-minutes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10 minutes avec ddigraph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vos premières requêtes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Programme de formation
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Programme de formation
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 1 : les bases
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 1 : les bases
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-01-metadata-as-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Ce qu'est DDI, et pourquoi un graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-02-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Préparer l'environnement
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-03-look-before-you-load/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Regarder avant de charger
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-04-nodes-edges-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Nœuds, relations et identité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-05-query-in-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Interroger en mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-06-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Prouver que c'est juste
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-07-first-database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Votre première base de graphes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 2 : avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 2 : avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-08-linked-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Données liées
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-09-code-lists-skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Listes de codes, SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-10-one-query-many-engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Une requête, plusieurs moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-11-history-and-diffs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. Historique et différences
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-12-your-own-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Votre propre pipeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Fichiers gros, cassés ou douteux
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Fichiers gros, cassés ou douteux
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-un-fichier-mal-forme-lu-malgre-tout" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Un fichier mal formé, lu malgré tout
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-le-mode-strict-refuse-le-fichier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Le mode strict refuse le fichier
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-les-limites-de-securite-arretent-un-arbre-trop-profond" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Les limites de sécurité arrêtent un arbre trop profond
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-trop-derreurs-comptent-comme-une-limite" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Trop d'erreurs comptent comme une limite
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-bombes-dentites-et-entites-externes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Bombes d'entités et entités externes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-deux-moteurs-lisent-le-xml" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Deux moteurs lisent le XML
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-les-gros-fichiers-arrivent-par-blocs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Les gros fichiers arrivent par blocs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercices
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifiez-vos-acquis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérifiez vos acquis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-14-grounding-a-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Ancrer un modèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-15-tools-over-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Des outils sur le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-16-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  16. Projets de synthèse
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 3 : parcours par moteur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 3 : parcours par moteur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-17-neo4j-in-depth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  17. Neo4j en profondeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-18-networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  18. NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-19-pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  19. pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-20-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. SQL : DuckDB et PostgreSQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-21-rdf-sparql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. RDF et SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-22-gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  22. Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-23-serve-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  23. Servir le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 4 : sujets
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 4 : sujets
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-24-match-scores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  24. Même variable, deux jeux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../instructor-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'instructeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Aide-mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../answer-keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Corrigés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'utilisateur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide de l'utilisateur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Comment ddigraph charge vos données
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Identité des nœuds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/relationships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Modèle des relations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/fragments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-L FragmentInstance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sister-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Utiliser ddigraph avec ddi-l et ddi2sdmx
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/lifecycle4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-Lifecycle 4.0 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/cdi11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-CDI 1.1 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le dépôt
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Requêtes sur tous les moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/adapter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adaptateurs personnalisés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API HTTP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/dcat-ap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notices DCAT-AP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Backends
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Backends
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/neo4j/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Neo4j
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF / SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/postgresql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PostgreSQL / DuckDB
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Référence
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Référence
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/metamodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Métamodèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ns/1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vocabulaire RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Glossaire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/tuning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Optimisation des performances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/bulk-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Import en masse et gros fichiers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rust-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le moteur Rust
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le bac à sable
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/arrow-flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Arrow Flight
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/matching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Liens candidats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Preuves (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/graph-vs-relational/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graphe vs Relationnel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Préparation pour l'IA
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/interoperability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interopérabilité des standards
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rdf-case-study/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Étude de cas : RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Projet
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Projet
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/presentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Présentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  FAQ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contribuer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Assurance qualité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Passer à la 0.6
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Journal des modifications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-un-fichier-mal-forme-lu-malgre-tout" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Un fichier mal formé, lu malgré tout
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-le-mode-strict-refuse-le-fichier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Le mode strict refuse le fichier
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-les-limites-de-securite-arretent-un-arbre-trop-profond" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Les limites de sécurité arrêtent un arbre trop profond
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-trop-derreurs-comptent-comme-une-limite" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Trop d'erreurs comptent comme une limite
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-bombes-dentites-et-entites-externes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Bombes d'entités et entités externes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-deux-moteurs-lisent-le-xml" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Deux moteurs lisent le XML
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-les-gros-fichiers-arrivent-par-blocs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Les gros fichiers arrivent par blocs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercices
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifiez-vos-acquis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérifiez vos acquis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Accueil
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Programme de formation
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../module-08-linked-data/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Niveau 2 : avancé
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="module-13-fichiers-volumineux-mal-formes-ou-douteux">Module 13 : Fichiers volumineux, mal formés ou douteux<a class="headerlink" href="#module-13-fichiers-volumineux-mal-formes-ou-douteux" title="Lien permanent">&para;</a></h1>
+<div class="admonition info">
+<p class="admonition-title">Objectifs d'apprentissage</p>
+<p>À la fin de ce module, vous saurez :</p>
+<ul>
+<li><strong>O1.</strong> Lire un fichier mal formé en mode tolérant et en mode strict (<code>recover=</code>, <code>--strict-parsing</code>), et dire ce que chaque mode vous coûte.</li>
+<li><strong>O2.</strong> Reconnaître une <code>XMLLimitError</code>, expliquer la limite de sécurité qui la cause, et lever les limites avec <code>huge_tree</code> (<code>DDIGRAPH_XML_HUGE_TREE</code>) seulement pour un fichier de confiance.</li>
+<li><strong>O3.</strong> Montrer que ddigraph refuse une bombe d'entités et ne lit jamais une entité externe, quels que soient les réglages.</li>
+<li><strong>O4.</strong> Choisir le moteur qui lit un fichier avec <code>--engine auto|lxml|rust</code>, et prévoir celui que choisit <code>auto</code>.</li>
+<li><strong>O5.</strong> Lire un gros fichier par blocs avec <code>chunk_size</code> et <code>memory_limit</code>, et dire quand arrive le premier bloc.</li>
+</ul>
+</div>
+<p><strong>Prérequis :</strong> <a href="../module-12-your-own-pipeline/">Module 12</a></p>
+<p><strong>Durée :</strong> 50 min en autonomie / 65 min avec instructeur.</p>
+<p><strong>Besoins :</strong> Aucun serveur.</p>
+<p><strong>Nouveau dans ce module :</strong> <code>recover=</code>, <code>--strict-parsing</code>, <code>XMLLimitError</code>, <code>huge_tree</code>, <code>DDIGRAPH_XML_HUGE_TREE</code>, <code>--engine</code>, <code>DDIGRAPH_ENGINE</code>, <code>chunk_size</code>, <code>memory_limit</code>, <code>--memory-limit</code></p>
+<hr />
+<h2 id="1-un-fichier-mal-forme-lu-malgre-tout">1. Un fichier mal formé, lu malgré tout<a class="headerlink" href="#1-un-fichier-mal-forme-lu-malgre-tout" title="Lien permanent">&para;</a></h2>
+<p>Jusqu'ici, chaque fichier était bien formé. Les vrais fichiers ne sont pas
+toujours aussi propres. Quelqu'un en modifie un à la main et tape <code>&amp;</code> au lieu
+de <code>&amp;amp;</code>. Un outil coupe un fichier en plein milieu. Quelqu'un vous envoie
+un fichier conçu pour nuire.</p>
+<p>Ce module provoque chaque problème exprès, en quelques lignes de Python,
+pour que vous voyiez comment ddigraph réagit. Les fichiers fautifs sont des
+copies de l'Enquête sur la population active d'exemple,
+<code>tests/fixtures/lfs_codebook.xml</code>, avec un défaut ajouté : aucun n'est un
+vrai fichier. Commencez par une copie qui contient une seule erreur.
+Quelqu'un a modifié à la main le libellé de la variable EDUC, en « Highest
+level of education &amp; training », avec un <code>&amp;</code> nu. XML exige <code>&amp;amp;</code> à cet
+endroit.</p>
+<p>Par défaut, ddigraph est <strong>tolérant</strong> (il <em>récupère</em>) : libxml2, l'analyseur
+XML sous lxml, passe l'erreur et continue.</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+<span class="c1"># Une copie du Codebook de l'enquête avec une erreur : un &amp; nu dans un libellé</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">LABEL</span> <span class="o">=</span> <span class="s2">"&lt;labl&gt;Highest level of education&lt;/labl&gt;"</span>
+<span class="n">broken</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">LABEL</span><span class="p">,</span> <span class="s2">"&lt;labl&gt;Highest level of education &amp; training&lt;/labl&gt;"</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"broken.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">broken</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+<span class="n">nodes</span> <span class="o">=</span> <span class="p">[</span><span class="n">node</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"broken.xml"</span><span class="p">)</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Nodes:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">nodes</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="o">==</span> <span class="s2">"Variable"</span><span class="p">:</span>
+        <span class="n">label</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"label"</span><span class="p">]</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span> <span class="nb">repr</span><span class="p">(</span><span class="n">label</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">label</span><span class="p">))</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Nodes: 80
+Text(value='SEX', lang=None) 'Sex of the person'
+Text(value='AGE', lang=None) 'Age in completed years'
+Text(value='AGEGRP', lang=None) 'Age group'
+Text(value='REGION', lang=None) 'Region of residence'
+Text(value='EDUC', lang=None) 'Highest level of education  training'
+Text(value='ILOSTAT', lang=None) 'Labour force status (ILO)'
+Text(value='HOURS', lang=None) 'Usual weekly hours in the main job'
+</code></pre></div>
+<p>Le fichier a les mêmes 80 nœuds que le fichier propre de l'enquête. Mais
+regardez EDUC : l'analyseur a laissé tomber le <code>&amp;</code>, et le libellé se lit
+maintenant <code>Highest level of education  training</code>, avec deux espaces. Rien
+n'a échoué. Un avertissement, <code>Recovered DDI XML parse error</code>, est allé
+dans le journal, et c'est tout.</p>
+<p>Voilà le prix du mode tolérant. Vous obtenez un graphe, mais certaines de
+ses parties peuvent différer de ce que l'auteur voulait, et seul le journal
+le dit.</p>
+<h2 id="2-le-mode-strict-refuse-le-fichier">2. Le mode strict refuse le fichier<a class="headerlink" href="#2-le-mode-strict-refuse-le-fichier" title="Lien permanent">&para;</a></h2>
+<p>Le mode <strong>strict</strong> est l'autre choix. L'analyseur s'arrête à la première
+erreur de syntaxe, avec sa ligne et sa colonne. En Python, passez
+<code>recover=False</code> à <code>iter_graph</code> :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">lxml</span><span class="w"> </span><span class="kn">import</span> <span class="n">etree</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">LABEL</span> <span class="o">=</span> <span class="s2">"&lt;labl&gt;Highest level of education&lt;/labl&gt;"</span>
+<span class="n">broken</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">LABEL</span><span class="p">,</span> <span class="s2">"&lt;labl&gt;Highest level of education &amp; training&lt;/labl&gt;"</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"broken.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">broken</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"broken.xml"</span><span class="p">,</span> <span class="n">recover</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+        <span class="k">pass</span>
+<span class="k">except</span> <span class="n">etree</span><span class="o">.</span><span class="n">XMLSyntaxError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Refused:"</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">msg</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Refused: xmlParseEntityRef: no name, line 87, column 41
+</code></pre></div>
+<p>En ligne de commande, <code>load</code> est tolérant, sauf si vous passez
+<code>--strict-parsing</code> (<code>DDIGRAPH_STRICT_PARSING</code>). Un chargement strict lit
+tout le fichier une première fois avant d'écrire quoi que ce soit : un
+fichier refusé laisse donc la base telle quelle. Un essai à blanc
+(<code>--dry-run</code>) n'a besoin d'aucune base, vous pouvez donc essayer les deux
+ici :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="c1"># La même copie fautive, faite avec sed (\&amp; est un &amp; littéral pour sed)</span>
+sed<span class="w"> </span><span class="s1">'s|&lt;labl&gt;Highest level of education&lt;/labl&gt;|&lt;labl&gt;Highest level of education \&amp; training&lt;/labl&gt;|'</span><span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>&gt;<span class="w"> </span>broken.xml
+
+<span class="c1"># Tolérant (par défaut) : le chargement aboutit, et le journal nomme l'erreur</span>
+ddigraph<span class="w"> </span>load<span class="w"> </span>broken.xml<span class="w"> </span>--dry-run<span class="w"> </span><span class="m">2</span>&gt;<span class="w"> </span>log.txt<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span>
+grep<span class="w"> </span>-o<span class="w"> </span><span class="s2">"Recovered DDI XML parse error.*"</span><span class="w"> </span>log.txt
+
+<span class="c1"># Strict : le chargement s'arrête avant d'écrire quoi que ce soit</span>
+ddigraph<span class="w"> </span>load<span class="w"> </span>broken.xml<span class="w"> </span>--dry-run<span class="w"> </span>--strict-parsing<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="w"> </span>error.txt<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Refused: </span><span class="k">$(</span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span><span class="w"> </span>error.txt<span class="k">)</span><span class="s2">"</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Ingestion complete: dataset_id=broken, nodes_written=80, relationships_written=48, stubs=0, references=41, resolved=41, unresolved=0, conflicts=0
+Recovered DDI XML parse error column=41 dataset_id=broken line=87 parse_error="xmlParseEntityRef: no name"
+Refused: .../broken.xml: not well-formed XML: xmlParseEntityRef: no name, line 87, column 41
+</code></pre></div>
+<p>Les comptes sont ceux du fichier propre de l'enquête : chaque référence
+est résolue, et il n'y a aucun conflit. Seul le journal montre donc que
+quelque chose s'est mal passé. Avec <code>--strict-parsing</code>, les conflits font
+aussi refuser un fichier :
+<a href="../../user-guide/identity/#conflits-et-analyse-stricte">l'identité des nœuds</a>
+les explique.</p>
+<p>Quel mode choisir ? Le mode tolérant quand vous explorez un fichier pour
+voir ce qu'il contient. Le mode strict quand un chargement alimente quelque
+chose sur quoi des gens comptent, comme un catalogue. Là, un libellé changé
+en silence est pire qu'un chargement qui s'arrête.</p>
+<h2 id="3-les-limites-de-securite-arretent-un-arbre-trop-profond">3. Les limites de sécurité arrêtent un arbre trop profond<a class="headerlink" href="#3-les-limites-de-securite-arretent-un-arbre-trop-profond" title="Lien permanent">&para;</a></h2>
+<p>libxml2 a des <strong>limites de sécurité</strong>. Il s'arrête à un texte de plus de
+10 Mo, à un arbre de plus de 256 niveaux et à un nom de plus de 50 000
+caractères. Un petit fichier peut décrire un arbre énorme, et ces limites
+l'arrêtent avant qu'il n'épuise votre mémoire. ddigraph transforme un tel
+arrêt en <code>XMLLimitError</code>, une <code>ValueError</code> dont le message dit quoi faire.</p>
+<p>Un fichier trop profond se construit en quelques lignes : 300 éléments
+<code>&lt;notes&gt;</code>, chacun dans le précédent, après le libellé de HOURS. Aucun vrai
+fichier n'imbrique des notes ainsi. Cette copie est faite pour dépasser la
+limite.</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.utils.parsing</span><span class="w"> </span><span class="kn">import</span> <span class="n">XMLLimitError</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">LABEL</span> <span class="o">=</span> <span class="s2">"&lt;labl&gt;Usual weekly hours in the main job&lt;/labl&gt;"</span>
+<span class="n">deep</span> <span class="o">=</span> <span class="s2">"&lt;notes&gt;"</span> <span class="o">*</span> <span class="mi">300</span> <span class="o">+</span> <span class="s2">"&lt;/notes&gt;"</span> <span class="o">*</span> <span class="mi">300</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"deep.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">LABEL</span><span class="p">,</span> <span class="n">LABEL</span> <span class="o">+</span> <span class="n">deep</span><span class="p">),</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">count</span><span class="p">(</span><span class="o">**</span><span class="n">options</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return how many nodes ddigraph reads from deep.xml."""</span>
+    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">)</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"deep.xml"</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">))</span>
+
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">count</span><span class="p">()</span>
+<span class="k">except</span> <span class="n">XMLLimitError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"XMLLimitError:"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">": "</span><span class="p">)[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Hint names the setting:"</span><span class="p">,</span> <span class="s2">"DDIGRAPH_XML_HUGE_TREE"</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"With huge_tree:"</span><span class="p">,</span> <span class="n">count</span><span class="p">(</span><span class="n">huge_tree</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span> <span class="s2">"nodes"</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>XMLLimitError: the XML parser stopped at line 109
+Hint names the setting: True
+With huge_tree: 80 nodes
+</code></pre></div>
+<p><code>huge_tree=True</code> lève les limites : un arbre peut alors avoir 2 048 niveaux,
+et un texte environ 1 Go. En ligne de commande, définissez
+<code>DDIGRAPH_XML_HUGE_TREE=true</code>, ou passez <code>--tune xml_huge_tree=true</code> à un
+seul chargement. Toutes les commandes qui lisent du XML DDI suivent ce
+réglage :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span>
+<span class="s2">from pathlib import Path</span>
+<span class="s2">text = Path('tests/fixtures/lfs_codebook.xml').read_text(encoding='utf-8')</span>
+<span class="s2">label = '&lt;labl&gt;Usual weekly hours in the main job&lt;/labl&gt;'</span>
+<span class="s2">deep = '&lt;notes&gt;' * 300 + '&lt;/notes&gt;' * 300</span>
+<span class="s2">Path('deep.xml').write_text(text.replace(label, label + deep), encoding='utf-8')</span>
+<span class="s2">"</span>
+ddigraph<span class="w"> </span>preview<span class="w"> </span>deep.xml<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Without the setting: refused"</span>
+<span class="nv">DDIGRAPH_XML_HUGE_TREE</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span>ddigraph<span class="w"> </span>preview<span class="w"> </span>deep.xml<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span>2p
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Without the setting: refused
+Nodes: 80   Relationships: 48
+</code></pre></div>
+<p>Levez les limites <strong>seulement pour un fichier de confiance</strong>, et seulement
+là où personne d'autre ne peut envoyer de fichiers au processus. Sur un
+serveur qui reçoit des téléversements, laissez le réglage désactivé.
+<a href="../../reference/configuration/#fichiers-xml-volumineux">Fichiers XML très volumineux</a>
+donne la règle complète.</p>
+<h2 id="4-trop-derreurs-comptent-comme-une-limite">4. Trop d'erreurs comptent comme une limite<a class="headerlink" href="#4-trop-derreurs-comptent-comme-une-limite" title="Lien permanent">&para;</a></h2>
+<p>libxml2 ne signale que les 100 premières erreurs de syntaxe d'un fichier.
+Au-delà, une lecture tolérante pourrait dépasser une limite de sécurité
+sans rien dire. ddigraph traite donc un fichier de 100 erreurs de syntaxe
+ou plus comme un fichier hors limite, même en mode tolérant. Cette copie
+répète 100 fois la même note, avec un <code>&amp;</code> nu, après le libellé de HOURS.
+Elle est faite pour dépasser la limite :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.utils.parsing</span><span class="w"> </span><span class="kn">import</span> <span class="n">XMLLimitError</span>
+
+<span class="c1"># 100 notes, chacune avec un &amp; nu dans son texte : 100 erreurs de syntaxe</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">LABEL</span> <span class="o">=</span> <span class="s2">"&lt;labl&gt;Usual weekly hours in the main job&lt;/labl&gt;"</span>
+<span class="n">notes</span> <span class="o">=</span> <span class="s2">"&lt;notes&gt;Count paid &amp; unpaid overtime.&lt;/notes&gt;"</span> <span class="o">*</span> <span class="mi">100</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"messy.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">LABEL</span><span class="p">,</span> <span class="n">LABEL</span> <span class="o">+</span> <span class="n">notes</span><span class="p">),</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="nb">list</span><span class="p">(</span><span class="n">iter_graph</span><span class="p">(</span><span class="s2">"messy.xml"</span><span class="p">))</span>
+<span class="k">except</span> <span class="n">XMLLimitError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">". "</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>messy.xml: the XML parser found at least 100 syntax errors, the first at line 109: xmlParseEntityRef: no name
+</code></pre></div>
+<p>La solution est de corriger le fichier. Si vous lui faites confiance,
+<code>huge_tree=True</code> le lit, et ddigraph journalise un avertissement : des
+parties du fichier peuvent manquer.</p>
+<h2 id="5-bombes-dentites-et-entites-externes">5. Bombes d'entités et entités externes<a class="headerlink" href="#5-bombes-dentites-et-entites-externes" title="Lien permanent">&para;</a></h2>
+<p>Un fichier XML peut déclarer des <strong>entités</strong> : des noms courts qui
+remplacent un texte plus long. Cela ouvre deux attaques classiques.</p>
+<ul>
+<li>Une <strong>bombe d'entités</strong> (dite aussi « billion laughs ») déclare des
+  entités qui se répètent les unes les autres. Dix niveaux de dix copies
+  donnent un milliard de copies, à partir d'un fichier de quelques
+  kilo-octets.</li>
+<li>Une <strong>entité externe</strong> nomme un fichier ou une URL. Un analyseur imprudent
+  la lit et met son texte dans le document : un fichier DDI pourrait alors
+  divulguer un fichier de votre disque.</li>
+</ul>
+<p>Construisez une bombe exprès : déclarez les entités dans une copie du
+fichier de l'enquête, et employez la dernière comme nom de la variable
+HOURS :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.utils.parsing</span><span class="w"> </span><span class="kn">import</span> <span class="n">XMLLimitError</span>
+
+<span class="c1"># e1 vaut dix copies de e0, e2 dix copies de e1… e9 vaut 10**9 « ha »</span>
+<span class="n">entities</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'&lt;!ENTITY e0 "ha"&gt;'</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">):</span>
+    <span class="n">ten_copies</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"&amp;e</span><span class="si">{</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">;"</span> <span class="o">*</span> <span class="mi">10</span>
+    <span class="n">entities</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;!ENTITY e</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1"> "</span><span class="si">{</span><span class="n">ten_copies</span><span class="si">}</span><span class="s1">"&gt;'</span><span class="p">)</span>
+<span class="n">doctype</span> <span class="o">=</span> <span class="s2">"&lt;!DOCTYPE codeBook ["</span> <span class="o">+</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">entities</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"]&gt;</span><span class="se">\n</span><span class="s2">"</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">body</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>  <span class="c1"># le fichier sans sa déclaration XML</span>
+<span class="n">bomb</span> <span class="o">=</span> <span class="n">doctype</span> <span class="o">+</span> <span class="n">body</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'name="HOURS"'</span><span class="p">,</span> <span class="s1">'name="&amp;e9;"'</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"bomb.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">bomb</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"bomb.xml: about </span><span class="si">{</span><span class="n">Path</span><span class="p">(</span><span class="s1">'bomb.xml'</span><span class="p">)</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="mi">1000</span><span class="si">}</span><span class="s2"> KB"</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">huge_tree</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="nb">list</span><span class="p">(</span><span class="n">iter_graph</span><span class="p">(</span><span class="s2">"bomb.xml"</span><span class="p">,</span> <span class="n">huge_tree</span><span class="o">=</span><span class="n">huge_tree</span><span class="p">))</span>
+    <span class="k">except</span> <span class="n">XMLLimitError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"huge_tree=</span><span class="si">{</span><span class="n">huge_tree</span><span class="si">}</span><span class="s2">:"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">". "</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>bomb.xml: about 6 KB
+huge_tree=False: The file's entities expand far beyond its own size, so it is not read.
+huge_tree=True: The file's entities expand far beyond its own size, so it is not read.
+</code></pre></div>
+<p><code>huge_tree</code> n'y change rien, et c'est voulu. Aucun fichier de confiance n'a
+besoin d'un milliard de copies de quoi que ce soit.</p>
+<p>Voici maintenant une entité externe, qui pointe vers un fichier du disque :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+
+<span class="n">doctype</span> <span class="o">=</span> <span class="s1">'&lt;!DOCTYPE codeBook [&lt;!ENTITY secret SYSTEM "file:///etc/hostname"&gt;]&gt;</span><span class="se">\n</span><span class="s1">'</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">body</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>  <span class="c1"># le fichier sans sa déclaration XML</span>
+<span class="n">LABEL</span> <span class="o">=</span> <span class="s2">"&lt;labl&gt;Usual weekly hours in the main job&lt;/labl&gt;"</span>
+<span class="n">leak</span> <span class="o">=</span> <span class="n">doctype</span> <span class="o">+</span> <span class="n">body</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">LABEL</span><span class="p">,</span> <span class="s2">"&lt;labl&gt;&amp;secret;&lt;/labl&gt;"</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"leak.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">leak</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"leak.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"HOURS"</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"Label of HOURS:"</span><span class="p">,</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"label"</span><span class="p">))</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>
+</code></pre></div>
+<p>Le libellé est vide : ddigraph n'a jamais ouvert le fichier. Il ne lit
+aucune DTD, ne va jamais chercher quoi que ce soit sur le réseau, et laisse
+telle quelle une entité dans le texte d'un élément. Un fichier qui déclare
+une entité dont le texte contient du balisage est refusé avec une
+<code>ValueError</code>, car on ne peut pas le lire sans développer l'entité. La
+<a href="../../reference/cli/#fichiers-non-fiables-et-volumineux">référence de la CLI</a> liste
+ces règles. Pour les fichiers d'inconnus, <a href="../../advanced/sandbox/">le bac à sable</a>
+ajoute un second mur autour de l'analyseur.</p>
+<h2 id="6-deux-moteurs-lisent-le-xml">6. Deux moteurs lisent le XML<a class="headerlink" href="#6-deux-moteurs-lisent-le-xml" title="Lien permanent">&para;</a></h2>
+<p>ddigraph a deux <strong>moteurs</strong>, deux programmes qui lisent un fichier XML DDI
+pour en tirer le même graphe :</p>
+<ul>
+<li><strong>lxml</strong> est du code Python au-dessus de libxml2. C'est la référence.</li>
+<li><strong>rust</strong> est le moteur compilé du paquet <code>ddigraph-core</code>. Il lit un
+  fichier 5 à 7,5 fois plus vite, mais garde tout le fichier en mémoire, et
+  il ne lit que du XML bien formé : il n'est jamais tolérant.</li>
+</ul>
+<p><code>--engine</code> (<code>DDIGRAPH_ENGINE</code>, ou <code>engine=</code> en Python) en choisit un. <code>lxml</code>
+et <code>rust</code> imposent un moteur. <code>auto</code>, la valeur par défaut, prend rust
+quand deux conditions sont réunies :</p>
+<ol>
+<li>Le moteur compilé est installé. Certaines installations n'ont qu'un
+   paquet de remplacement, sans moteur.</li>
+<li>Son pic de mémoire tient dans la limite de mémoire. Ce pic vaut la
+   taille du fichier fois 64 pour Codebook, 16 pour DDI-L et 8 pour DDI-CDI.</li>
+</ol>
+<p>Sinon, <code>auto</code> prend lxml. Il se rabat aussi sur lxml pour un fichier que le
+moteur rust refuse, comme notre copie fautive, mais pas pour un fichier
+au-delà d'une limite de sécurité. <code>auto</code> vous donne donc toujours le graphe
+de lxml :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">graph</span><span class="p">(</span><span class="n">engine</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return the key and label of each node that an engine reads."""</span>
+    <span class="n">chunks</span> <span class="o">=</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="n">engine</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[(</span><span class="n">node</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span><span class="p">)</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunks</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">]</span>
+
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"auto gives the lxml graph:"</span><span class="p">,</span> <span class="n">graph</span><span class="p">(</span><span class="s2">"auto"</span><span class="p">)</span> <span class="o">==</span> <span class="n">graph</span><span class="p">(</span><span class="s2">"lxml"</span><span class="p">))</span>
+
+<span class="c1"># La règle que suit auto : le plus gros fichier que chaque saveur confie à rust</span>
+<span class="n">peak</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"codebook"</span><span class="p">:</span> <span class="mi">64</span><span class="p">,</span> <span class="s2">"lifecycle"</span><span class="p">:</span> <span class="mi">16</span><span class="p">,</span> <span class="s2">"cdi"</span><span class="p">:</span> <span class="mi">8</span><span class="p">}</span>
+<span class="k">for</span> <span class="n">limit_mb</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">256</span><span class="p">,</span> <span class="mi">1024</span><span class="p">):</span>
+    <span class="n">sizes</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">flavor</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">limit_mb</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="n">factor</span><span class="si">}</span><span class="s2"> MB"</span> <span class="k">for</span> <span class="n">flavor</span><span class="p">,</span> <span class="n">factor</span> <span class="ow">in</span> <span class="n">peak</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"--memory-limit </span><span class="si">{</span><span class="n">limit_mb</span><span class="si">}</span><span class="s2">: rust reads up to </span><span class="si">{</span><span class="n">sizes</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>auto gives the lxml graph: True
+--memory-limit 256: rust reads up to codebook 4 MB, lifecycle 16 MB, cdi 32 MB
+--memory-limit 1024: rust reads up to codebook 16 MB, lifecycle 64 MB, cdi 128 MB
+</code></pre></div>
+<p>Le moteur compilé est-il installé sur votre machine ? Demandez-le par son
+nom. S'il est là, il donne le même aperçu que lxml. Sinon, la commande
+s'arrête avec un message qui dit comment le construire. La dernière ligne
+dépend de votre installation, d'où le <code>...</code> dans le résultat ci-dessous :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>preview<span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>--engine<span class="w"> </span>lxml<span class="w"> </span>&gt;<span class="w"> </span>lxml.txt
+<span class="k">if</span><span class="w"> </span>ddigraph<span class="w"> </span>preview<span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>--engine<span class="w"> </span>rust<span class="w"> </span>&gt;<span class="w"> </span>rust.txt<span class="w"> </span><span class="m">2</span>&gt;<span class="w"> </span>error.txt<span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">  </span>cmp<span class="w"> </span>-s<span class="w"> </span>lxml.txt<span class="w"> </span>rust.txt<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"rust engine: installed, same preview as lxml"</span>
+<span class="k">else</span>
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"rust engine: not installed, </span><span class="k">$(</span>grep<span class="w"> </span>-o<span class="w"> </span><span class="s1">'pip install --force-reinstall ./rust'</span><span class="w"> </span>error.txt<span class="k">)</span><span class="s2">"</span>
+<span class="k">fi</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>rust engine: ...
+</code></pre></div>
+<p>La page <a href="../../advanced/rust-engine/">Le moteur Rust</a> décrit les rares cas où
+les deux moteurs diffèrent, et comment construire le moteur vous-même.</p>
+<h2 id="7-les-gros-fichiers-arrivent-par-blocs">7. Les gros fichiers arrivent par blocs<a class="headerlink" href="#7-les-gros-fichiers-arrivent-par-blocs" title="Lien permanent">&para;</a></h2>
+<p><code>iter_graph</code> ne vous remet jamais tout le graphe d'un coup. Il produit des
+<strong>blocs</strong> (<em>chunks</em>) : des listes d'au plus <code>chunk_size</code> nœuds, ou
+<code>chunk_size</code> relations. Un chargement écrit chaque bloc en une transaction.
+Votre propre code peut traiter chaque bloc puis l'oublier : sa mémoire
+reste petite.</p>
+<p>Un fichier plus gros se fabrique facilement à partir de l'enquête.
+Certaines archives publient un <strong>fichier harmonisé</strong> : un seul fichier de
+données qui contient les mêmes variables pour de nombreux trimestres,
+chacune sous son propre nom, comme <code>SEX_1996Q1</code>. Construisez le Codebook
+d'un tel fichier. Il contient les 7 variables de l'enquête pour chaque
+trimestre de 1996 à 2025 : 840 variables, chacune avec sa question, son
+concept et sa liste de codes complète. Lisez-le ensuite par blocs :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+
+<span class="c1"># Les 7 variables de l'enquête, avec leurs questions, concepts et listes de codes</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">start</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"&lt;dataDscr&gt;"</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="s2">"&lt;dataDscr&gt;"</span><span class="p">)</span>
+<span class="n">variables</span> <span class="o">=</span> <span class="n">text</span><span class="p">[</span><span class="n">start</span> <span class="p">:</span> <span class="n">text</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"&lt;/dataDscr&gt;"</span><span class="p">)]</span>
+
+<span class="c1"># Une copie par trimestre : V1 devient V1_1996Q1, SEX devient SEX_1996Q1, etc.</span>
+<span class="n">quarters</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">year</span><span class="si">}</span><span class="s2">Q</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">year</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1996</span><span class="p">,</span> <span class="mi">2026</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">)]</span>
+<span class="n">copies</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s1">'(ID|name)="([^"]+)"'</span><span class="p">,</span> <span class="sa">rf</span><span class="s1">'\1="\2_</span><span class="si">{</span><span class="n">q</span><span class="si">}</span><span class="s1">"'</span><span class="p">,</span> <span class="n">variables</span><span class="p">)</span> <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">quarters</span><span class="p">)</span>
+<span class="n">head</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s1">'&lt;codeBook xmlns="ddi:codebook:2_6"&gt;&lt;stdyDscr&gt;&lt;citation&gt;&lt;titlStmt&gt;'</span>
+    <span class="s2">"&lt;titl&gt;Labour Force Survey, harmonised file 1996 to 2025&lt;/titl&gt;"</span>
+    <span class="s2">"&lt;/titlStmt&gt;&lt;/citation&gt;&lt;/stdyDscr&gt;"</span>
+    <span class="s1">'&lt;fileDscr ID="F1"&gt;&lt;fileTxt&gt;&lt;fileName&gt;lfs_1996_2025.csv&lt;/fileName&gt;&lt;/fileTxt&gt;&lt;/fileDscr&gt;'</span>
+<span class="p">)</span>
+<span class="c1"># newline="\n" écrit les mêmes octets sous Windows : la taille est la même</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"big.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span>
+    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">head</span><span class="si">}</span><span class="s2">&lt;dataDscr&gt;</span><span class="si">{</span><span class="n">copies</span><span class="si">}</span><span class="s2">&lt;/dataDscr&gt;&lt;/codeBook&gt;"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"big.xml: </span><span class="si">{</span><span class="n">Path</span><span class="p">(</span><span class="s1">'big.xml'</span><span class="p">)</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> bytes"</span><span class="p">)</span>
+
+<span class="n">chunks</span> <span class="o">=</span> <span class="n">nodes</span> <span class="o">=</span> <span class="n">relationships</span> <span class="o">=</span> <span class="n">largest</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"big.xml"</span><span class="p">,</span> <span class="n">chunk_size</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span> <span class="n">memory_limit</span><span class="o">=</span><span class="mi">16</span> <span class="o">*</span> <span class="mi">2</span><span class="o">**</span><span class="mi">20</span><span class="p">):</span>
+    <span class="n">chunks</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="n">nodes</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">)</span>
+    <span class="n">relationships</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">)</span>
+    <span class="n">largest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">largest</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">relationships</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Chunks:"</span><span class="p">,</span> <span class="n">chunks</span><span class="p">,</span> <span class="s2">"- largest:"</span><span class="p">,</span> <span class="n">largest</span><span class="p">,</span> <span class="s2">"items"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Nodes:"</span><span class="p">,</span> <span class="n">nodes</span><span class="p">,</span> <span class="s2">"- relationships:"</span><span class="p">,</span> <span class="n">relationships</span><span class="p">)</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>big.xml: 484,238 bytes
+Chunks: 22 - largest: 500 items
+Nodes: 6487 - relationships: 4922
+</code></pre></div>
+<p>Deux réglages façonnent le flux :</p>
+<ul>
+<li><code>chunk_size</code> (<code>--chunk-size</code>, 200 par défaut) plafonne chaque bloc. Il
+  change le nombre de transactions, jamais le graphe.</li>
+<li><code>memory_limit</code> (<code>--memory-limit</code> en Mo, 256 par défaut, au moins 16)
+  plafonne la mémoire que ddigraph utilise pour trier ce qu'il lit.
+  Au-delà, le tri déborde dans des fichiers temporaires.</li>
+</ul>
+<p>Un point surprend souvent : <strong>le premier bloc n'arrive qu'une fois tout le
+fichier lu</strong>. ddigraph doit voir chaque élément avant de pouvoir fixer
+chaque clé et chaque référence. Un gros fichier marque donc une pause au
+début, puis défile vite.</p>
+<p>La même chose en ligne de commande, en essai à blanc :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<span class="s">import re</span>
+<span class="s">from pathlib import Path</span>
+
+<span class="s">text = Path("tests/fixtures/lfs_codebook.xml").read_text(encoding="utf-8")</span>
+<span class="s">start = text.index("&lt;dataDscr&gt;") + len("&lt;dataDscr&gt;")</span>
+<span class="s">variables = text[start : text.index("&lt;/dataDscr&gt;")]</span>
+<span class="s">quarters = [f"{year}Q{n}" for year in range(1996, 2026) for n in range(1, 5)]</span>
+<span class="s">copies = "".join(re.sub(r'(ID|name)="([^"]+)"', rf'\1="\2_{q}"', variables) for q in quarters)</span>
+<span class="s">head = (</span>
+<span class="s">    '&lt;codeBook xmlns="ddi:codebook:2_6"&gt;&lt;stdyDscr&gt;&lt;citation&gt;&lt;titlStmt&gt;'</span>
+<span class="s">    "&lt;titl&gt;Labour Force Survey, harmonised file 1996 to 2025&lt;/titl&gt;"</span>
+<span class="s">    "&lt;/titlStmt&gt;&lt;/citation&gt;&lt;/stdyDscr&gt;"</span>
+<span class="s">    '&lt;fileDscr ID="F1"&gt;&lt;fileTxt&gt;&lt;fileName&gt;lfs_1996_2025.csv&lt;/fileName&gt;&lt;/fileTxt&gt;&lt;/fileDscr&gt;'</span>
+<span class="s">)</span>
+<span class="s">Path("big.xml").write_text(f"{head}&lt;dataDscr&gt;{copies}&lt;/dataDscr&gt;&lt;/codeBook&gt;", encoding="utf-8")</span>
+<span class="s">EOF</span>
+ddigraph<span class="w"> </span>load<span class="w"> </span>big.xml<span class="w"> </span>--dry-run<span class="w"> </span>--chunk-size<span class="w"> </span><span class="m">500</span><span class="w"> </span>--memory-limit<span class="w"> </span><span class="m">16</span><span class="w"> </span><span class="m">2</span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Ingestion complete: dataset_id=big, nodes_written=6487, relationships_written=4922, stubs=0, references=4920, resolved=4920, unresolved=0, conflicts=0
+</code></pre></div>
+<p><a href="../../advanced/bulk-import/#gros-fichiers">Les gros fichiers</a> donne les mesures
+et les fichiers temporaires, et <a href="../../advanced/tuning/">le réglage des performances</a>
+les autres réglages.</p>
+<hr />
+<h2 id="exercices">Exercices<a class="headerlink" href="#exercices" title="Lien permanent">&para;</a></h2>
+<div class="admonition example">
+<p class="admonition-title">Mise en situation</p>
+<p>Votre équipe reçoit des fichiers DDI de trois partenaires. L'un modifie
+ses fichiers à la main, un autre envoie de très gros exports, et le
+troisième est nouveau pour vous. Vous préparez l'étape de lecture pour
+que chaque fichier soit lu sans risque, et que personne ne soit surpris
+par ce qu'elle fait.</p>
+</div>
+<p><strong>Exercice 1 (O1).</strong> L'équipe d'enquête modifie son fichier DDI-L à la
+main. Dans une copie de <code>tests/fixtures/lfs_lifecycle.xml</code>, la question
+HOURS commence maintenant par <code>How many paid &amp; unpaid hours a week</code>, avec
+un <code>&amp;</code> nu. Faites cette copie. Lisez-la en mode tolérant et affichez le
+texte de la question HOURS (identifiant DDI <code>q-hours</code>). Lisez-la ensuite
+en mode strict et affichez l'erreur. Enfin, corrigez la copie en écrivant
+<code>&amp;amp;</code>, et montrez qu'une lecture stricte donne maintenant le texte de la
+question avec son <code>&amp;</code>.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>Recovered: 'How many paid  unpaid hours a week do you usually work in your main job?'
+Strict: xmlParseEntityRef: no name, line 161, column 75
+Fixed: 'How many paid &amp; unpaid hours a week do you usually work in your main job?'
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">lxml</span><span class="w"> </span><span class="kn">import</span> <span class="n">etree</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">question</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return the text of the HOURS question that ddigraph reads from a DDI-L file."""</span>
+    <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ddi_id"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"q-hours"</span><span class="p">:</span>
+                <span class="n">text</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="p">[</span><span class="s2">"question_text"</span><span class="p">]</span>
+                <span class="k">return</span> <span class="n">text</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">Text</span><span class="p">)</span> <span class="k">else</span> <span class="n">text</span>
+
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">old</span> <span class="o">=</span> <span class="s2">"How many hours a week"</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"hand-edited.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span>
+    <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="s2">"How many paid &amp; unpaid hours a week"</span><span class="p">),</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Recovered:"</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="n">question</span><span class="p">(</span><span class="s2">"hand-edited.xml"</span><span class="p">)))</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">question</span><span class="p">(</span><span class="s2">"hand-edited.xml"</span><span class="p">,</span> <span class="n">recover</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">etree</span><span class="o">.</span><span class="n">XMLSyntaxError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Strict:"</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">msg</span><span class="p">)</span>
+
+<span class="n">Path</span><span class="p">(</span><span class="s2">"fixed.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span>
+    <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="s2">"How many paid &amp;amp; unpaid hours a week"</span><span class="p">),</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Fixed:"</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="n">question</span><span class="p">(</span><span class="s2">"fixed.xml"</span><span class="p">,</span> <span class="n">recover</span><span class="o">=</span><span class="kc">False</span><span class="p">)))</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>Recovered: 'How many paid  unpaid hours a week do you usually work in your main job?'
+Strict: xmlParseEntityRef: no name, line 161, column 75
+Fixed: 'How many paid &amp; unpaid hours a week do you usually work in your main job?'
+</code></pre></div>
+<p>La lecture tolérante perd le <code>&amp;</code> sans s'arrêter. La lecture stricte
+donne la ligne : vous pouvez corriger le fichier à la source, là où la
+correction doit se faire.</p>
+</details>
+<p><strong>Exercice 2 (O2).</strong> L'outil d'export d'un partenaire enveloppe son
+contenu dans de nombreux niveaux d'éléments. Simulez ce fichier : faites une
+copie du fichier DDI-CDI de l'enquête, <code>tests/fixtures/lfs_cdi.xml</code>, avec
+260 éléments <code>&lt;extra&gt;</code> imbriqués juste après la balise ouvrante de sa
+racine, <code>&lt;Wrapper&gt;</code>. Lisez-la avec <code>iter_graph</code>, et affichez le type de
+l'erreur.
+Lisez-la ensuite avec <code>huge_tree=True</code> et affichez le nombre de nœuds.
+Mettriez-vous <code>DDIGRAPH_XML_HUGE_TREE=true</code> sur un service web qui reçoit
+des téléversements ?</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>Refused: XMLLimitError
+With huge_tree: 91 nodes
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_cdi.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">root</span> <span class="o">=</span> <span class="s1">'&lt;Wrapper xmlns="http://ddialliance.org/Specification/DDI-CDI/1.0/XMLSchema/"&gt;'</span>
+<span class="n">deep</span> <span class="o">=</span> <span class="s2">"&lt;extra&gt;"</span> <span class="o">*</span> <span class="mi">260</span> <span class="o">+</span> <span class="s2">"&lt;/extra&gt;"</span> <span class="o">*</span> <span class="mi">260</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"deep-cdi.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">root</span> <span class="o">+</span> <span class="n">deep</span><span class="p">),</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="nb">list</span><span class="p">(</span><span class="n">iter_graph</span><span class="p">(</span><span class="s2">"deep-cdi.xml"</span><span class="p">))</span>
+<span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Refused:"</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
+<span class="n">nodes</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">)</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"deep-cdi.xml"</span><span class="p">,</span> <span class="n">huge_tree</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"With huge_tree:"</span><span class="p">,</span> <span class="n">nodes</span><span class="p">,</span> <span class="s2">"nodes"</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>Refused: XMLLimitError
+With huge_tree: 91 nodes
+</code></pre></div>
+<p>Non. Sur un service qui reçoit des téléversements, le prochain fichier
+profond peut venir d'un attaquant. Levez la limite pour un seul fichier
+de confiance, dans une seule commande, avec <code>DDIGRAPH_XML_HUGE_TREE=true</code>
+ou <code>--tune xml_huge_tree=true</code>, et laissez-la partout ailleurs.</p>
+</details>
+<p><strong>Exercice 3 (O3).</strong> Un nouveau partenaire envoie un fichier DDI-L.
+Vérifiez deux attaques sur une copie de <code>tests/fixtures/lfs_lifecycle.xml</code>.
+D'abord, ajoutez une entité externe qui nomme <code>file:///etc/passwd</code> et
+utilisez-la comme texte de la question SEX (identifiant DDI <code>q-sex</code>) :
+affichez le texte que lit ddigraph. Ensuite, ajoutez une bombe d'entités,
+utilisez-la dans l'attribut <code>xml:lang</code> du texte de cette question, et
+montrez que <code>huge_tree</code> ne la laisse pas passer.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>Question text: None
+Bomb refused, even with huge_tree: True
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.utils.parsing</span><span class="w"> </span><span class="kn">import</span> <span class="n">XMLLimitError</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_lifecycle.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">body</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>  <span class="c1"># le fichier sans sa déclaration XML</span>
+
+<span class="n">leak</span> <span class="o">=</span> <span class="s1">'&lt;!DOCTYPE FragmentInstance [&lt;!ENTITY secret SYSTEM "file:///etc/passwd"&gt;]&gt;</span><span class="se">\n</span><span class="s1">'</span>
+<span class="n">leak</span> <span class="o">+=</span> <span class="n">body</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"What is your sex?"</span><span class="p">,</span> <span class="s2">"&amp;secret;"</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"leak.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">leak</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"leak.xml"</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ddi_id"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"q-sex"</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"Question text:"</span><span class="p">,</span> <span class="n">node</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"question_text"</span><span class="p">))</span>
+
+<span class="n">entities</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'&lt;!ENTITY e0 "ha"&gt;'</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">):</span>
+    <span class="n">ten_copies</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"&amp;e</span><span class="si">{</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">;"</span> <span class="o">*</span> <span class="mi">10</span>
+    <span class="n">entities</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;!ENTITY e</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1"> "</span><span class="si">{</span><span class="n">ten_copies</span><span class="si">}</span><span class="s1">"&gt;'</span><span class="p">)</span>
+<span class="n">bomb</span> <span class="o">=</span> <span class="s2">"&lt;!DOCTYPE FragmentInstance ["</span> <span class="o">+</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">entities</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"]&gt;</span><span class="se">\n</span><span class="s2">"</span>
+<span class="n">bomb</span> <span class="o">+=</span> <span class="n">body</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'"en"&gt;What is your sex?'</span><span class="p">,</span> <span class="s1">'"&amp;e9;"&gt;What is your sex?'</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"bomb.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">bomb</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="nb">list</span><span class="p">(</span><span class="n">iter_graph</span><span class="p">(</span><span class="s2">"bomb.xml"</span><span class="p">,</span> <span class="n">huge_tree</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<span class="k">except</span> <span class="n">XMLLimitError</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Bomb refused, even with huge_tree: True"</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>Question text: None
+Bomb refused, even with huge_tree: True
+</code></pre></div>
+<p>L'entité externe n'est jamais lue : la question n'a donc aucun texte. La
+bombe est refusée quel que soit le réglage, car aucun fichier de
+confiance n'en a besoin.</p>
+</details>
+<p><strong>Exercice 4 (O4, O5).</strong> Un registre garde chaque version des métadonnées
+DDI-CDI de l'enquête : une version par trimestre des dix dernières années,
+40 en tout. Il les exporte dans un seul fichier. Construisez ce fichier à
+partir de <code>tests/fixtures/lfs_cdi.xml</code> : copiez 40 fois tout ce que
+contient l'élément racine, et donnez aux objets de la copie numéro n la
+version n. Lisez le fichier par blocs de 300, et affichez sa taille, le
+nombre de blocs et le nombre de nœuds. Déterminez ensuite le moteur que
+choisirait <code>auto</code> pour ce fichier, avec la limite de mémoire par défaut et
+avec <code>--memory-limit 16</code>, si le moteur compilé est installé.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>Size: 2.7 MB
+Chunks: 25 - nodes: 3601
+Default limit: rust
+--memory-limit 16: lxml
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_graph</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_cdi.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"&lt;Organization&gt;"</span><span class="p">),</span> <span class="n">text</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"&lt;/Wrapper&gt;"</span><span class="p">)</span>
+<span class="n">version_1</span> <span class="o">=</span> <span class="s2">"&lt;versionIdentifier&gt;1&lt;/versionIdentifier&gt;"</span>
+<span class="n">versions</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+    <span class="n">text</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">end</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">version_1</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"&lt;versionIdentifier&gt;</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">&lt;/versionIdentifier&gt;"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">41</span><span class="p">)</span>
+<span class="p">)</span>
+<span class="c1"># newline="\n" écrit les mêmes octets sous Windows : la taille est la même</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"all-versions.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span>
+    <span class="n">text</span><span class="p">[:</span><span class="n">start</span><span class="p">]</span> <span class="o">+</span> <span class="n">versions</span> <span class="o">+</span> <span class="n">text</span><span class="p">[</span><span class="n">end</span><span class="p">:],</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
+<span class="p">)</span>
+
+<span class="n">size</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"all-versions.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Size: </span><span class="si">{</span><span class="n">size</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="o">**</span><span class="mi">20</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> MB"</span><span class="p">)</span>
+<span class="n">chunks</span> <span class="o">=</span> <span class="n">nodes</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">iter_graph</span><span class="p">(</span><span class="s2">"all-versions.xml"</span><span class="p">,</span> <span class="n">chunk_size</span><span class="o">=</span><span class="mi">300</span><span class="p">):</span>
+    <span class="n">chunks</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="n">nodes</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">nodes</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Chunks:"</span><span class="p">,</span> <span class="n">chunks</span><span class="p">,</span> <span class="s2">"- nodes:"</span><span class="p">,</span> <span class="n">nodes</span><span class="p">)</span>
+
+<span class="c1"># Un fichier DDI-CDI compte pour 8 fois sa taille face à la limite de mémoire</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">limit_mb</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"Default limit"</span><span class="p">,</span> <span class="mi">256</span><span class="p">),</span> <span class="p">(</span><span class="s2">"--memory-limit 16"</span><span class="p">,</span> <span class="mi">16</span><span class="p">)):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">:"</span><span class="p">,</span> <span class="s2">"rust"</span> <span class="k">if</span> <span class="n">size</span> <span class="o">*</span> <span class="mi">8</span> <span class="o">&lt;=</span> <span class="n">limit_mb</span> <span class="o">*</span> <span class="mi">2</span><span class="o">**</span><span class="mi">20</span> <span class="k">else</span> <span class="s2">"lxml"</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>Size: 2.7 MB
+Chunks: 25 - nodes: 3601
+Default limit: rust
+--memory-limit 16: lxml
+</code></pre></div>
+<p>Chaque version est un nouvel objet pour ddigraph, car la version fait
+partie de son identité : 40 copies de 90 objets, plus le nœud Dataset.
+Pour le moteur rust, le fichier compte pour environ 22 Mo. Cela tient
+largement dans 256 Mo, mais pas dans 16 Mo : là, <code>auto</code> le lirait avec
+lxml. Dans les deux cas, vous obtenez le même graphe : seuls la vitesse
+et la mémoire changent.</p>
+</details>
+<hr />
+<h2 id="quiz">Quiz<a class="headerlink" href="#quiz" title="Lien permanent">&para;</a></h2>
+<details class="question" open="open">
+<summary>Question 1 (O1) : Un chargement tolérant d'un fichier modifié à la main se termine sans erreur. Que savez-vous de son graphe ?</summary>
+<p><strong>A.</strong> C'est le graphe que voulait l'auteur : libxml2 a corrigé les erreurs.</p>
+<p><strong>B.</strong> Il peut différer de ce que voulait l'auteur là où étaient les erreurs, et seul le journal le dit.</p>
+<p><strong>C.</strong> Il est vide après la première erreur.</p>
+<p><strong>D.</strong> Il ne contient aucun nœud d'un fragment qui avait une erreur.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Le mode tolérant passe une erreur en devinant, comme l'a
+montré le <code>&amp;</code> perdu dans <code>Highest level of education  training</code>.
+A est tentante : le chargement aboutit, il a donc l'air corrigé,
+mais libxml2 ne peut pas savoir ce que voulait l'auteur. Lisez les avertissements
+<code>Recovered DDI XML parse error</code>, ou chargez avec <code>--strict-parsing</code>.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 2 (O2) : Un fichier de votre propre équipe d'enquête échoue avec une XMLLimitError de profondeur. Que faites-vous ?</summary>
+<p><strong>A.</strong> Vous mettez <code>DDIGRAPH_XML_HUGE_TREE=true</code> dans l'environnement du serveur, pour que cela n'arrive plus.</p>
+<p><strong>B.</strong> Vous le chargez avec <code>--engine rust</code>, qui n'a pas de limites.</p>
+<p><strong>C.</strong> Vous faites confiance au fichier : vous levez la limite pour ce seul chargement avec <code>--tune xml_huge_tree=true</code>.</p>
+<p><strong>D.</strong> Vous supprimez des éléments jusqu'à ce que le fichier soit assez peu profond.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>C.</strong> La limite protège contre les fichiers hostiles, et celui-ci
+est le vôtre. A fonctionne, mais expose chaque téléversement
+suivant à une bombe de profondeur. B est faux : le moteur rust a les
+mêmes limites et lève la même <code>XMLLimitError</code>. D jette du vrai
+contenu.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 3 (O3) : Pourquoi huge_tree ne laisse-t-il pas passer une bombe d'entités ?</summary>
+<p><strong>A.</strong> Parce que la bombe est une erreur de syntaxe.</p>
+<p><strong>B.</strong> Parce qu'aucun fichier de confiance n'a besoin d'entités qui se développent en millions de fois la taille du fichier : ddigraph la refuse quel que soit le réglage.</p>
+<p><strong>C.</strong> Parce que <code>huge_tree</code> ne s'applique qu'au moteur rust.</p>
+<p><strong>D.</strong> Il la laisse passer : avec <code>huge_tree</code>, la bombe est lue lentement.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Une bombe est du XML bien formé : A est donc faux. Son danger
+est le développement lui-même. <code>huge_tree</code> existe pour les gros
+fichiers honnêtes, et un fichier honnête n'a jamais besoin de ce
+développement : la limite reste donc en place.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 4 (O4) : Le moteur compilé est installé. Quel moteur choisit auto pour un Codebook de 10 Mo, avec la limite de mémoire par défaut ?</summary>
+<p><strong>A.</strong> rust, parce qu'il est installé et plus rapide.</p>
+<p><strong>B.</strong> lxml, parce que 10 Mo fois 64 font 640 Mo, au-delà de la limite de 256 Mo.</p>
+<p><strong>C.</strong> rust, parce que les fichiers Codebook sont petits.</p>
+<p><strong>D.</strong> lxml, parce que <code>auto</code> choisit toujours lxml pour Codebook.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> <code>auto</code> compare le pic de mémoire du moteur, la taille du
+fichier fois 64 pour Codebook, à la limite. A est tentante :
+installé et plus rapide sont vrais tous les deux, mais le pic ne
+tient pas. Avec <code>--memory-limit 1024</code>, <code>auto</code> choisirait rust.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 5 (O5) : Vous lisez un fichier de 2 Go avec chunk_size=500. Quand votre code reçoit-il le premier bloc ?</summary>
+<p><strong>A.</strong> Dès que ddigraph a lu 500 éléments.</p>
+<p><strong>B.</strong> Une fois que ddigraph a lu tout le fichier.</p>
+<p><strong>C.</strong> Après 500 Mo.</p>
+<p><strong>D.</strong> Jamais : un fichier de 2 Go dépasse la limite de mémoire.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> ddigraph doit voir chaque élément avant de pouvoir fixer
+chaque clé et chaque référence : il lit donc d'abord tout le
+fichier, en triant dans la limite de mémoire. A est l'image tentante
+de la lecture en flux, mais elle donnerait des relations vers des
+nœuds encore inconnus. D est faux : au-delà de la limite, le tri
+utilise des fichiers temporaires.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 6 (O1, O4) : Vous chargez un fichier qui contient un &amp; nu, avec --engine rust. Que se passe-t-il ?</summary>
+<p><strong>A.</strong> Le moteur rust est tolérant, comme lxml.</p>
+<p><strong>B.</strong> Le chargement s'arrête : le moteur rust ne lit que du XML bien formé.</p>
+<p><strong>C.</strong> Le moteur rust passe le fichier à lxml.</p>
+<p><strong>D.</strong> Le <code>&amp;</code> est gardé tel quel.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Le moteur rust n'est jamais tolérant, quoi que dise
+<code>recover</code>. C est ce que fait <code>auto</code>, pas <code>rust</code> : seul <code>auto</code> se
+rabat sur lxml pour un fichier que le moteur refuse.</p>
+</details>
+</details>
+<hr />
+<h2 id="verifiez-vos-acquis">Vérifiez vos acquis<a class="headerlink" href="#verifiez-vos-acquis" title="Lien permanent">&para;</a></h2>
+<ul class="task-list">
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais lire un fichier mal formé en mode tolérant et en mode strict, et dire ce que chaque mode me coûte. (O1)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais reconnaître une <code>XMLLimitError</code>, expliquer sa limite, et lever les limites avec <code>huge_tree</code> seulement pour un fichier de confiance. (O2)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais montrer que ddigraph refuse une bombe d'entités et ne lit jamais une entité externe. (O3)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais choisir un moteur avec <code>--engine</code>, et prévoir celui que choisit <code>auto</code>. (O4)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais lire un gros fichier par blocs avec <code>chunk_size</code> et <code>memory_limit</code>, et dire quand arrive le premier bloc. (O5)</li>
+</ul>
+<hr />
+<p>Suivant : <a href="../module-14-grounding-a-model/">Module 14 : Ancrer un modèle de langage dans le graphe</a></p>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pied de page" >
+        
+          
+          <a href="../module-12-your-own-pipeline/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: 12. Votre propre pipeline">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Précédent
+              </span>
+              <div class="md-ellipsis">
+                12. Votre propre pipeline
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../module-14-grounding-a-model/" class="md-footer__link md-footer__link--next" aria-label="Suivant: 14. Ancrer un modèle">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Suivant
+              </span>
+              <div class="md-ellipsis">
+                14. Ancrer un modèle
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      &copy; 2026 Philippe Bisson - Licence MIT
+    </div>
+  
+  
+    Réalisé avec
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/pbisson44/ddigraph" target="_blank" rel="noopener" title="ddigraph sur GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://pypi.org/project/ddigraph/" target="_blank" rel="noopener" title="ddigraph sur PyPI" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://buymeacoffee.com/pbisson44" target="_blank" rel="noopener" title="Offrez-moi un café" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 21h18v-2H2M20 8h-2V5h2m0-2H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      
+<div class="md-progress" data-md-component="progress" role="progressbar" aria-label="Loading"></div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+          
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","search.share","search.suggest","toc.follow"],"redirect":"../../redirect.json","search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copié dans le presse-papier","clipboard.copy":"Copier dans le presse-papier","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 de plus sur cette page","search.result.more.other":"# de plus sur cette page","search.result.none":"Aucun document trouvé","search.result.one":"1 document trouvé","search.result.other":"# documents trouvés","search.result.placeholder":"Taper pour démarrer la recherche","search.result.term.missing":"Non trouvé","select.version":"Sélectionner la version"},"version":null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+    
+  <script>
+    document$.subscribe(function () {
+      var links = Array.prototype.slice.call(
+        document.querySelectorAll("a.md-select__link[data-dg-base]")
+      )
+      var lang = document.documentElement.getAttribute("lang")
+      var here = links.filter(function (link) { return link.hreflang === lang })[0]
+      var canonical = document.querySelector('link[rel="canonical"]')
+      var page = ""
+      if (here && canonical) {
+        var path = new URL(canonical.href).pathname
+        var base = here.getAttribute("data-dg-base")
+        if (path.indexOf(base) === 0) page = path.slice(base.length)
+      }
+      links.forEach(function (link) {
+        link.href = link.getAttribute("data-dg-base") + page
+      })
+    })
+  </script>
+
+  </body>
+</html>

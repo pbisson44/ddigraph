@@ -1,0 +1,5360 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="DDI to Knowledge Graph toolkit - transform DDI metadata into graph databases">
+      
+      
+      
+        <link rel="canonical" href="https://pbisson44.github.io/ddigraph/user-guide/relationships/">
+      
+      
+      
+      
+        <link rel="prev" href="../identity/">
+      
+      
+        <link rel="next" href="../fragments/">
+      
+      
+        
+          <link rel="alternate" href="/ddigraph/" hreflang="en">
+        
+          <link rel="alternate" href="/ddigraph/fr/" hreflang="fr">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/ddigraph.svg">
+      <meta name="generator" content="zensical-0.1.5">
+    
+    
+      
+        <title>Relationship Model - ddigraph</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Don't show this again">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            
+            ddigraph 0.6 reads every DDI flavor into one graph. Coming from 0.5?
+    <a href="../../project/upgrading/">Upgrading to 0.6</a>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="ddigraph" class="md-header__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ddigraph
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Relationship Model
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      
+<div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/user-guide/relationships/" hreflang="en" class="md-select__link" data-dg-base="/ddigraph/">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/fr/user-guide/relationships/" hreflang="fr" class="md-select__link" data-dg-base="/ddigraph/fr/">
+              Français
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/pbisson44/ddigraph" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../curriculum/" class="md-tabs__link">
+          
+  
+  Training curriculum
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../architecture/" class="md-tabs__link">
+          
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../backends/neo4j/" class="md-tabs__link">
+          
+  
+  Backends
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/cli/" class="md-tabs__link">
+          
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../advanced/tuning/" class="md-tabs__link">
+          
+  
+  Advanced
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/presentation/" class="md-tabs__link">
+          
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ddigraph" class="md-nav__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    ddigraph
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pbisson44/ddigraph" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Getting Started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quick Start
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/ten-minutes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10 Minutes to ddigraph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your First Queries
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../curriculum/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Training curriculum
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Training curriculum
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tier 1: Foundations
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tier 1: Foundations
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-01-metadata-as-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. What DDI is, and why a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-02-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Set up your environment
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-03-look-before-you-load/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Look before you load
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-04-nodes-edges-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Nodes, edges and identity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-05-query-in-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Query in memory
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-06-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Prove it is right
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-07-first-database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Your first graph database
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tier 2: Advanced
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tier 2: Advanced
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-08-linked-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Linked data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-09-code-lists-skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Code lists, SKOS and XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-10-one-query-many-engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. One query, many engines
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-11-history-and-diffs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. History and differences
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-12-your-own-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Your own pipeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-13-big-broken-untrusted/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Big, broken and untrusted files
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-14-grounding-a-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Ground a model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-15-tools-over-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Tools over the graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-16-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  16. Capstone projects
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tier 3: Backend tracks
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tier 3: Backend tracks
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-17-neo4j-in-depth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  17. Neo4j in depth
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-18-networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  18. NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-19-pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  19. pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-20-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. SQL: DuckDB and PostgreSQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-21-rdf-sparql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. RDF and SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-22-gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  22. Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-23-serve-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  23. Serve the graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tier 4: Topics
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tier 4: Topics
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-24-match-scores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  24. Same variable, two datasets
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/instructor-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Instructor guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cheat sheet
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/answer-keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Answer keys
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  User Guide
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  User Guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How It Loads Your Data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Node Identity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Relationship Model
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Relationship Model
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#relationships-every-load-writes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Relationships Every Load Writes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ddi-codebook-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DDI Codebook Relationships
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DDI Codebook Relationships">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#dataset-scoped-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Dataset-Scoped Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cross-entity-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Cross-Entity Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ddi-c-26-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DDI-C 2.6 Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ddi-l-fragmentinstance-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DDI-L FragmentInstance Relationships
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DDI-L FragmentInstance Relationships">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#control-flow-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Control Flow Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#codecategory-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Code/Category Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#question-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Question Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#measurement-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Measurement Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#instruction-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Instruction Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#variable-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Variable Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parameter-flow-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Parameter Flow Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#other-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Other Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scheme-containment-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Scheme Containment Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unknown-references" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Unknown References
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#schema-definition-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Schema Definition Access
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#worked-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Worked Examples
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Worked Examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ireland-labour-survey-ddi-l-fragmentinstance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ireland Labour Survey (DDI-L FragmentInstance)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#querying-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Querying Relationships
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Querying Relationships">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ddi-codebook-queries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DDI Codebook Queries
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ddi-l-fragmentinstance-queries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DDI-L FragmentInstance Queries
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#relationship-statistics" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Relationship Statistics
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ddi-cdi-10-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DDI-CDI 1.0 Relationships
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DDI-CDI 1.0 Relationships">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cdi-relationship-queries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CDI Relationship Queries
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fragments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-L FragmentInstance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sister-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use ddigraph with ddi-l and ddi2sdmx
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../lifecycle4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-Lifecycle 4.0 (experimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cdi11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-CDI 1.1 (experimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The Store
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Queries Across Engines
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adapter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Custom Adapters
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HTTP API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dcat-ap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DCAT-AP Records
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Backends
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Backends
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/neo4j/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Neo4j
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF / SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/postgresql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PostgreSQL / DuckDB
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Demos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/metamodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Metamodel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ns/1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF Vocabulary
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Glossary
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Advanced
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Advanced
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/tuning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Performance Tuning
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/bulk-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bulk Import and Large Files
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rust-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The Rust Engine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The Sandbox
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/arrow-flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Arrow Flight
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/matching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Candidate Links
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Proofs (experimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/graph-vs-relational/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graph vs Relational
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI Readiness
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/interoperability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Standards Interoperability
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SKOS and XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rdf-case-study/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Case study: RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Project
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/presentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Presentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  FAQ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quality assurance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrading to 0.6
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#relationships-every-load-writes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Relationships Every Load Writes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ddi-codebook-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DDI Codebook Relationships
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DDI Codebook Relationships">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#dataset-scoped-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Dataset-Scoped Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cross-entity-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Cross-Entity Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ddi-c-26-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DDI-C 2.6 Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ddi-l-fragmentinstance-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DDI-L FragmentInstance Relationships
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DDI-L FragmentInstance Relationships">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#control-flow-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Control Flow Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#codecategory-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Code/Category Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#question-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Question Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#measurement-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Measurement Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#instruction-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Instruction Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#variable-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Variable Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parameter-flow-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Parameter Flow Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#other-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Other Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scheme-containment-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Scheme Containment Relationships
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unknown-references" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Unknown References
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#schema-definition-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Schema Definition Access
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#worked-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Worked Examples
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Worked Examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ireland-labour-survey-ddi-l-fragmentinstance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ireland Labour Survey (DDI-L FragmentInstance)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#querying-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Querying Relationships
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Querying Relationships">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ddi-codebook-queries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DDI Codebook Queries
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ddi-l-fragmentinstance-queries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DDI-L FragmentInstance Queries
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#relationship-statistics" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Relationship Statistics
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ddi-cdi-10-relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DDI-CDI 1.0 Relationships
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DDI-CDI 1.0 Relationships">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cdi-relationship-queries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CDI Relationship Queries
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../architecture/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    User Guide
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="graph-relationships-and-reference-fields">Graph Relationships and Reference Fields<a class="headerlink" href="#graph-relationships-and-reference-fields" title="Permanent link">&para;</a></h1>
+<p>ddigraph creates relationships from the DDI XML structure. A relationship is a
+labeled link between two graph nodes. The relationship types differ between the
+DDI Codebook, DDI-L FragmentInstance and DDI-CDI formats.</p>
+<p>The mapping spec (<code>ddigraph.mm</code>) lists every relationship type, with the labels
+each one joins. The frontends write only those, and every backend gets the same
+ones: Neo4j, RDF, NetworkX, pandas and Gremlin. <code>ddigraph.mm.load_spec()</code>
+lists them in its <code>relationships</code>.</p>
+<h2 id="relationships-every-load-writes">Relationships Every Load Writes<a class="headerlink" href="#relationships-every-load-writes" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Relationship</th>
+<th>Start Label</th>
+<th>End Label</th>
+<th>Properties</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IN_DATASET</code></td>
+<td>Every node</td>
+<td>Dataset</td>
+<td><code>source</code>, <code>flavor</code>, <code>line</code>: where the node came from in that dataset</td>
+</tr>
+<tr>
+<td><code>HAS_ENTRY_POINT</code></td>
+<td>Dataset</td>
+<td>A DDI-L node</td>
+<td>None: the file's top level, and each <code>Instrument</code> and <code>StudyUnit</code></td>
+</tr>
+</tbody>
+</table>
+<p>A node that several datasets hold has one <code>IN_DATASET</code> edge to each.</p>
+<p>Every other edge comes from a reference in the file, and may carry:</p>
+<ul>
+<li><strong><code>ordinal</code></strong>, on an ordered type: the position of the reference, from 0.
+  It is part of the edge's identity, so the same two nodes can be linked twice
+  at two positions.</li>
+<li><strong><code>resolution</code></strong>, on a reference: how its end was found, <code>exact</code> or
+  <code>latest-declared</code>. See <a href="../identity/#references-and-versions">Node identity</a>.</li>
+</ul>
+<p>The ordered types are <code>CONTAINS</code>, <code>ELSE_IF</code>, <code>GROUPS</code>, <code>HAS_CATEGORY</code>,
+<code>HAS_CONSTRUCT</code>, <code>IN_FLOW</code>, <code>IN_GRID</code>, <code>USES_CATEGORY</code> and <code>USES_VARIABLE</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// The constructs of each instrument, in order</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="p">:</span><span class="n">Instrument</span><span class="p">)</span><span class="o">-[</span><span class="n">r</span><span class="p">:</span><span class="n">HAS_CONSTRUCT</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">i</span><span class="p">.</span><span class="n">urn</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">ordinal</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">resolution</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">urn</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">i</span><span class="p">.</span><span class="n">urn</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">ordinal</span>
+</code></pre></div>
+<h2 id="ddi-codebook-relationships">DDI Codebook Relationships<a class="headerlink" href="#ddi-codebook-relationships" title="Permanent link">&para;</a></h2>
+<p>The Codebook frontend turns every link in the file into an edge: a child
+element (a <code>&lt;catgry&gt;</code> in a <code>&lt;var&gt;</code>) or an ID reference (<code>&lt;location fileid&gt;</code>,
+<code>varGrp/@var</code>).</p>
+<h3 id="dataset-scoped-relationships">Dataset-Scoped Relationships<a class="headerlink" href="#dataset-scoped-relationships" title="Permanent link">&para;</a></h3>
+<p>Every entity attaches to a Dataset via <code>IN_DATASET</code>. These edges also point at
+the Dataset, or from it:</p>
+<table>
+<thead>
+<tr>
+<th>Relationship</th>
+<th>Start Label</th>
+<th>End Label</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IN_DATASET</code></td>
+<td>Various</td>
+<td>Dataset</td>
+<td>Entity belongs to dataset</td>
+</tr>
+<tr>
+<td><code>DESCRIBES</code></td>
+<td>Study</td>
+<td>Dataset</td>
+<td>Study describes dataset</td>
+</tr>
+<tr>
+<td><code>DESCRIBES</code></td>
+<td>Citation</td>
+<td>Dataset</td>
+<td>Citation describes dataset</td>
+</tr>
+<tr>
+<td><code>ASSOCIATED_WITH</code></td>
+<td>Organization</td>
+<td>Dataset</td>
+<td>Organization associated</td>
+</tr>
+<tr>
+<td><code>COVERS</code></td>
+<td>Coverage</td>
+<td>Dataset</td>
+<td>Geographic/temporal coverage</td>
+</tr>
+<tr>
+<td><code>FUNDS</code></td>
+<td>Funding</td>
+<td>Dataset</td>
+<td>Funding source</td>
+</tr>
+<tr>
+<td><code>CONTRIBUTES_TO</code></td>
+<td>Contributor</td>
+<td>Dataset</td>
+<td>Contributor role</td>
+</tr>
+<tr>
+<td><code>INSTRUMENT_FOR</code></td>
+<td>CollectionInstrument</td>
+<td>Dataset</td>
+<td>Collection instrument</td>
+</tr>
+<tr>
+<td><code>USES_CONSTRUCT</code></td>
+<td>ControlConstruct</td>
+<td>Dataset</td>
+<td>Control construct usage</td>
+</tr>
+<tr>
+<td><code>REPRESENTS</code></td>
+<td>RepresentedVariable</td>
+<td>Dataset</td>
+<td>Variable representation</td>
+</tr>
+<tr>
+<td><code>HAS_COMPARISON</code></td>
+<td>Comparison</td>
+<td>Dataset</td>
+<td>Comparison information</td>
+</tr>
+<tr>
+<td><code>GOVERNED_BY</code></td>
+<td>Dataset</td>
+<td>AccessPolicy</td>
+<td>Access policy that governs the dataset</td>
+</tr>
+</tbody>
+</table>
+<h3 id="cross-entity-relationships">Cross-Entity Relationships<a class="headerlink" href="#cross-entity-relationships" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Relationship</th>
+<th>Start Label</th>
+<th>End Label</th>
+<th>Ordered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IN_SCHEME</code></td>
+<td>Category</td>
+<td>CodeScheme</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>USES_CONCEPT</code></td>
+<td>Variable, RepresentedVariable</td>
+<td>Concept</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>IN_FILE</code></td>
+<td>Variable</td>
+<td>DataFile</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>IN_UNIVERSE</code></td>
+<td>Variable</td>
+<td>Universe</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>ASKED_AS</code></td>
+<td>Variable</td>
+<td>Question</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>USES_CATEGORY</code></td>
+<td>Variable</td>
+<td>Category</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>USES_QUESTION_ITEM</code></td>
+<td>Variable</td>
+<td>QuestionItem</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>PART_OF</code></td>
+<td>QuestionItem</td>
+<td>Question</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>IN_GRID</code></td>
+<td>QuestionItem</td>
+<td>QuestionGrid</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>IN_FLOW</code></td>
+<td>QuestionItem</td>
+<td>QuestionFlow</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>USES_CONSTRUCT</code></td>
+<td>CollectionInstrument, Question, QuestionItem, QuestionGrid, QuestionFlow</td>
+<td>ControlConstruct</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>GROUPS</code></td>
+<td>VarGroup</td>
+<td>Variable</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>GROUPS</code></td>
+<td>CategoryGroup</td>
+<td>Category</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<p>A grid or flow item points at its parent with <code>IN_GRID</code> or <code>IN_FLOW</code>, and the
+<code>ordinal</code> keeps its place in the parent:</p>
+<div class="highlight"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">item</span><span class="p">:</span><span class="n">QuestionItem</span><span class="p">)</span><span class="o">-[</span><span class="n">r</span><span class="p">:</span><span class="n">IN_GRID</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">grid</span><span class="p">:</span><span class="n">QuestionGrid</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">grid</span><span class="p">.</span><span class="n">question_text</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">grid</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">ordinal</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">position</span><span class="p">,</span><span class="w"> </span><span class="n">item</span><span class="p">.</span><span class="n">question_text</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">item</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">grid</span><span class="p">,</span><span class="w"> </span><span class="n">position</span>
+</code></pre></div>
+<h3 id="ddi-c-26-relationships">DDI-C 2.6 Relationships<a class="headerlink" href="#ddi-c-26-relationships" title="Permanent link">&para;</a></h3>
+<p>DDI Codebook 2.6 adds more entity types. These come with new relationships:</p>
+<table>
+<thead>
+<tr>
+<th>Relationship</th>
+<th>Start Label</th>
+<th>End Label</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IN_DATASET</code></td>
+<td>NCube</td>
+<td>Dataset</td>
+<td>N-dimensional data cube in dataset</td>
+</tr>
+<tr>
+<td><code>IN_DATASET</code></td>
+<td>NCubeGroup</td>
+<td>Dataset</td>
+<td>N-cube group in dataset</td>
+</tr>
+<tr>
+<td><code>IN_DATASET</code></td>
+<td>DocumentDescription</td>
+<td>Dataset</td>
+<td>Document description in dataset</td>
+</tr>
+<tr>
+<td><code>IN_DATASET</code></td>
+<td>SampleFrame</td>
+<td>Dataset</td>
+<td>Sample frame in dataset</td>
+</tr>
+<tr>
+<td><code>IN_DATASET</code></td>
+<td>QualityStatement</td>
+<td>Dataset</td>
+<td>Quality statement in dataset</td>
+</tr>
+<tr>
+<td><code>IN_DATASET</code></td>
+<td>StudyAuthorization</td>
+<td>Dataset</td>
+<td>Study authorization in dataset</td>
+</tr>
+<tr>
+<td><code>IN_DATASET</code></td>
+<td>StudyDevelopment</td>
+<td>Dataset</td>
+<td>Study development in dataset</td>
+</tr>
+<tr>
+<td><code>IN_DATASET</code></td>
+<td>ExPostEvaluation</td>
+<td>Dataset</td>
+<td>Ex-post evaluation in dataset</td>
+</tr>
+<tr>
+<td><code>GROUPS</code></td>
+<td>NCubeGroup</td>
+<td>NCube</td>
+<td>NCubeGroup groups NCube entities</td>
+</tr>
+</tbody>
+</table>
+<h2 id="ddi-l-fragmentinstance-relationships">DDI-L FragmentInstance Relationships<a class="headerlink" href="#ddi-l-fragmentinstance-relationships" title="Permanent link">&para;</a></h2>
+<p>A fragment is a reusable, self-contained DDI object. The DDI-L frontend builds
+relationships from <code>*Reference</code> elements in the XML. The mapping lives in
+<code>ddigraph.ir.lifecycle.REFERENCE_TYPES</code>. A reference belongs to the nearest node
+that holds it.</p>
+<p>An element nested in a fragment that has an identity of its own, such as a
+<code>Code</code> with an ID in its <code>CodeList</code>, is a node too. Its parent links to it with
+<code>CONTAINS</code>, in document order (<code>ordinal</code>).</p>
+<h3 id="control-flow-relationships">Control Flow Relationships<a class="headerlink" href="#control-flow-relationships" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Reference Element</th>
+<th>Relationship</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ControlConstructReference</code></td>
+<td><code>HAS_CONSTRUCT</code></td>
+<td>Sequence/Instrument contains construct</td>
+</tr>
+<tr>
+<td><code>ThenConstructReference</code></td>
+<td><code>THEN</code></td>
+<td>IfThenElse true branch</td>
+</tr>
+<tr>
+<td><code>ElseConstructReference</code></td>
+<td><code>ELSE</code></td>
+<td>IfThenElse false branch</td>
+</tr>
+<tr>
+<td><code>ElseIf/ThenConstructReference</code></td>
+<td><code>ELSE_IF</code></td>
+<td>IfThenElse else-if branch</td>
+</tr>
+<tr>
+<td><code>UntilConstructReference</code></td>
+<td><code>UNTIL</code></td>
+<td>RepeatUntil loop body</td>
+</tr>
+<tr>
+<td><code>WhileConstructReference</code></td>
+<td><code>WHILE</code></td>
+<td>RepeatWhile loop body</td>
+</tr>
+<tr>
+<td><code>LoopVariableReference</code></td>
+<td><code>LOOP_VARIABLE</code></td>
+<td>Loop iteration variable</td>
+</tr>
+</tbody>
+</table>
+<p><code>ELSE_IF</code> is not in the mapping. The DDI-L frontend sets it for the <code>ThenConstructReference</code>
+inside each <code>ElseIf</code> element.</p>
+<h3 id="codecategory-relationships">Code/Category Relationships<a class="headerlink" href="#codecategory-relationships" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Reference Element</th>
+<th>Relationship</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CodeListReference</code></td>
+<td><code>USES_CODELIST</code></td>
+<td>Question uses code list</td>
+</tr>
+<tr>
+<td><code>CategoryReference</code></td>
+<td><code>HAS_CATEGORY</code></td>
+<td>Code points to its category</td>
+</tr>
+</tbody>
+</table>
+<p>DDI 3.2 and 3.3 give each <code>Code</code> an ID of its own, so a code is a node: its
+<code>CodeList</code> <code>CONTAINS</code> it, in order, and the code has the <code>HAS_CATEGORY</code>
+edge. Only a code with no ID, as in DDI 3.1, is part of its code list, and
+then the edge starts at the <code>CodeList</code>. To reach the categories either way,
+use <code>(cl:CodeList)-[:CONTAINS*0..1]-&gt;()-[:HAS_CATEGORY]-&gt;(cat:Category)</code>.</p>
+<h3 id="question-relationships">Question Relationships<a class="headerlink" href="#question-relationships" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Reference Element</th>
+<th>Relationship</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QuestionReference</code></td>
+<td><code>REFERENCES_QUESTION</code></td>
+<td>Construct asks a question</td>
+</tr>
+<tr>
+<td><code>QuestionItemReference</code></td>
+<td><code>ASKS_QUESTION</code></td>
+<td>Reference to question item</td>
+</tr>
+<tr>
+<td><code>QuestionGridReference</code></td>
+<td><code>ASKS_QUESTION</code></td>
+<td>Reference to question grid</td>
+</tr>
+<tr>
+<td><code>QuestionBlockReference</code></td>
+<td><code>ASKS_QUESTION</code></td>
+<td>Reference to question block</td>
+</tr>
+</tbody>
+</table>
+<h3 id="measurement-relationships">Measurement Relationships<a class="headerlink" href="#measurement-relationships" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Reference Element</th>
+<th>Relationship</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MeasurementReference</code></td>
+<td><code>USES_MEASUREMENT</code></td>
+<td>Construct uses measurement</td>
+</tr>
+<tr>
+<td><code>MeasurementItemReference</code></td>
+<td><code>USES_MEASUREMENT</code></td>
+<td>Reference to measurement item</td>
+</tr>
+</tbody>
+</table>
+<h3 id="instruction-relationships">Instruction Relationships<a class="headerlink" href="#instruction-relationships" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Reference Element</th>
+<th>Relationship</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>InterviewerInstructionReference</code></td>
+<td><code>HAS_INSTRUCTION</code></td>
+<td>Interviewer instruction</td>
+</tr>
+<tr>
+<td><code>InstructionReference</code></td>
+<td><code>HAS_INSTRUCTION</code></td>
+<td>General instruction</td>
+</tr>
+</tbody>
+</table>
+<h3 id="variable-relationships">Variable Relationships<a class="headerlink" href="#variable-relationships" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Reference Element</th>
+<th>Relationship</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VariableReference</code></td>
+<td><code>REFERENCES_VARIABLE</code></td>
+<td>Variable reference</td>
+</tr>
+<tr>
+<td><code>RepresentedVariableReference</code></td>
+<td><code>USES_REPRESENTED_VARIABLE</code></td>
+<td>Represented variable</td>
+</tr>
+<tr>
+<td><code>AssignedVariableReference</code></td>
+<td><code>ASSIGNS_VARIABLE</code></td>
+<td>Variable assignment</td>
+</tr>
+</tbody>
+</table>
+<h3 id="parameter-flow-relationships">Parameter Flow Relationships<a class="headerlink" href="#parameter-flow-relationships" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Reference Element</th>
+<th>Relationship</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SourceParameterReference</code></td>
+<td><code>SOURCE_PARAM</code></td>
+<td>Parameter data source</td>
+</tr>
+<tr>
+<td><code>TargetParameterReference</code></td>
+<td><code>TARGET_PARAM</code></td>
+<td>Parameter data target</td>
+</tr>
+</tbody>
+</table>
+<p>An <code>InParameter</code> or <code>OutParameter</code> with an identity of its own is a node, which
+its parent <code>CONTAINS</code>. A <code>SourceParameterReference</code> or <code>TargetParameterReference</code>,
+inside a <code>Binding</code> or not, is an edge from the nearest node that holds it, such
+as the <code>ComputationItem</code>.</p>
+<h3 id="other-relationships">Other Relationships<a class="headerlink" href="#other-relationships" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Reference Element</th>
+<th>Relationship</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BasedOnReference</code></td>
+<td><code>BASED_ON</code></td>
+<td>Derivation source</td>
+</tr>
+<tr>
+<td><code>UniverseReference</code></td>
+<td><code>IN_UNIVERSE</code></td>
+<td>Population reference</td>
+</tr>
+<tr>
+<td><code>ConceptReference</code></td>
+<td><code>USES_CONCEPT</code></td>
+<td>Concept reference</td>
+</tr>
+<tr>
+<td><code>InstrumentReference</code></td>
+<td><code>USES_INSTRUMENT</code></td>
+<td>Instrument reference</td>
+</tr>
+<tr>
+<td><code>ManagedRepresentationReference</code></td>
+<td><code>HAS_REPRESENTATION</code></td>
+<td>Representation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scheme-containment-relationships">Scheme Containment Relationships<a class="headerlink" href="#scheme-containment-relationships" title="Permanent link">&para;</a></h3>
+<p>A scheme is a named container that holds related DDI objects of one kind. These
+relationships link each object back to its scheme. So you can find every member of
+a scheme in one query.</p>
+<table>
+<thead>
+<tr>
+<th>Reference Element</th>
+<th>Relationship</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QuestionSchemeReference</code></td>
+<td><code>IN_QUESTION_SCHEME</code></td>
+<td>Question belongs to a question scheme</td>
+</tr>
+<tr>
+<td><code>ControlConstructSchemeReference</code></td>
+<td><code>IN_CONTROL_CONSTRUCT_SCHEME</code></td>
+<td>Construct belongs to a control construct scheme</td>
+</tr>
+<tr>
+<td><code>InstrumentSchemeReference</code></td>
+<td><code>IN_INSTRUMENT_SCHEME</code></td>
+<td>Instrument belongs to an instrument scheme</td>
+</tr>
+<tr>
+<td><code>InterviewerInstructionSchemeReference</code></td>
+<td><code>IN_INSTRUCTION_SCHEME</code></td>
+<td>Instruction belongs to an instruction scheme</td>
+</tr>
+<tr>
+<td><code>ProcessingEventSchemeReference</code></td>
+<td><code>IN_PROCESSING_EVENT_SCHEME</code></td>
+<td>Processing event belongs to a processing event scheme</td>
+</tr>
+<tr>
+<td><code>ProcessingInstructionSchemeReference</code></td>
+<td><code>IN_PROCESSING_INSTRUCTION_SCHEME</code></td>
+<td>Processing instruction belongs to its scheme</td>
+</tr>
+<tr>
+<td><code>DevelopmentActivitySchemeReference</code></td>
+<td><code>IN_DEVELOPMENT_ACTIVITY_SCHEME</code></td>
+<td>Development activity belongs to its scheme</td>
+</tr>
+<tr>
+<td><code>MeasurementSchemeReference</code></td>
+<td><code>IN_MEASUREMENT_SCHEME</code></td>
+<td>Measurement item belongs to a measurement scheme</td>
+</tr>
+<tr>
+<td><code>SamplingInformationSchemeReference</code></td>
+<td><code>IN_SAMPLING_INFORMATION_SCHEME</code></td>
+<td>Sampling information belongs to its scheme</td>
+</tr>
+<tr>
+<td><code>CodeListSchemeReference</code></td>
+<td><code>IN_CODELIST_SCHEME</code></td>
+<td>Code list belongs to a code list scheme</td>
+</tr>
+<tr>
+<td><code>VariableSchemeReference</code></td>
+<td><code>IN_VARIABLE_SCHEME</code></td>
+<td>Variable belongs to a variable scheme</td>
+</tr>
+<tr>
+<td><code>ConceptSchemeReference</code></td>
+<td><code>IN_CONCEPT_SCHEME</code></td>
+<td>Concept belongs to a concept scheme</td>
+</tr>
+<tr>
+<td><code>UniverseSchemeReference</code></td>
+<td><code>IN_UNIVERSE_SCHEME</code></td>
+<td>Universe belongs to a universe scheme</td>
+</tr>
+<tr>
+<td><code>ConceptualVariableSchemeReference</code></td>
+<td><code>IN_CONCEPTUAL_VARIABLE_SCHEME</code></td>
+<td>Conceptual variable belongs to its scheme</td>
+</tr>
+<tr>
+<td><code>GeographicStructureSchemeReference</code></td>
+<td><code>IN_GEOGRAPHIC_STRUCTURE_SCHEME</code></td>
+<td>Geographic structure belongs to its scheme</td>
+</tr>
+<tr>
+<td><code>GeographicLocationSchemeReference</code></td>
+<td><code>IN_GEOGRAPHIC_LOCATION_SCHEME</code></td>
+<td>Geographic location belongs to its scheme</td>
+</tr>
+<tr>
+<td><code>UnitTypeSchemeReference</code></td>
+<td><code>IN_UNIT_TYPE_SCHEME</code></td>
+<td>Unit type belongs to a unit type scheme</td>
+</tr>
+<tr>
+<td><code>ClassificationFamilyReference</code></td>
+<td><code>IN_CLASSIFICATION_FAMILY</code></td>
+<td>Classification belongs to a classification family</td>
+</tr>
+<tr>
+<td><code>OrganizationReference</code></td>
+<td><code>REFERENCES_ORGANIZATION</code></td>
+<td>Reference to an organization</td>
+</tr>
+<tr>
+<td><code>IndividualReference</code></td>
+<td><code>REFERENCES_INDIVIDUAL</code></td>
+<td>Reference to a named individual</td>
+</tr>
+</tbody>
+</table>
+<h3 id="unknown-references">Unknown References<a class="headerlink" href="#unknown-references" title="Permanent link">&para;</a></h3>
+<p>A <code>*Reference</code> element whose name the table does not map, such as
+<code>&lt;CustomReference&gt;</code>, stops the load, with an error that names it. Its
+<code>TypeOfObject</code> does not matter here: it only picks a stub's label.</p>
+<div class="highlight"><pre><span></span><code>ValueError: custom.xml:93: &lt;CustomReference&gt; is a reference the mapping spec has no relationship type for
+</code></pre></div>
+<p>To load such a file, add the reference to <code>REFERENCE_TYPES</code> and its type to the
+mapping spec. See <a href="../../project/contributing/#adding-new-ddi-entity-types">Contributing</a>.</p>
+<h2 id="schema-definition-access">Schema Definition Access<a class="headerlink" href="#schema-definition-access" title="Permanent link">&para;</a></h2>
+<p>The DDI-L frontend keeps the relationship type of each reference element in
+<code>ddigraph.ir.lifecycle.REFERENCE_TYPES</code>:</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.ir.lifecycle</span><span class="w"> </span><span class="kn">import</span> <span class="n">REFERENCE_TYPES</span>
+
+<span class="c1"># The relationship type for a reference element</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">REFERENCE_TYPES</span><span class="p">[</span><span class="s2">"ControlConstructReference"</span><span class="p">])</span>  <span class="c1"># HAS_CONSTRUCT</span>
+
+<span class="c1"># How many reference elements it maps</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">REFERENCE_TYPES</span><span class="p">))</span>
+</code></pre></div>
+<h2 id="worked-examples">Worked Examples<a class="headerlink" href="#worked-examples" title="Permanent link">&para;</a></h2>
+<h3 id="ireland-labour-survey-ddi-l-fragmentinstance">Ireland Labour Survey (DDI-L FragmentInstance)<a class="headerlink" href="#ireland-labour-survey-ddi-l-fragmentinstance" title="Permanent link">&para;</a></h3>
+<p>The <code>Ireland_LabourSurvey.xml</code> file shows typical DDI-L relationships:</p>
+<p><strong>Control construct linkage:</strong></p>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;Instrument&gt;</span>
+<span class="w">  </span><span class="nt">&lt;ID&gt;</span>e274cbba-78ea-4a7b-bf06-e6fef1e570e1<span class="nt">&lt;/ID&gt;</span>
+<span class="w">  </span><span class="nt">&lt;ControlConstructReference&gt;</span>
+<span class="w">    </span><span class="nt">&lt;ID&gt;</span>cdbc61f8-5a7d-4c04-bf3a-75eaf9f919ab<span class="nt">&lt;/ID&gt;</span>
+<span class="w">    </span><span class="nt">&lt;TypeOfObject&gt;</span>Sequence<span class="nt">&lt;/TypeOfObject&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/ControlConstructReference&gt;</span>
+<span class="nt">&lt;/Instrument&gt;</span>
+</code></pre></div>
+<p>Creates: <code>(Instrument)-[:HAS_CONSTRUCT]-&gt;(Sequence)</code></p>
+<p><strong>Question/CodeList linkage:</strong></p>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;QuestionItem&gt;</span>
+<span class="w">  </span><span class="nt">&lt;ID&gt;</span>97cb6944-1704-483a-b32d-3e4965bd25aa<span class="nt">&lt;/ID&gt;</span>
+<span class="w">  </span><span class="nt">&lt;CodeListReference&gt;</span>
+<span class="w">    </span><span class="nt">&lt;ID&gt;</span>20a3c76d-a966-4c32-a908-83f8a2ba341d<span class="nt">&lt;/ID&gt;</span>
+<span class="w">    </span><span class="nt">&lt;TypeOfObject&gt;</span>CodeList<span class="nt">&lt;/TypeOfObject&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/CodeListReference&gt;</span>
+<span class="nt">&lt;/QuestionItem&gt;</span>
+</code></pre></div>
+<p>Creates: <code>(QuestionItem)-[:USES_CODELIST]-&gt;(CodeList)</code></p>
+<p><strong>Conditional branching:</strong></p>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;IfThenElse&gt;</span>
+<span class="w">  </span><span class="nt">&lt;ID&gt;</span>conditional-123<span class="nt">&lt;/ID&gt;</span>
+<span class="w">  </span><span class="nt">&lt;ThenConstructReference&gt;</span>
+<span class="w">    </span><span class="nt">&lt;ID&gt;</span>sequence-then<span class="nt">&lt;/ID&gt;</span>
+<span class="w">    </span><span class="nt">&lt;TypeOfObject&gt;</span>Sequence<span class="nt">&lt;/TypeOfObject&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/ThenConstructReference&gt;</span>
+<span class="w">  </span><span class="nt">&lt;ElseConstructReference&gt;</span>
+<span class="w">    </span><span class="nt">&lt;ID&gt;</span>sequence-else<span class="nt">&lt;/ID&gt;</span>
+<span class="w">    </span><span class="nt">&lt;TypeOfObject&gt;</span>Sequence<span class="nt">&lt;/TypeOfObject&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/ElseConstructReference&gt;</span>
+<span class="nt">&lt;/IfThenElse&gt;</span>
+</code></pre></div>
+<p>Creates:</p>
+<ul>
+<li><code>(IfThenElse)-[:THEN]-&gt;(Sequence)</code></li>
+<li><code>(IfThenElse)-[:ELSE]-&gt;(Sequence)</code></li>
+</ul>
+<h2 id="querying-relationships">Querying Relationships<a class="headerlink" href="#querying-relationships" title="Permanent link">&para;</a></h2>
+<h3 id="ddi-codebook-queries">DDI Codebook Queries<a class="headerlink" href="#ddi-codebook-queries" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// Find all variables in a dataset</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">d</span><span class="p">:</span><span class="n">Dataset</span><span class="w"> </span><span class="p">{</span><span class="n">dataset_id</span><span class="p">:</span><span class="w"> </span><span class="s">'demo'</span><span class="p">})</span><span class="o">&lt;-[</span><span class="p">:</span><span class="n">IN_DATASET</span><span class="o">]-</span><span class="p">(</span><span class="n">v</span><span class="p">:</span><span class="n">Variable</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">v</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">.</span><span class="n">label</span><span class="p">;</span>
+
+<span class="c1">// Variables with their concepts</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="p">:</span><span class="n">Variable</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">USES_CONCEPT</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">c</span><span class="p">:</span><span class="n">Concept</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">v</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">name</span><span class="p">;</span>
+
+<span class="c1">// Questions grouped by variable</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="p">:</span><span class="n">Variable</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">ASKED_AS</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">q</span><span class="p">:</span><span class="n">Question</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">v</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">question_text</span><span class="p">;</span>
+</code></pre></div>
+<h3 id="ddi-l-fragmentinstance-queries">DDI-L FragmentInstance Queries<a class="headerlink" href="#ddi-l-fragmentinstance-queries" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// Trace questionnaire flow</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="p">:</span><span class="n">Instrument</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">HAS_CONSTRUCT</span><span class="p">*</span><span class="m">1</span><span class="p">..</span><span class="m">5</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">path</span><span class="p">;</span>
+
+<span class="c1">// Find conditional branches</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">ite</span><span class="p">:</span><span class="n">IfThenElse</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="k">THEN</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">then_branch</span><span class="p">)</span>
+<span class="k">OPTIONAL</span><span class="w"> </span><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">ite</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">ELSE</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">else_branch</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">ite</span><span class="p">.</span><span class="n">urn</span><span class="p">,</span><span class="w"> </span><span class="n">then_branch</span><span class="p">.</span><span class="n">urn</span><span class="p">,</span><span class="w"> </span><span class="n">else_branch</span><span class="p">.</span><span class="n">urn</span><span class="p">;</span>
+
+<span class="c1">// Questions with their code lists</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">qc</span><span class="p">:</span><span class="n">QuestionConstruct</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">REFERENCES_QUESTION</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">q</span><span class="p">:</span><span class="n">QuestionItem</span><span class="p">)</span>
+<span class="w">       </span><span class="o">-[</span><span class="p">:</span><span class="n">USES_CODELIST</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">cl</span><span class="p">:</span><span class="n">CodeList</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">question_text</span><span class="p">,</span><span class="w"> </span><span class="n">cl</span><span class="p">.</span><span class="n">label</span><span class="p">;</span>
+
+<span class="c1">// All categories in a code list, in code order</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">cl</span><span class="p">:</span><span class="n">CodeList</span><span class="p">)</span><span class="o">-[</span><span class="n">c</span><span class="p">:</span><span class="n">CONTAINS</span><span class="p">*</span><span class="m">0</span><span class="p">..</span><span class="m">1</span><span class="o">]-&gt;</span><span class="p">()</span><span class="o">-[</span><span class="n">h</span><span class="p">:</span><span class="n">HAS_CATEGORY</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">cat</span><span class="p">:</span><span class="n">Category</span><span class="p">)</span>
+<span class="k">WITH</span><span class="w"> </span><span class="n">cl</span><span class="p">,</span><span class="w"> </span><span class="n">cat</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">coalesce</span><span class="p">(</span><span class="n">head</span><span class="p">(</span><span class="n">c</span><span class="p">).</span><span class="n">ordinal</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="n">ordinal</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">cl</span><span class="p">.</span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="k">collect</span><span class="p">(</span><span class="n">cat</span><span class="p">.</span><span class="n">label</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">categories</span><span class="p">;</span>
+</code></pre></div>
+<h2 id="relationship-statistics">Relationship Statistics<a class="headerlink" href="#relationship-statistics" title="Permanent link">&para;</a></h2>
+<p>Count the relationships that start at the nodes of one dataset. Here the
+dataset is <code>tests/fixtures/fragment_instance.xml</code>, loaded with
+<code>--dataset-id fi</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// Count relationships by type</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">IN_DATASET</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">d</span><span class="p">:</span><span class="n">Dataset</span><span class="w"> </span><span class="p">{</span><span class="n">dataset_id</span><span class="p">:</span><span class="w"> </span><span class="s">'fi'</span><span class="p">})</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="o">-[</span><span class="n">r</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">m</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">type</span><span class="p">(</span><span class="n">r</span><span class="p">)</span><span class="w"> </span><span class="p">&lt;&gt;</span><span class="w"> </span><span class="s">'IN_DATASET'</span><span class="w"> </span><span class="n">OR</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">d</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">type</span><span class="p">(</span><span class="n">r</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">relationship_type</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="p">(*)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">count</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="n">relationship_type</span>
+</code></pre></div>
+<p>Output:</p>
+<table>
+<thead>
+<tr>
+<th>Relationship Type</th>
+<th>Count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IN_DATASET</td>
+<td>6</td>
+</tr>
+<tr>
+<td>HAS_CONSTRUCT</td>
+<td>2</td>
+</tr>
+<tr>
+<td>HAS_CATEGORY</td>
+<td>1</td>
+</tr>
+<tr>
+<td>REFERENCES_QUESTION</td>
+<td>1</td>
+</tr>
+<tr>
+<td>USES_CODELIST</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>WHERE</code> keeps only the <code>IN_DATASET</code> edges to <code>fi</code>. A DDI-L node can be
+in more than one dataset, and its edges to the others are not counted. The
+Dataset node's own <code>HAS_ENTRY_POINT</code> edge is not counted either: the Dataset
+node is in no dataset.</p>
+<h2 id="ddi-cdi-10-relationships">DDI-CDI 1.0 Relationships<a class="headerlink" href="#ddi-cdi-10-relationships" title="Permanent link">&para;</a></h2>
+<p>The DDI-CDI frontend reads relationships from the association elements in DDI-CDI
+XML files. It covers all 240 of them, between the 210 concrete top-level CDI
+entity types. Every CDI label starts with <code>CDI</code>, as in <code>CDIConcept</code>. The
+table below shows some common ones. The <a href="../../ns/1.0/">RDF vocabulary</a> lists every
+relationship type.</p>
+<table>
+<thead>
+<tr>
+<th>Relationship</th>
+<th>Start Label</th>
+<th>End Label</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HAS_CONCEPT</code></td>
+<td><code>CDIConceptSystem</code></td>
+<td><code>CDIConcept</code></td>
+<td>Concept system contains a concept</td>
+</tr>
+<tr>
+<td><code>HAS_CODE</code></td>
+<td><code>CDICodeList</code></td>
+<td><code>CDICode</code></td>
+<td>Code list contains a code</td>
+</tr>
+<tr>
+<td><code>DENOTES</code></td>
+<td><code>CDICode</code></td>
+<td><code>CDICategory</code></td>
+<td>Code stands for a category</td>
+</tr>
+<tr>
+<td><code>HAS_CLASSIFICATION_ITEM</code></td>
+<td><code>CDIStatisticalClassification</code></td>
+<td><code>CDIClassificationItem</code></td>
+<td>Classification contains an item</td>
+</tr>
+<tr>
+<td><code>MAPS_TO</code></td>
+<td><code>CDICorrespondenceTable</code></td>
+<td><code>CDIStatisticalClassification</code></td>
+<td>Correspondence table maps to a classification</td>
+</tr>
+<tr>
+<td><code>HAS_CONCEPT_MAP</code></td>
+<td><code>CDICorrespondenceTable</code>, <code>CDIConceptSystemCorrespondence</code></td>
+<td><code>CDIConceptMap</code></td>
+<td>Correspondence holds a concept map</td>
+</tr>
+<tr>
+<td><code>HAS_SOURCE</code>, <code>HAS_TARGET</code></td>
+<td><code>CDIConceptMap</code></td>
+<td><code>CDIConcept</code></td>
+<td>Concept map links a source concept to a target concept</td>
+</tr>
+<tr>
+<td><code>IS_STRUCTURED_BY</code></td>
+<td><code>CDIDataSet</code></td>
+<td><code>CDIDataStructure</code></td>
+<td>Dataset follows a structure</td>
+</tr>
+<tr>
+<td><code>HAS_COMPONENT</code></td>
+<td><code>CDIDataStructure</code></td>
+<td><code>CDIDataStructureComponent</code></td>
+<td>Structure has a component</td>
+</tr>
+<tr>
+<td><code>IS_DEFINED_BY</code></td>
+<td><code>CDIDataStructureComponent</code></td>
+<td><code>CDIRepresentedVariable</code></td>
+<td>Component is defined by a variable</td>
+</tr>
+<tr>
+<td><code>HAS</code></td>
+<td><code>CDILogicalRecord</code></td>
+<td><code>CDIInstanceVariable</code></td>
+<td>Logical record holds a variable</td>
+</tr>
+<tr>
+<td><code>MEASURES</code></td>
+<td><code>CDIConceptualVariable</code></td>
+<td><code>CDIUnitType</code></td>
+<td>Variable measures a unit type</td>
+</tr>
+<tr>
+<td><code>TAKES_SUBSTANTIVE_CONCEPTS_FROM</code></td>
+<td><code>CDIConceptualVariable</code></td>
+<td><code>CDIGenericEntity</code></td>
+<td>Variable takes its concepts from a domain (<code>entity_type</code> <code>SubstantiveConceptualDomain</code>)</td>
+</tr>
+<tr>
+<td><code>TAKES_SUBSTANTIVE_VALUES_FROM</code></td>
+<td><code>CDIRepresentedVariable</code></td>
+<td><code>CDIValueDomain</code></td>
+<td>Variable takes its values from a domain (<code>domain_type</code> <code>substantive</code>)</td>
+</tr>
+<tr>
+<td><code>HAS_SUB_ACTIVITY</code></td>
+<td><code>CDIActivity</code></td>
+<td><code>CDIActivity</code></td>
+<td>Activity contains a sub-activity</td>
+</tr>
+</tbody>
+</table>
+<p>Each end of a relationship carries the label its node was stored with. That is not
+always the class the DDI-CDI model names. For example, the model says a structure
+has a <code>DataStructureComponent</code>. A <code>MeasureComponent</code>, <code>DimensionComponent</code>,
+<code>AttributeComponent</code> or <code>IdentifierComponent</code> is stored as
+<code>CDIDataStructureComponent</code>, with the kind in <code>component_type</code>. Other component
+kinds, and every entity with no label of its own, are stored as <code>CDIGenericEntity</code>,
+with the XSD tag in <code>entity_type</code>.</p>
+<h3 id="cdi-relationship-queries">CDI Relationship Queries<a class="headerlink" href="#cdi-relationship-queries" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// Concepts in each concept system</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">cs</span><span class="p">:</span><span class="n">CDIConceptSystem</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">HAS_CONCEPT</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">c</span><span class="p">:</span><span class="n">CDIConcept</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">cs</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">name</span><span class="p">;</span>
+
+<span class="c1">// Codes and the categories they stand for</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">cl</span><span class="p">:</span><span class="n">CDICodeList</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">HAS_CODE</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">code</span><span class="p">:</span><span class="n">CDICode</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">DENOTES</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">cat</span><span class="p">:</span><span class="n">CDICategory</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">cl</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">code</span><span class="p">.</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">cat</span><span class="p">.</span><span class="n">name</span><span class="p">;</span>
+
+<span class="c1">// Variables in each logical record</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">lr</span><span class="p">:</span><span class="n">CDILogicalRecord</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">HAS</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">iv</span><span class="p">:</span><span class="n">CDIInstanceVariable</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">lr</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="k">collect</span><span class="p">(</span><span class="n">iv</span><span class="p">.</span><span class="n">name</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">variables</span><span class="p">;</span>
+
+<span class="c1">// Classification hierarchy</span>
+<span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">sc</span><span class="p">:</span><span class="n">CDIStatisticalClassification</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">HAS_CLASSIFICATION_ITEM</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">ci</span><span class="p">:</span><span class="n">CDIClassificationItem</span><span class="p">)</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">sc</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">ci</span><span class="p">.</span><span class="n">name</span><span class="p">;</span>
+</code></pre></div>
+<p>See <a href="../architecture/">Architecture</a> to learn how relationships flow through the
+ingestion pipeline, and <a href="../identity/">Node identity</a> for how a reference finds its end.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../identity/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Node Identity">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Node Identity
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../fragments/" class="md-footer__link md-footer__link--next" aria-label="Next: DDI-L FragmentInstance">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                DDI-L FragmentInstance
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 Philippe Bisson - MIT License
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/pbisson44/ddigraph" target="_blank" rel="noopener" title="ddigraph on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://pypi.org/project/ddigraph/" target="_blank" rel="noopener" title="ddigraph on PyPI" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://buymeacoffee.com/pbisson44" target="_blank" rel="noopener" title="Buy me a coffee" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 21h18v-2H2M20 8h-2V5h2m0-2H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      
+<div class="md-progress" data-md-component="progress" role="progressbar" aria-label="Loading"></div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+          
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","search.share","search.suggest","toc.follow"],"redirect":"../../redirect.json","search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+    
+  <script>
+    document$.subscribe(function () {
+      var links = Array.prototype.slice.call(
+        document.querySelectorAll("a.md-select__link[data-dg-base]")
+      )
+      var lang = document.documentElement.getAttribute("lang")
+      var here = links.filter(function (link) { return link.hreflang === lang })[0]
+      var canonical = document.querySelector('link[rel="canonical"]')
+      var page = ""
+      if (here && canonical) {
+        var path = new URL(canonical.href).pathname
+        var base = here.getAttribute("data-dg-base")
+        if (path.indexOf(base) === 0) page = path.slice(base.length)
+      }
+      links.forEach(function (link) {
+        link.href = link.getAttribute("data-dg-base") + page
+      })
+    })
+  </script>
+
+  </body>
+</html>

@@ -1,0 +1,4967 @@
+
+
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Le dépôt de ddigraph garde le graphe de chaque jeu de données sur disque, en générations numérotées : add, list, show, diff, changes, stubs et gc, le voyage dans le temps avec --as-of, des chargements qui n&#x27;envoient à Neo4j que ce qui a changé, et la réparation.">
+      
+      
+      
+        <link rel="canonical" href="https://pbisson44.github.io/ddigraph/fr/user-guide/store/">
+      
+      
+      
+      
+        <link rel="prev" href="../cdi11/">
+      
+      
+        <link rel="next" href="../queries/">
+      
+      
+        
+          <link rel="alternate" href="/ddigraph/" hreflang="en">
+        
+          <link rel="alternate" href="/ddigraph/fr/" hreflang="fr">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/ddigraph.svg">
+      <meta name="generator" content="zensical-0.1.5">
+    
+    
+      
+        <title>Le dépôt - ddigraph</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Aller au contenu
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Ne plus montrer cela">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            
+            ddigraph 0.6 lit toutes les variantes DDI dans un seul graphe. Vous venez
+    de la 0.5 ? <a href="../../project/upgrading/">Passer à la 0.6</a>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../.." title="ddigraph" class="md-header__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ddigraph
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Le dépôt
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode clair"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Passer au mode clair" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode sombre"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Passer au mode sombre" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Suivre le thème du système"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Suivre le thème du système" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      
+<div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/user-guide/store/" hreflang="en" class="md-select__link" data-dg-base="/ddigraph/">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/fr/user-guide/store/" hreflang="fr" class="md-select__link" data-dg-base="/ddigraph/fr/">
+              Français
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Recherche</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Recherche">
+  <button type="button" class="md-search__button">
+    Recherche
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  Pour commencer
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../curriculum/" class="md-tabs__link">
+          
+  
+  Programme de formation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../architecture/" class="md-tabs__link">
+          
+  
+  Guide de l'utilisateur
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../backends/neo4j/" class="md-tabs__link">
+          
+  
+  Backends
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/cli/" class="md-tabs__link">
+          
+  
+  Référence
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../advanced/tuning/" class="md-tabs__link">
+          
+  
+  Avancé
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/presentation/" class="md-tabs__link">
+          
+  
+  Projet
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ddigraph" class="md-nav__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    ddigraph
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Accueil
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Pour commencer
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Pour commencer
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démarrage rapide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/ten-minutes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10 minutes avec ddigraph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vos premières requêtes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../curriculum/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Programme de formation
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Programme de formation
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 1 : les bases
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 1 : les bases
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-01-metadata-as-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Ce qu'est DDI, et pourquoi un graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-02-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Préparer l'environnement
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-03-look-before-you-load/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Regarder avant de charger
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-04-nodes-edges-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Nœuds, relations et identité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-05-query-in-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Interroger en mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-06-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Prouver que c'est juste
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-07-first-database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Votre première base de graphes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 2 : avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 2 : avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-08-linked-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Données liées
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-09-code-lists-skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Listes de codes, SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-10-one-query-many-engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Une requête, plusieurs moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-11-history-and-diffs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. Historique et différences
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-12-your-own-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Votre propre pipeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-13-big-broken-untrusted/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Fichiers gros, cassés ou douteux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-14-grounding-a-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Ancrer un modèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-15-tools-over-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Des outils sur le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-16-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  16. Projets de synthèse
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 3 : parcours par moteur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 3 : parcours par moteur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-17-neo4j-in-depth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  17. Neo4j en profondeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-18-networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  18. NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-19-pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  19. pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-20-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. SQL : DuckDB et PostgreSQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-21-rdf-sparql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. RDF et SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-22-gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  22. Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-23-serve-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  23. Servir le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 4 : sujets
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 4 : sujets
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-24-match-scores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  24. Même variable, deux jeux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/instructor-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'instructeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Aide-mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/answer-keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Corrigés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'utilisateur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide de l'utilisateur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Comment ddigraph charge vos données
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Identité des nœuds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../relationships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Modèle des relations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fragments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-L FragmentInstance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sister-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Utiliser ddigraph avec ddi-l et ddi2sdmx
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../lifecycle4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-Lifecycle 4.0 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cdi11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-CDI 1.1 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le dépôt
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le dépôt
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#premier-apercu" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Premier aperçu
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generations-et-head" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Générations et HEAD
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lorganisation-des-fichiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        L'organisation des fichiers
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#parametres" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Paramètres
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#les-commandes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Les commandes
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Les commandes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#store-add" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        store add
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#store-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        store list
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#store-show" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        store show
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#voyager-dans-le-temps-avec-as-of" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Voyager dans le temps avec --as-of
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#store-diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        store diff
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#store-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        store changes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#store-stubs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        store stubs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#store-gc" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        store gc
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#des-ecritures-sures" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Des écritures sûres
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#charger-neo4j-a-travers-le-depot" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Charger Neo4j à travers le dépôt
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Charger Neo4j à travers le dépôt">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#comment-cela-marche" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Comment cela marche
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#un-premier-chargement-avec-fresh" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Un premier chargement avec --fresh
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bon-a-savoir" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Bon à savoir
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reparer-neo4j" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Réparer Neo4j
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#le-format-des-fichiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Le format des fichiers
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Le format des fichiers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#les-seaux" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Les seaux
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#en-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        En Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Requêtes sur tous les moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adapter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adaptateurs personnalisés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API HTTP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dcat-ap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notices DCAT-AP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Backends
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Backends
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/neo4j/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Neo4j
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF / SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/postgresql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PostgreSQL / DuckDB
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Référence
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Référence
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/metamodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Métamodèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ns/1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vocabulaire RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Glossaire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/tuning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Optimisation des performances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/bulk-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Import en masse et gros fichiers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rust-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le moteur Rust
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le bac à sable
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/arrow-flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Arrow Flight
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/matching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Liens candidats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Preuves (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/graph-vs-relational/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graphe vs Relationnel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Préparation pour l'IA
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/interoperability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interopérabilité des standards
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rdf-case-study/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Étude de cas : RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Projet
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Projet
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/presentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Présentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  FAQ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contribuer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Assurance qualité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Passer à la 0.6
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Journal des modifications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#premier-apercu" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Premier aperçu
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generations-et-head" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Générations et HEAD
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lorganisation-des-fichiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        L'organisation des fichiers
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#parametres" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Paramètres
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#les-commandes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Les commandes
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Les commandes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#store-add" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        store add
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#store-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        store list
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#store-show" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        store show
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#voyager-dans-le-temps-avec-as-of" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Voyager dans le temps avec --as-of
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#store-diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        store diff
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#store-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        store changes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#store-stubs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        store stubs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#store-gc" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        store gc
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#des-ecritures-sures" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Des écritures sûres
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#charger-neo4j-a-travers-le-depot" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Charger Neo4j à travers le dépôt
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Charger Neo4j à travers le dépôt">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#comment-cela-marche" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Comment cela marche
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#un-premier-chargement-avec-fresh" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Un premier chargement avec --fresh
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bon-a-savoir" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Bon à savoir
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reparer-neo4j" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Réparer Neo4j
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#le-format-des-fichiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Le format des fichiers
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Le format des fichiers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#les-seaux" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Les seaux
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#en-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        En Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Accueil
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../architecture/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Guide de l'utilisateur
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="le-depot">Le dépôt<a class="headerlink" href="#le-depot" title="Lien permanent">&para;</a></h1>
+<p>Le dépôt (<em>store</em>) garde le graphe de chaque jeu de données sur disque, comme
+une suite de <strong>générations</strong> numérotées. Chaque fois que vous ajoutez un
+fichier, son graphe devient la génération suivante du jeu de données. Les
+anciennes générations restent jusqu'à ce que vous les retiriez. Vous pouvez
+donc voir ce qui a changé entre deux versions d'un fichier, lire le graphe
+tel qu'il était à un moment donné, et ne charger dans Neo4j que les
+changements.</p>
+<p>Le dépôt ne demande ni base de données ni extra optionnel. Il vit dans un
+dossier, <code>ddigraph-store</code> par défaut.</p>
+<h2 id="premier-apercu">Premier aperçu<a class="headerlink" href="#premier-apercu" title="Lien permanent">&para;</a></h2>
+<p>Ajoutez un fichier, puis listez le dépôt :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>questionnaire.xml
+<span class="go">Generation 1 of dataset 'questionnaire': 7 nodes, 6 relationships</span>
+<span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>list
+<span class="go">questionnaire: HEAD 1, 1 generations</span>
+</code></pre></div>
+<p>L'identifiant du jeu de données est le nom du fichier sans son extension,
+comme pour <code>load</code>. Passez <code>--dataset-id</code> pour en choisir un autre.</p>
+<p>Modifiez maintenant le fichier. Ici, une catégorie reçoit un nouveau
+libellé, et une seconde catégorie rejoint la liste de codes. Ajoutez le
+fichier à nouveau :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>questionnaire.xml
+<span class="go">Generation 2 of dataset 'questionnaire': 8 nodes, 7 relationships</span>
+<span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>diff<span class="w"> </span>questionnaire<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span>
+<span class="go">Nodes: 1 added, 0 removed, 1 changed</span>
+<span class="go">Relationships: 1 added, 0 removed</span>
+</code></pre></div>
+<h2 id="generations-et-head">Générations et HEAD<a class="headerlink" href="#generations-et-head" title="Lien permanent">&para;</a></h2>
+<p>Une génération est le graphe complet d'un fichier à un moment donné. Elle
+reçoit le numéro suivant, à partir de 1. Une fois écrite, elle ne change
+plus. Chaque jeu de données a un <code>HEAD</code>, qui nomme sa génération courante :
+la dernière écrite.</p>
+<p>Le moment où une génération a été écrite est son heure <code>created</code>, en UTC.
+C'est le <em>temps de transaction</em> : le moment où le dépôt a appris le
+graphe. Ce n'est pas le temps que décrivent les métadonnées. DDI garde ce
+temps lui-même, dans ses versions et ses dates.</p>
+<h2 id="lorganisation-des-fichiers">L'organisation des fichiers<a class="headerlink" href="#lorganisation-des-fichiers" title="Lien permanent">&para;</a></h2>
+<p>Le dépôt est un simple dossier :</p>
+<div class="highlight"><pre><span></span><code>ddigraph-store/
+  questionnaire/          un dossier par jeu de données
+    000001/               un dossier par génération
+      MANIFEST.json
+      nodes.seg
+      relationships.seg
+    000002/
+      MANIFEST.json
+      nodes.seg
+      relationships.seg
+    HEAD                  le numéro de la génération courante
+    LOCK                  le fichier qu'un écrivain verrouille
+</code></pre></div>
+<p>Le nom du dossier d'un jeu de données est son identifiant, où chaque
+caractère autre que <code>a</code> à <code>z</code>, <code>0</code> à <code>9</code>, <code>-</code> et <code>_</code> est encodé en
+pourcentage. Les majuscules sont encodées aussi, donc deux identifiants ne
+partagent jamais un dossier, même sur un système de fichiers qui ignore la
+casse. Un identifiant dont l'encodage dépasse 100 caractères reçoit un nom
+plus court : ses 67 premiers caractères, puis <code>~</code> et 32 chiffres
+hexadécimaux d'un hachage de l'identifiant. Chaque manifeste contient
+l'identifiant complet.</p>
+<p>Sous Windows sans les chemins longs, un chemin entier doit tenir en 260
+caractères. Gardez-y un dossier de dépôt court, comme <code>C:\ddi-store</code>.</p>
+<h2 id="parametres">Paramètres<a class="headerlink" href="#parametres" title="Lien permanent">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Paramètre</th>
+<th>Variable</th>
+<th>Option</th>
+<th>Défaut</th>
+<th>Ce qu'il fixe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>store_dir</code></td>
+<td><code>DDIGRAPH_STORE_DIR</code></td>
+<td><code>--store DIR</code></td>
+<td><code>ddigraph-store</code></td>
+<td>Le dossier du dépôt</td>
+</tr>
+<tr>
+<td><code>memory_limit_mb</code></td>
+<td><code>DDIGRAPH_MEMORY_LIMIT_MB</code></td>
+<td><code>--memory-limit MB</code></td>
+<td><code>256</code></td>
+<td>La mémoire qu'un chargement peut utiliser pour trier, au moins 16</td>
+</tr>
+<tr>
+<td><code>use_store</code></td>
+<td><code>DDIGRAPH_USE_STORE</code></td>
+<td><code>load --store</code></td>
+<td><code>false</code></td>
+<td>Charger Neo4j à travers le dépôt ; voir <a href="#charger-neo4j-a-travers-le-depot">plus bas</a></td>
+</tr>
+</tbody>
+</table>
+<p>Chaque commande <code>ddigraph store</code> accepte <code>--store DIR</code>. Un dossier relatif
+se lit depuis l'endroit où vous lancez la commande.</p>
+<p><code>store add</code> lit le fichier et écrit la génération en même temps. Il donne
+donc la moitié de la limite de mémoire à l'analyse, et l'autre moitié au
+dépôt. Le dépôt trie les nœuds et les relations. Quand un tri dépasse sa
+part, il déborde dans des fichiers à l'intérieur du dossier de la nouvelle
+génération, sur le disque du dépôt lui-même. Ces fichiers disparaissent une
+fois la génération écrite.</p>
+<h2 id="les-commandes">Les commandes<a class="headerlink" href="#les-commandes" title="Lien permanent">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Commande</th>
+<th>Ce qu'elle fait</th>
+<th>Écrit ?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>store add FILE</code></td>
+<td>Écrire un fichier DDI comme génération suivante de son jeu de données</td>
+<td>oui</td>
+</tr>
+<tr>
+<td><code>store list</code></td>
+<td>Lister les jeux de données, avec leur HEAD</td>
+<td>non</td>
+</tr>
+<tr>
+<td><code>store show DATASET</code></td>
+<td>Afficher le manifeste d'une génération, ou avec <code>--json</code> son graphe</td>
+<td>non</td>
+</tr>
+<tr>
+<td><code>store diff DATASET OLD NEW</code></td>
+<td>Afficher ce qui distingue une génération d'une autre</td>
+<td>non</td>
+</tr>
+<tr>
+<td><code>store changes DATASET --since N</code></td>
+<td>Afficher le delta de la génération N au HEAD, ou une ligne JSON par rangée</td>
+<td>non</td>
+</tr>
+<tr>
+<td><code>store stubs DATASET</code></td>
+<td>Lister les nœuds qu'un jeu de données référence sans les contenir</td>
+<td>non</td>
+</tr>
+<tr>
+<td><code>store gc DATASET --keep N</code></td>
+<td>Retirer toutes les générations sauf les N plus récentes</td>
+<td>oui</td>
+</tr>
+</tbody>
+</table>
+<h3 id="store-add">store add<a class="headerlink" href="#store-add" title="Lien permanent">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>FILE<span class="w"> </span><span class="o">[</span>--dataset-id<span class="w"> </span>ID<span class="o">]</span><span class="w"> </span><span class="o">[</span>--dataset-name<span class="w"> </span>NAME<span class="o">]</span>
+<span class="w">                        </span><span class="o">[</span>--flavor<span class="w"> </span>auto<span class="p">|</span>codebook<span class="p">|</span>lifecycle<span class="p">|</span>cdi<span class="o">]</span>
+<span class="w">                        </span><span class="o">[</span>--strict-parsing<span class="o">]</span><span class="w"> </span><span class="o">[</span>--resolve<span class="w"> </span>exact<span class="p">|</span>latest-declared<span class="p">|</span>fail<span class="o">]</span>
+<span class="w">                        </span><span class="o">[</span>--memory-limit<span class="w"> </span>MB<span class="o">]</span><span class="w"> </span><span class="o">[</span>--store<span class="w"> </span>DIR<span class="o">]</span>
+</code></pre></div>
+<p><code>add</code> lit les fichiers Codebook, DDI-L FragmentInstance et DDI-CDI, avec les
+mêmes options que <code>load</code>. Un fichier que l'analyse refuse, par exemple un
+fichier dont <code>--resolve fail</code> ne peut pas résoudre une référence, laisse le
+dépôt tel qu'il était.</p>
+<h3 id="store-list">store list<a class="headerlink" href="#store-list" title="Lien permanent">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>list
+<span class="go">questionnaire: HEAD 2, 2 generations</span>
+</code></pre></div>
+<p>Chaque ligne donne l'identifiant d'un jeu de données, son HEAD et son
+nombre de générations.
+Elle saute un dossier sans dossier de génération numéroté, comme <code>.git</code>
+dans un dépôt suivi par git. Un jeu de données dont le <code>HEAD</code> ou le
+manifeste est endommagé l'arrête avec une erreur, comme plus bas.</p>
+<h3 id="store-show">store show<a class="headerlink" href="#store-show" title="Lien permanent">&para;</a></h3>
+<p><code>show</code> affiche le manifeste du HEAD du jeu de données :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>show<span class="w"> </span>questionnaire
+<span class="go">{</span>
+<span class="go">  "number": 2,</span>
+<span class="go">  "created": "2026-11-07T13:01:12.470176Z",</span>
+<span class="go">  "key_scheme": "b3-128/1",</span>
+<span class="go">  "dataset_id": "questionnaire",</span>
+<span class="go">  "dataset_key": "62cce68da898c7f09e5ca0271326e15e",</span>
+<span class="go">  "nodes": {</span>
+<span class="go">    "rows": 8,</span>
+<span class="go">    "sha256": "b5d0f366fde5117268931e474c3a05d386ade1da328077f697573e8e52620500",</span>
+<span class="go">    "blocks": [</span>
+<span class="go">      {</span>
+<span class="go">        "first": "4426a3305dac3d8be13fb0f42dbcd4f5",</span>
+<span class="go">        "offset": 0</span>
+<span class="go">      }</span>
+<span class="go">    ]</span>
+<span class="go">  },</span>
+<span class="go">  "relationships": {</span>
+<span class="go">    "rows": 7,</span>
+<span class="go">    "sha256": "fad94ffdd4228dd75ba9cc1f4a2f5278ac2bf0028e46b67a8afba96516ee3237",</span>
+<span class="go">    "blocks": [</span>
+<span class="go">      {</span>
+<span class="go">        "first": [</span>
+<span class="go">          "4426a3305dac3d8be13fb0f42dbcd4f5",</span>
+<span class="go">          "REFERENCES_QUESTION",</span>
+<span class="go">          "e17630d934098041870a02c603a884e6",</span>
+<span class="go">          null</span>
+<span class="go">        ],</span>
+<span class="go">        "offset": 0</span>
+<span class="go">      }</span>
+<span class="go">    ]</span>
+<span class="go">  },</span>
+<span class="go">  "model_hash": "02228f6d9f0e803657a76883368dd813fb7da5320436fa8b59d0638a13c9bd2f",</span>
+<span class="go">  "root": "b01ddc85d9dfef21243b61355afc9d38b524fdad9548e77f024a6881f6e50c0a"</span>
+<span class="go">}</span>
+</code></pre></div>
+<p>Le fichier du manifeste contient aussi les empreintes des 4 096
+<a href="#les-seaux">seaux</a> de la génération. <code>show</code> les omet, car elles
+rempliraient 4 096 lignes, et garde leur racine, <code>root</code>.</p>
+<p><code>--generation N</code> montre une autre génération :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>show<span class="w"> </span>questionnaire<span class="w"> </span>--generation<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-n<span class="w"> </span><span class="m">3</span>
+<span class="go">{</span>
+<span class="go">  "number": 1,</span>
+<span class="go">  "created": "2026-11-07T13:01:07.744001Z",</span>
+</code></pre></div>
+<p><code>--json</code> affiche le graphe lui-même, sous la forme de
+<a href="../../reference/cli/#exporter-des-fichiers"><code>export --format json</code></a> : les
+<code>nodes</code>, puis les <code>relationships</code>, puis le <code>summary</code>. Le résumé vient en
+dernier, donc la commande ne garde jamais tout le graphe en mémoire.
+Enregistrez-le dans un fichier :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>show<span class="w"> </span>questionnaire<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>graph.json
+<span class="gp">$ </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import json; print(list(json.load(open('graph.json'))))"</span>
+<span class="go">['nodes', 'relationships', 'summary']</span>
+</code></pre></div>
+<h3 id="voyager-dans-le-temps-avec-as-of">Voyager dans le temps avec --as-of<a class="headerlink" href="#voyager-dans-le-temps-avec-as-of" title="Lien permanent">&para;</a></h3>
+<p><code>--as-of TIME</code> montre la génération qui était le HEAD à ce moment. Ici,
+l'heure tombe entre les deux écritures, et donne donc la génération 1 :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>show<span class="w"> </span>questionnaire<span class="w"> </span>--as-of<span class="w"> </span><span class="m">2026</span>-11-07T13:01:10<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-n<span class="w"> </span><span class="m">3</span>
+<span class="go">{</span>
+<span class="go">  "number": 1,</span>
+<span class="go">  "created": "2026-11-07T13:01:07.744001Z",</span>
+</code></pre></div>
+<p>L'heure est une date et heure ISO 8601. Une heure sans décalage est en UTC,
+quel que soit le fuseau horaire de votre ordinateur. Une heure antérieure à
+la première génération est refusée :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>show<span class="w"> </span>questionnaire<span class="w"> </span>--as-of<span class="w"> </span><span class="m">2026</span>-11-07T08:00:00-05:00
+<span class="go">The store has no generation of dataset 'questionnaire' created at or before 2026-11-07T08:00:00-05:00</span>
+</code></pre></div>
+<p><code>--as-of</code> marche aussi avec <code>--json</code>, pour lire le graphe tel qu'il était
+alors.</p>
+<h3 id="store-diff">store diff<a class="headerlink" href="#store-diff" title="Lien permanent">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>diff<span class="w"> </span>questionnaire<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span>
+<span class="go">Nodes: 1 added, 0 removed, 1 changed</span>
+<span class="go">Relationships: 1 added, 0 removed</span>
+</code></pre></div>
+<p>Avec <code>--json</code>, <code>diff</code> affiche les lignes elles-mêmes, sous la forme de
+l'export JSON :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>diff<span class="w"> </span>questionnaire<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>delta.json
+<span class="gp">$ </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import json; print(sorted(json.load(open('delta.json'))))"</span>
+<span class="go">['added', 'added_relationships', 'changed', 'removed', 'removed_relationships']</span>
+</code></pre></div>
+<p>Chaque liste suit l'ordre des clés. <code>changed</code> contient chaque nœud tel
+qu'il est dans la génération la plus récente.</p>
+<p>Ce qui compte comme un changement :</p>
+<ul>
+<li>Un <strong>nœud</strong> est le même dans les deux générations quand il a la même
+  clé. Il est <em>modifié</em> quand ses propriétés, son étiquette de type, sa
+  raison de nœud provisoire ou sa provenance diffèrent. La provenance
+  inclut la ligne où le nœud commence, donc un nœud qui n'a fait que se
+  déplacer dans le fichier compte comme modifié. Dans l'exemple ci-dessus,
+  la catégorie au nouveau libellé est modifiée. Tout nœud situé sous les
+  nouvelles lignes le serait aussi, s'il y en avait un.</li>
+<li>Une <strong>relation</strong> se reconnaît à son début, son type, sa fin et son
+  ordinal. Elle n'est jamais qu'<em>ajoutée</em> ou <em>retirée</em>. Quand sa résolution
+  ou ses propriétés changent, l'ancienne est retirée et la nouvelle
+  ajoutée. Une référence ordonnée qui change de place a un autre ordinal :
+  elle est donc retirée puis ajoutée, elle aussi.</li>
+</ul>
+<h3 id="store-changes">store changes<a class="headerlink" href="#store-changes" title="Lien permanent">&para;</a></h3>
+<p><code>changes</code> affiche le delta d'une génération à une autre, pour qu'un
+programme puisse suivre un jeu de données. <code>--since N</code> nomme la génération
+que le programme détient, et <code>--to M</code> celle qu'il veut, le HEAD par
+défaut. Sans <code>--json</code>, la commande affiche les décomptes, comme <code>diff</code> :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>changes<span class="w"> </span>questionnaire<span class="w"> </span>--since<span class="w"> </span><span class="m">1</span>
+<span class="go">Nodes: 1 added, 0 removed, 1 changed</span>
+<span class="go">Relationships: 1 added, 0 removed</span>
+</code></pre></div>
+<p>Avec <code>--json</code>, elle affiche un objet JSON par ligne. Chaque rangée du delta
+vient d'abord, puis une dernière ligne avec la génération atteinte et sa
+<a href="#les-seaux">racine</a> :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>changes<span class="w"> </span>questionnaire<span class="w"> </span>--since<span class="w"> </span><span class="m">1</span><span class="w"> </span>--json
+<span class="go">{"change":"changed","row":{"key":"4fc41f4fb59acbab4031c11f34883242","label":"Category",...}}</span>
+<span class="go">{"change":"added","row":{"key":"9d2e71c4a0f35b8e6c1d7f0a2b4e8c63","label":"Category",...}}</span>
+<span class="go">{"change":"added_relationship","row":{"type":"HAS_CATEGORY","start":"ed724a635f0c9de06038268d82ca19eb",...}}</span>
+<span class="go">{"generation":2,"root":"b01ddc85d9dfef21243b61355afc9d38b524fdad9548e77f024a6881f6e50c0a"}</span>
+</code></pre></div>
+<p>Chaque <code>row</code> est un nœud ou une relation de l'IR, tel que <code>msgspec</code>
+l'écrit en JSON. Les rangées viennent dans l'ordre où une base les
+applique : relations retirées, nœuds retirés, nœuds ajoutés et changés,
+puis relations ajoutées. Un programme applique donc les lignes dans
+l'ordre, puis garde la génération comme son prochain <code>--since</code>.</p>
+<p><code>--since 0</code> donne toute la génération, comme si le programme ne détenait
+rien : chaque rangée est <code>added</code> ou <code>added_relationship</code>, et le nœud
+Dataset vient en premier.</p>
+<h3 id="store-stubs">store stubs<a class="headerlink" href="#store-stubs" title="Lien permanent">&para;</a></h3>
+<p>Un nœud de remplacement (<em>stub</em>) est un nœud qu'un jeu de données
+référence sans le contenir, comme une liste de codes qu'un autre fichier
+définit (voir
+<a href="../../backends/neo4j/#nuds-de-remplacement">Nœuds de remplacement</a>).
+<code>stubs</code> liste les nœuds de remplacement ouverts du HEAD d'un jeu de
+données. Pour chacun, la commande nomme les autres jeux de données dont le
+HEAD contient le vrai nœud :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>stubs<span class="w"> </span>survey
+<span class="go">CodeList urn:ddi:example.org:codes-1:1 (not_in_file): held by codes</span>
+</code></pre></div>
+<p><code>--json</code> affiche une liste d'objets avec la <code>key</code>, le <code>label</code>,
+l'<code>identity</code>, la <code>reason</code> et les <code>held_by</code> de chacun. Pour trouver les
+nœuds des autres jeux de données, <code>stubs</code> ne lit que les blocs qui
+peuvent en contenir un, pas leurs graphes entiers.</p>
+<p>Quand vous chargez les deux jeux de données dans Neo4j, le vrai nœud
+remplit le nœud de remplacement sur place, quel que soit l'ordre. Ses
+relations restent. Si vous purgez ensuite le jeu de données qui contient
+le vrai nœud, la purge garde le nœud pour le jeu de données qui le
+référence encore. Le nœud reste réel, avec les valeurs que lui avait
+données le jeu de données purgé. Une réparation ou un <code>--replace</code> de
+l'autre jeu de données en refait un nœud de remplacement.</p>
+<h3 id="store-gc">store gc<a class="headerlink" href="#store-gc" title="Lien permanent">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>gc<span class="w"> </span>questionnaire<span class="w"> </span>--keep<span class="w"> </span><span class="m">1</span>
+<span class="go">Removed generation folders 1 of dataset 'questionnaire'</span>
+<span class="gp">$ </span>ddigraph<span class="w"> </span>store<span class="w"> </span>list
+<span class="go">questionnaire: HEAD 2, 1 generations</span>
+</code></pre></div>
+<p><code>gc</code> garde les N générations les plus récentes, et ne retire jamais le
+HEAD. Si vous chargez Neo4j à travers le dépôt, gardez aussi la génération
+que nomme son marqueur, sinon le chargement suivant réécrit tout le jeu de
+données (voir plus bas).</p>
+<h2 id="des-ecritures-sures">Des écritures sûres<a class="headerlink" href="#des-ecritures-sures" title="Lien permanent">&para;</a></h2>
+<p>Une écriture est <strong>atomique</strong>. Le dépôt écrit le dossier de la nouvelle
+génération, et vide chaque fichier et le dossier sur le disque. Ensuite
+seulement, il écrit le nouveau numéro dans <code>HEAD.tmp</code> et le renomme par-dessus
+<code>HEAD</code>. Une panne, à n'importe quel moment, laisse <code>HEAD</code> sur la dernière
+génération complète. Le dépôt ne lit jamais un dossier que <code>HEAD</code> n'a pas
+encore nommé.</p>
+<p>Une panne peut laisser un dossier derrière elle. Un dossier au-dessus du
+HEAD, laissé par une écriture tuée, disparaît à l'écriture ou au gc
+suivant. Un dossier au niveau du HEAD ou en dessous, sans manifeste, laissé
+par un gc interrompu, disparaît au gc suivant. Le dépôt ne retire que les
+dossiers qu'il a créés : un dossier numéroté qui contient d'autres
+fichiers, ou qui est un lien, arrête l'écriture ou le gc avec une erreur
+avant qu'il ne retire le moindre dossier. Les fichiers que laisse un
+explorateur de fichiers, comme <code>.DS_Store</code>, <code>Thumbs.db</code> et <code>desktop.ini</code>,
+ne comptent pas.</p>
+<p>Sous Windows, le dépôt ne vide pas les dossiers sur le disque, car Windows
+ne sait pas le faire. Il vide quand même chaque fichier avant que <code>HEAD</code>
+change.</p>
+<p><strong>Un écrivain à la fois.</strong> Une écriture ou un gc tient le fichier <code>LOCK</code> du
+jeu de données, verrouillé par le système d'exploitation. Un second
+processus qui tente d'écrire ou de nettoyer le même jeu de données échoue
+aussitôt :</p>
+<div class="highlight"><pre><span></span><code>Another process is writing dataset 'questionnaire' of the store in ddigraph-store: it holds ddigraph-store/questionnaire/LOCK. Try again once it ends.
+</code></pre></div>
+<p>Le système d'exploitation libère le verrou quand le processus se termine,
+même s'il est tué. Une panne ne laisse donc jamais un jeu de données
+verrouillé. Les lectures ne prennent aucun verrou. Des jeux de données
+différents peuvent être écrits en même temps.</p>
+<h2 id="charger-neo4j-a-travers-le-depot">Charger Neo4j à travers le dépôt<a class="headerlink" href="#charger-neo4j-a-travers-le-depot" title="Lien permanent">&para;</a></h2>
+<p>Un <code>ddigraph load</code> ordinaire fusionne le fichier dans Neo4j. Il ajoute et met
+à jour, mais il ne retire jamais ce que le fichier ne contient plus ; seul
+<code>--replace</code> le fait, en purgeant d'abord le jeu de données. Un chargement à
+travers le dépôt envoie plutôt à Neo4j le <strong>delta</strong> : ce qui a été ajouté,
+modifié ou retiré depuis le dernier chargement.</p>
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>load<span class="w"> </span>questionnaire.xml<span class="w"> </span>--store<span class="w">            </span><span class="c1"># le dépôt dans ddigraph-store</span>
+ddigraph<span class="w"> </span>load<span class="w"> </span>questionnaire.xml<span class="w"> </span>--store<span class="w"> </span>my-store<span class="w">   </span><span class="c1"># ou dans my-store</span>
+</code></pre></div>
+<p>Placez <code>--store</code> après le fichier quand vous ne lui donnez pas de dossier.
+<code>DDIGRAPH_USE_STORE=true</code> fait de même pour chaque chargement.</p>
+<p>Le premier chargement écrit toute la génération. Ses deux dernières lignes
+disent ce qu'il a écrit :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>load<span class="w"> </span>questionnaire.xml<span class="w"> </span>--store<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">2</span>
+<span class="go">Ingestion complete: dataset_id=questionnaire, nodes_written=7, relationships_written=6, stubs=0, references=5, resolved=5, unresolved=0, conflicts=0</span>
+<span class="go">Store: generation=1, delta_from=None, nodes_removed=0, relationships_removed=0</span>
+</code></pre></div>
+<p>Après la modification, le chargement suivant n'écrit que les deux nœuds et
+la relation qui ont changé :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>load<span class="w"> </span>questionnaire.xml<span class="w"> </span>--store<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">2</span>
+<span class="go">Ingestion complete: dataset_id=questionnaire, nodes_written=2, relationships_written=1, stubs=0, references=6, resolved=6, unresolved=0, conflicts=0</span>
+<span class="go">Store: generation=2, delta_from=1, nodes_removed=0, relationships_removed=0</span>
+</code></pre></div>
+<p><code>delta_from</code> nomme la génération d'où le delta est parti ; <code>None</code> veut dire
+que le chargement a écrit toute la génération. <code>--json</code> ajoute
+<code>generation</code>, <code>delta_from</code>, <code>nodes_removed</code> et <code>relationships_removed</code> au
+résultat.</p>
+<h3 id="comment-cela-marche">Comment cela marche<a class="headerlink" href="#comment-cela-marche" title="Lien permanent">&para;</a></h3>
+<ol>
+<li>Le chargement prend le verrou du jeu de données dans le dépôt, donc deux
+   chargements d'un même jeu de données ne tournent jamais en même temps.</li>
+<li>Il lit le fichier et l'écrit comme génération suivante du jeu de
+   données. L'analyse et le dépôt reçoivent chacun la moitié de la limite
+   de mémoire. Un fichier refusé, par <code>--strict-parsing</code> ou
+   <code>--resolve fail</code> par exemple, est refusé ici, avant que rien n'atteigne
+   Neo4j.</li>
+<li>Il lit le marqueur du jeu de données dans Neo4j, un nœud
+   <code>(:DDILoad {dataset_id, generation, key_scheme, updated})</code>. Il y en a un
+   par jeu de données. Il nomme la génération que contient la base.</li>
+<li>Il retire le marqueur. Puis, si le dépôt contient encore la génération
+   que nommait le marqueur, le chargement applique le delta entre elle et la
+   nouvelle. Sinon (pas encore de marqueur, une génération retirée par gc,
+   ou <code>--replace</code>), il purge le jeu de données et écrit toute la nouvelle
+   génération.</li>
+<li>Une fois chaque lot validé, il écrit de nouveau le marqueur, qui nomme la
+   nouvelle génération, dans une transaction à part.</li>
+</ol>
+<p>Le delta s'applique en quatre étapes, dans cet ordre, chacune par lots de
+<code>chunk_size</code> lignes :</p>
+<ol>
+<li>Les <strong>relations retirées</strong> disparaissent, sauf si un autre jeu de données
+   contient leurs deux extrémités.</li>
+<li>Les <strong>nœuds retirés</strong> quittent le jeu de données. Un nœud qu'aucun autre
+   jeu de données ne contient est supprimé, avec ses relations.</li>
+<li>Les <strong>nœuds ajoutés et modifiés</strong> s'écrivent comme les écrit un
+   chargement ordinaire.</li>
+<li>Les <strong>relations ajoutées</strong> sont fusionnées.</li>
+</ol>
+<p>Les retraits viennent en premier, car une relation modifiée est un retrait
+plus un ajout (voir <a href="#store-diff">ce que signifie diff</a>).</p>
+<p><strong>Une panne converge.</strong> Chaque lot donne le même graphe quand il tourne deux
+fois. Pendant un chargement, le jeu de données n'a pas de marqueur. Après
+une panne, ou un Ctrl-C, le chargement suivant du jeu de données, du même
+fichier ou d'un fichier modifié, ne trouve donc pas de marqueur. Il purge le
+jeu de données et écrit toute sa nouvelle génération : le graphe finit
+comme le laisserait <code>--replace</code>. Le dépôt contient une génération de plus,
+ce qui ne gêne pas.</p>
+<h3 id="un-premier-chargement-avec-fresh">Un premier chargement avec --fresh<a class="headerlink" href="#un-premier-chargement-avec-fresh" title="Lien permanent">&para;</a></h3>
+<p><code>--fresh</code> écrit toute la génération avec <code>CREATE</code> au lieu de <code>MERGE</code> : il
+saute donc la recherche que <code>MERGE</code> fait pour chaque nœud et chaque
+relation. Il sert au premier chargement dans une base vide, et il refuse
+toute autre base :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>load<span class="w"> </span>questionnaire.xml<span class="w"> </span>--store<span class="w"> </span>--fresh<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span>
+<span class="go">A fresh load writes with CREATE, so the database must hold no :DDINode, and it holds some; load without --fresh</span>
+</code></pre></div>
+<p><code>--fresh</code> demande <code>--store</code>. Si un chargement <code>--fresh</code> s'arrête en route,
+la base contient déjà des nœuds : relancez donc le chargement sans
+<code>--fresh</code>. Pour un premier chargement très volumineux, voir aussi
+l'<a href="../../advanced/bulk-import/">import en masse</a>.</p>
+<h3 id="bon-a-savoir">Bon à savoir<a class="headerlink" href="#bon-a-savoir" title="Lien permanent">&para;</a></h3>
+<ul>
+<li><code>--dry-run</code> lit et vérifie le fichier comme un chargement ordinaire. Il
+  n'écrit rien dans le dépôt, ni dans Neo4j. Il ne lit rien non plus dans
+  Neo4j : il ne voit donc pas un nœud que le chargement refuserait pour ses
+  étiquettes.</li>
+<li>Le dépôt enregistre la provenance de chaque nœud avec le chemin absolu du
+  fichier. Le même fichier atteint par un autre chemin donne donc le même
+  graphe.</li>
+<li>Gardez la génération que nomme le marqueur quand vous lancez <code>gc</code>. Si
+  elle a disparu, le chargement suivant purge le jeu de données et l'écrit
+  en entier. Le résultat est le même graphe, en plus lent.</li>
+<li>Un chargement sans <code>--store</code> retire le marqueur du jeu de données, car le
+  graphe ne correspond plus alors à une génération du dépôt. Une base qu'un
+  chargement ordinaire a remplie n'a pas de marqueur non plus. Dans les deux
+  cas, le chargement suivant à travers le dépôt purge le jeu de données et
+  l'écrit en entier.</li>
+<li>Un nœud que partagent deux jeux de données garde les valeurs du dernier
+  chargement qui l'a écrit. Un delta n'écrit que les nœuds que son propre
+  fichier a changés. Après un chargement de l'autre jeu de données,
+  utilisez donc <code>--replace</code> pour réécrire les valeurs de celui-ci.</li>
+<li>Une relation entre deux nœuds que contient aussi un autre jeu de données
+  reste quand le fichier de ce jeu-ci l'abandonne, comme une purge la
+  garderait. Elle reste même quand l'autre jeu de données ne contient plus
+  ces nœuds, puisque aucun delta ne la mentionne plus. <code>--replace</code> la retire.</li>
+</ul>
+<h2 id="reparer-neo4j">Réparer Neo4j<a class="headerlink" href="#reparer-neo4j" title="Lien permanent">&para;</a></h2>
+<p>Quelqu'un peut modifier le graphe dans Neo4j à la main, ou un script peut
+supprimer un nœud. Le dépôt contient toujours ce que le jeu de données
+devrait être. <code>ddigraph repair</code> trouve ce qui diffère et le rétablit :</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>ddigraph<span class="w"> </span>repair<span class="w"> </span>questionnaire
+<span class="go">Dataset 'questionnaire' against generation 2: 3 buckets differed; wrote nodes: 1 added, 0 removed, 1 changed; relationships: 1 added, 1 removed</span>
+</code></pre></div>
+<p>La commande procède en quatre étapes :</p>
+<ol>
+<li>Elle calcule l'empreinte de ce que Neo4j contient du jeu de données,
+   dans les mêmes 4 096 <a href="#les-seaux">seaux</a> que le dépôt. Elle lit quelques
+   seaux par requête, par l'index de la clé.</li>
+<li>Elle compare ces empreintes à celles du HEAD, et saute les seaux égaux.</li>
+<li>Dans chaque seau qui diffère, elle lit les rangées des deux côtés et
+   écrit la différence, comme le fait un chargement par delta.</li>
+<li>Elle déplace le marqueur du jeu de données sur le HEAD.</li>
+</ol>
+<p>Elle rétablit donc un nœud ou une relation supprimés, une valeur changée,
+même une valeur du mauvais type comme une date, une étiquette de type
+perdue, une étiquette <code>:Unresolved</code> perdue ou ajoutée, ou une appartenance
+au jeu de données perdue. Elle retire une relation que le HEAD n'a pas,
+même une dont l'ordinal ne convient pas à son type ou n'est pas un nombre.
+Elle retire la copie en trop d'une relation ou d'une appartenance,
+même d'une relation que contient un autre jeu de données. Elle retire aussi
+un nœud dont la clé ne tombe dans aucun seau, car aucun dépôt ne contient
+une telle clé. Et elle amène au HEAD une base qui contient une génération
+plus ancienne du jeu de données.</p>
+<p><code>--dry-run</code> trouve et compte ce qui diffère, et n'écrit rien. <code>--json</code>
+affiche le résultat en JSON. <code>repair</code> prend les options Neo4j de <code>load</code>, et
+<code>--store DIR</code>.</p>
+<p><code>repair</code> lit chaque seau qui diffère avant d'écrire quoi que ce soit : un
+essai à blanc compte donc ce que la réparation écrit. Elle garde ces
+rangées en mémoire : quelques rangées après quelques modifications, mais
+tout le jeu de données si Neo4j l'a perdu en entier.</p>
+<p>Lancez-la après qu'on a modifié le graphe à la main, ou après qu'un outil
+autre que ddigraph y a écrit. Avec <code>--dry-run</code>, qui ne fait que lire,
+c'est aussi un contrôle peu coûteux à lancer à intervalles réguliers.</p>
+<p>Ce qu'elle ne touche jamais :</p>
+<ul>
+<li>Une propriété que la spécification ne possède pas, comme une que vous
+  avez ajoutée. Elle reste.</li>
+<li>Une étiquette ou un type de relation que la spécification n'a pas.</li>
+<li>Les nœuds des autres jeux de données. Un nœud que ce jeu de données
+  partage avec un autre reçoit les valeurs de celui-ci, comme un
+  chargement les lui donnerait.</li>
+<li>Un nœud de remplacement qu'a rempli le nœud d'un autre jeu de données
+  reste rempli, et une relation entre deux nœuds que contient un autre jeu
+  de données reste. Un chargement les laisse tels quels tous les deux.
+  Neo4j contient la génération de chaque jeu de données que nomme son
+  marqueur. Le nœud de remplacement compte donc comme rempli quand un autre
+  jeu de données qui contient le nœud l'a comme nœud réel dans cette
+  génération. Il compte aussi comme rempli quand ce jeu de données n'est
+  pas dans le dépôt, ou n'a pas de marqueur qui nomme une de ses
+  générations du dépôt. Si chaque jeu de données qui contient le nœud l'a
+  comme nœud de remplacement, la réparation en refait un nœud de
+  remplacement. Une dérive sur le nœud qui remplit un nœud de remplacement,
+  comme une valeur changée, revient à la réparation du jeu de données qui a
+  ce nœud comme nœud réel.</li>
+</ul>
+<p>Pendant qu'elle écrit, <code>repair</code> tient le verrou du jeu de données dans le
+dépôt : elle ne tourne donc jamais pendant un chargement du même jeu de
+données.</p>
+<h2 id="le-format-des-fichiers">Le format des fichiers<a class="headerlink" href="#le-format-des-fichiers" title="Lien permanent">&para;</a></h2>
+<p>Un segment, <code>nodes.seg</code> ou <code>relationships.seg</code>, est une suite de blocs.
+Chaque bloc est une longueur de 8 octets petit-boutiste, puis un tableau
+<a href="https://msgpack.org">MessagePack</a> d'au plus 1 000 lignes. Une ligne est un
+nœud ou une relation de l'IR, tel que <code>msgspec</code> l'encode, avec ses noms de
+propriétés triés. Les nœuds sont triés par clé. Les relations sont triées
+par début, type, fin et ordinal, une relation non ordonnée avant ses
+relations ordonnées. Le même graphe donne donc toujours les mêmes octets.</p>
+<p><code>MANIFEST.json</code> décrit la génération :</p>
+<table>
+<thead>
+<tr>
+<th>Champ</th>
+<th>Ce qu'il contient</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>number</code></td>
+<td>Le numéro de la génération</td>
+</tr>
+<tr>
+<td><code>created</code></td>
+<td>Quand elle a été écrite, en UTC</td>
+</tr>
+<tr>
+<td><code>key_scheme</code></td>
+<td>Le schéma de clés, <code>b3-128/1</code> (voir <a href="../identity/">Identité des nœuds</a>)</td>
+</tr>
+<tr>
+<td><code>dataset_id</code></td>
+<td>L'identifiant du jeu de données</td>
+</tr>
+<tr>
+<td><code>dataset_key</code></td>
+<td>La clé du nœud Dataset du jeu de données</td>
+</tr>
+<tr>
+<td><code>nodes</code>, <code>relationships</code></td>
+<td>Pour chaque segment, ses <code>rows</code>, son <code>sha256</code> et ses <code>blocks</code> : la clé <code>first</code> et l'<code>offset</code> en octets de chaque bloc</td>
+</tr>
+<tr>
+<td><code>model_hash</code></td>
+<td>Le métamodèle dont est issu le ddigraph qui l'a écrite : le SHA-256 de ses fichiers de modèle (voir <a href="../../project/contributing/#le-metamodele">Contribuer</a>). Un manifeste plus ancien n'en a pas, et il se lit comme vide</td>
+</tr>
+<tr>
+<td><code>buckets</code></td>
+<td>L'empreinte de chacun des 4 096 seaux, dans l'ordre (voir plus bas). Un manifeste plus ancien n'en a pas</td>
+</tr>
+<tr>
+<td><code>root</code></td>
+<td>Le SHA-256 des empreintes des seaux</td>
+</tr>
+</tbody>
+</table>
+<p>La liste des blocs permet à un lecteur de sauter à une clé sans lire tout le
+fichier.</p>
+<h3 id="les-seaux">Les seaux<a class="headerlink" href="#les-seaux" title="Lien permanent">&para;</a></h3>
+<p>Les rangées d'une génération se répartissent en 4 096 <strong>seaux</strong> (<em>buckets</em>)
+selon les trois premiers chiffres hexadécimaux d'une clé, de <code>000</code> à
+<code>fff</code>. Un nœud va dans le seau de sa clé, et une relation dans le seau de
+son début. Les deux segments sont triés par clé : chaque seau est donc une
+seule suite de rangées dans chacun, que la liste des blocs permet de
+trouver.</p>
+<p>L'empreinte d'un seau est le SHA-256 de ses rangées telles que les
+segments les contiennent : les nœuds, puis les relations, les octets de
+chaque rangée après sa longueur sur 8 octets. L'empreinte d'un seau vide
+est le SHA-256 de rien. La racine, <code>root</code>, est le SHA-256 des 4 096
+empreintes, de 32 octets chacune, dans l'ordre. Le dépôt les calcule en
+écrivant les segments.</p>
+<p>Deux générations qui ont la même empreinte pour un seau y contiennent les
+mêmes rangées. <code>diff</code>, <code>changes</code> et un chargement à travers le dépôt ne
+lisent donc que les seaux dont les empreintes diffèrent. Ils vérifient
+chaque seau par son empreinte avant de s'en servir. Sur un jeu de 100 000
+nœuds dont 10 changent, le diff prend un dixième du temps d'un diff qui lit
+les segments entiers. Un manifeste qu'a écrit un ddigraph plus ancien n'a
+pas de seaux. Le dépôt les calcule alors à partir des segments quand il en
+a besoin, et n'écrit jamais dans cette génération. Un diff avec une telle
+génération lit les segments entiers.</p>
+<p>Un segment endommagé arrête la lecture avec une erreur qui nomme le fichier
+et dit que le dépôt est endommagé. Un fichier tronqué donne :</p>
+<div class="highlight"><pre><span></span><code>ddigraph-store/questionnaire/000002/nodes.seg is cut short: the store is damaged
+</code></pre></div>
+<p>Un bloc qui ne se décode pas, ou un fichier dont les lignes ou le SHA-256
+diffèrent du manifeste, dit plutôt que le fichier <code>does not match its
+manifest</code>. Un seau qui ne correspond pas à son empreinte le dit aussi, et
+nomme le seau. Un <code>HEAD</code> qui ne contient pas de numéro de génération, ou un
+<code>MANIFEST.json</code> qui ne se décode pas, donne le même genre d'erreur.</p>
+<h2 id="en-python">En Python<a class="headerlink" href="#en-python" title="Lien permanent">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">Store</span>
+
+<span class="n">store</span> <span class="o">=</span> <span class="n">Store</span><span class="p">(</span><span class="s2">"ddigraph-store"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">datasets</span><span class="p">())</span>  <span class="c1"># ['questionnaire']</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="s2">"questionnaire"</span><span class="p">))</span>  <span class="c1"># 2</span>
+<span class="k">for</span> <span class="n">generation</span> <span class="ow">in</span> <span class="n">store</span><span class="o">.</span><span class="n">generations</span><span class="p">(</span><span class="s2">"questionnaire"</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">generation</span><span class="o">.</span><span class="n">number</span><span class="p">,</span> <span class="n">generation</span><span class="o">.</span><span class="n">created</span><span class="p">)</span>
+<span class="n">delta</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="s2">"questionnaire"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">delta</span><span class="o">.</span><span class="n">added</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">delta</span><span class="o">.</span><span class="n">changed</span><span class="p">))</span>  <span class="c1"># 1 1</span>
+<span class="k">for</span> <span class="n">change</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">store</span><span class="o">.</span><span class="n">changes</span><span class="p">(</span><span class="s2">"questionnaire"</span><span class="p">,</span> <span class="n">since</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">change</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">row</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>  <span class="c1"># e.g. changed Node</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">manifest</span><span class="p">(</span><span class="s2">"questionnaire"</span><span class="p">)</span><span class="o">.</span><span class="n">root</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">stubs</span><span class="p">(</span><span class="s2">"questionnaire"</span><span class="p">))</span>  <span class="c1"># []</span>
+</code></pre></div>
+<p><code>Store.write(dataset_id, chunks, memory_limit=...)</code> écrit un flux IR comme
+une génération, et <code>Store.read(dataset_id, n)</code> en relit une, le nœud
+Dataset en premier. <code>Store.as_of(dataset_id, time)</code> et <code>Store.gc(dataset_id,
+keep=n)</code> correspondent aux commandes ci-dessus, tout comme
+<code>Store.changes(dataset_id, since, to)</code> et <code>Store.stubs(dataset_id)</code>.
+<code>Store.diff_rows(dataset_id, old, new)</code> diffuse un delta, et
+<code>Store.buckets(dataset_id, n)</code> donne les empreintes des seaux d'une
+génération, que décrit <code>ddigraph.store.merkle</code>. Pour chercher dans d'autres
+générations que les HEAD des autres jeux de données, donnez à
+<code>Store.stubs</code> un dict d'identifiants de jeux de données et de numéros de
+génération, comme le fait une réparation avec les générations que contient
+Neo4j.</p>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pied de page" >
+        
+          
+          <a href="../cdi11/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: DDI-CDI 1.1 (expérimental)">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Précédent
+              </span>
+              <div class="md-ellipsis">
+                DDI-CDI 1.1 (expérimental)
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../queries/" class="md-footer__link md-footer__link--next" aria-label="Suivant: Requêtes sur tous les moteurs">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Suivant
+              </span>
+              <div class="md-ellipsis">
+                Requêtes sur tous les moteurs
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      &copy; 2026 Philippe Bisson - Licence MIT
+    </div>
+  
+  
+    Réalisé avec
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/pbisson44/ddigraph" target="_blank" rel="noopener" title="ddigraph sur GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://pypi.org/project/ddigraph/" target="_blank" rel="noopener" title="ddigraph sur PyPI" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://buymeacoffee.com/pbisson44" target="_blank" rel="noopener" title="Offrez-moi un café" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 21h18v-2H2M20 8h-2V5h2m0-2H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      
+<div class="md-progress" data-md-component="progress" role="progressbar" aria-label="Loading"></div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+          
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","search.share","search.suggest","toc.follow"],"redirect":"../../redirect.json","search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copié dans le presse-papier","clipboard.copy":"Copier dans le presse-papier","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 de plus sur cette page","search.result.more.other":"# de plus sur cette page","search.result.none":"Aucun document trouvé","search.result.one":"1 document trouvé","search.result.other":"# documents trouvés","search.result.placeholder":"Taper pour démarrer la recherche","search.result.term.missing":"Non trouvé","select.version":"Sélectionner la version"},"version":null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+    
+  <script>
+    document$.subscribe(function () {
+      var links = Array.prototype.slice.call(
+        document.querySelectorAll("a.md-select__link[data-dg-base]")
+      )
+      var lang = document.documentElement.getAttribute("lang")
+      var here = links.filter(function (link) { return link.hreflang === lang })[0]
+      var canonical = document.querySelector('link[rel="canonical"]')
+      var page = ""
+      if (here && canonical) {
+        var path = new URL(canonical.href).pathname
+        var base = here.getAttribute("data-dg-base")
+        if (path.indexOf(base) === 0) page = path.slice(base.length)
+      }
+      links.forEach(function (link) {
+        link.href = link.getAttribute("data-dg-base") + page
+      })
+    })
+  </script>
+
+  </body>
+</html>

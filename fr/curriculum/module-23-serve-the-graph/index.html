@@ -1,0 +1,4915 @@
+
+
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Module 23 du cours ddigraph : servir des fichiers DDI en HTTP avec ddigraph serve, et servir les graphes du dépôt sous forme de tables Arrow avec Arrow Flight.">
+      
+      
+      
+        <link rel="canonical" href="https://pbisson44.github.io/ddigraph/fr/curriculum/module-23-serve-the-graph/">
+      
+      
+      
+      
+        <link rel="prev" href="../module-22-gremlin/">
+      
+      
+        <link rel="next" href="../module-24-match-scores/">
+      
+      
+        
+          <link rel="alternate" href="/ddigraph/" hreflang="en">
+        
+          <link rel="alternate" href="/ddigraph/fr/" hreflang="fr">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/ddigraph.svg">
+      <meta name="generator" content="zensical-0.1.5">
+    
+    
+      
+        <title>23. Servir le graphe - ddigraph</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Aller au contenu
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Ne plus montrer cela">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            
+            ddigraph 0.6 lit toutes les variantes DDI dans un seul graphe. Vous venez
+    de la 0.5 ? <a href="../../project/upgrading/">Passer à la 0.6</a>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../.." title="ddigraph" class="md-header__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ddigraph
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              23. Servir le graphe
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode clair"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Passer au mode clair" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode sombre"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Passer au mode sombre" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Suivre le thème du système"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Suivre le thème du système" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      
+<div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/curriculum/module-23-serve-the-graph/" hreflang="en" class="md-select__link" data-dg-base="/ddigraph/">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/fr/curriculum/module-23-serve-the-graph/" hreflang="fr" class="md-select__link" data-dg-base="/ddigraph/fr/">
+              Français
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Recherche</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Recherche">
+  <button type="button" class="md-search__button">
+    Recherche
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  Pour commencer
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Programme de formation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/architecture/" class="md-tabs__link">
+          
+  
+  Guide de l'utilisateur
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../backends/neo4j/" class="md-tabs__link">
+          
+  
+  Backends
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/cli/" class="md-tabs__link">
+          
+  
+  Référence
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../advanced/tuning/" class="md-tabs__link">
+          
+  
+  Avancé
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/presentation/" class="md-tabs__link">
+          
+  
+  Projet
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ddigraph" class="md-nav__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    ddigraph
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Accueil
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Pour commencer
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Pour commencer
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démarrage rapide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/ten-minutes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10 minutes avec ddigraph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vos premières requêtes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Programme de formation
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Programme de formation
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 1 : les bases
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 1 : les bases
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-01-metadata-as-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Ce qu'est DDI, et pourquoi un graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-02-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Préparer l'environnement
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-03-look-before-you-load/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Regarder avant de charger
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-04-nodes-edges-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Nœuds, relations et identité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-05-query-in-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Interroger en mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-06-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Prouver que c'est juste
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-07-first-database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Votre première base de graphes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 2 : avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 2 : avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-08-linked-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Données liées
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-09-code-lists-skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Listes de codes, SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-10-one-query-many-engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Une requête, plusieurs moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-11-history-and-diffs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. Historique et différences
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-12-your-own-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Votre propre pipeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-13-big-broken-untrusted/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Fichiers gros, cassés ou douteux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-14-grounding-a-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Ancrer un modèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-15-tools-over-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Des outils sur le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-16-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  16. Projets de synthèse
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 3 : parcours par moteur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 3 : parcours par moteur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-17-neo4j-in-depth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  17. Neo4j en profondeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-18-networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  18. NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-19-pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  19. pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-20-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. SQL : DuckDB et PostgreSQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-21-rdf-sparql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. RDF et SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-22-gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  22. Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  23. Servir le graphe
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  23. Servir le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-deux-facons-de-servir-le-graphe" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Deux façons de servir le graphe
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-demarrer-lapi-http" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Démarrer l'API HTTP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-envoyer-un-fichier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Envoyer un fichier
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-activer-lecriture-le-jeton-load-et-jobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Activer l'écriture : le jeton, <code>/load</code> et <code>/jobs</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-les-limites-requetes-et-taille-des-envois" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Les limites : requêtes et taille des envois
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-les-fichiers-arrow" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Les fichiers Arrow
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-arrow-flight-sur-le-depot" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Arrow Flight sur le dépôt
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-garder-flight-prive" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Garder Flight privé
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercices
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifiez-vos-acquis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérifiez vos acquis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 4 : sujets
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 4 : sujets
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-24-match-scores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  24. Même variable, deux jeux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../instructor-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'instructeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Aide-mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../answer-keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Corrigés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'utilisateur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide de l'utilisateur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Comment ddigraph charge vos données
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Identité des nœuds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/relationships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Modèle des relations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/fragments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-L FragmentInstance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sister-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Utiliser ddigraph avec ddi-l et ddi2sdmx
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/lifecycle4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-Lifecycle 4.0 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/cdi11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-CDI 1.1 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le dépôt
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Requêtes sur tous les moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/adapter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adaptateurs personnalisés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API HTTP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/dcat-ap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notices DCAT-AP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Backends
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Backends
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/neo4j/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Neo4j
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF / SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/postgresql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PostgreSQL / DuckDB
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Référence
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Référence
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/metamodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Métamodèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ns/1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vocabulaire RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Glossaire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/tuning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Optimisation des performances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/bulk-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Import en masse et gros fichiers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rust-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le moteur Rust
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le bac à sable
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/arrow-flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Arrow Flight
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/matching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Liens candidats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Preuves (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/graph-vs-relational/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graphe vs Relationnel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Préparation pour l'IA
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/interoperability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interopérabilité des standards
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rdf-case-study/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Étude de cas : RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Projet
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Projet
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/presentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Présentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  FAQ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contribuer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Assurance qualité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Passer à la 0.6
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Journal des modifications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-deux-facons-de-servir-le-graphe" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Deux façons de servir le graphe
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-demarrer-lapi-http" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Démarrer l'API HTTP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-envoyer-un-fichier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Envoyer un fichier
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-activer-lecriture-le-jeton-load-et-jobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Activer l'écriture : le jeton, <code>/load</code> et <code>/jobs</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-les-limites-requetes-et-taille-des-envois" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Les limites : requêtes et taille des envois
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-les-fichiers-arrow" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Les fichiers Arrow
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-arrow-flight-sur-le-depot" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Arrow Flight sur le dépôt
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-garder-flight-prive" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Garder Flight privé
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exercices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exercices
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Quiz
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifiez-vos-acquis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérifiez vos acquis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Accueil
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Programme de formation
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../module-17-neo4j-in-depth/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Niveau 3 : parcours par moteur
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="module-23-servir-le-graphe-http-et-arrow-flight">Module 23 : Servir le graphe : HTTP et Arrow Flight<a class="headerlink" href="#module-23-servir-le-graphe-http-et-arrow-flight" title="Lien permanent">&para;</a></h1>
+<div class="admonition info">
+<p class="admonition-title">Objectifs d'apprentissage</p>
+<p>À la fin de ce module, vous saurez :</p>
+<ul>
+<li><strong>O1.</strong> Démarrer l'API HTTP avec <code>ddigraph serve</code>, et envoyer un fichier à <code>/detect</code>, <code>/preview</code>, <code>/validate</code> et <code>/export</code>.</li>
+<li><strong>O2.</strong> Activer <code>/load</code> et <code>/jobs</code> avec <code>DDIGRAPH_API_TOKEN</code>, mettre un chargement en file d'attente, et suivre sa tâche jusqu'au bout.</li>
+<li><strong>O3.</strong> Régler les limites de requêtes et de taille d'envoi, et expliquer les réponses 401, 403, 413 et 429.</li>
+<li><strong>O4.</strong> Exporter un graphe en fichiers Arrow avec <code>ddigraph export --format arrow</code>, et les lire avec pyarrow.</li>
+<li><strong>O5.</strong> Servir le dépôt avec <code>ddigraph serve --flight</code>, et lire les nœuds et les relations d'un jeu de données avec un client <code>pyarrow.flight</code>.</li>
+</ul>
+</div>
+<p><strong>Prérequis :</strong> <a href="../module-11-history-and-diffs/">Module 11</a></p>
+<p><strong>Durée :</strong> 50 min en autonomie / 65 min avec instructeur.</p>
+<p><strong>Besoins :</strong> Aucun serveur à installer : les deux serveurs tournent sur votre machine. Installez les extras <code>api</code> et <code>arrow</code>. Les exemples utilisent <code>curl</code>.</p>
+<p><strong>Nouveau dans ce module :</strong> <code>ddigraph serve</code>, <code>/health</code>, <code>/detect</code>, <code>/preview</code>, <code>/validate</code>, <code>/export</code>, <code>/load</code>, <code>/jobs/{job_id}</code>, <code>DDIGRAPH_API_TOKEN</code>, <code>DDIGRAPH_API_PUBLIC_READS</code>, <code>DDIGRAPH_API_RATE_LIMIT</code>, <code>DDIGRAPH_API_MAX_UPLOAD_MB</code>, <code>ddigraph export --format arrow</code>, <code>ddigraph serve --flight</code>, <code>ddigraph.flight.server</code>, <code>ddigraph.flight.ticket</code>, <code>pyarrow.flight</code></p>
+<hr />
+<h2 id="1-deux-facons-de-servir-le-graphe">1. Deux façons de servir le graphe<a class="headerlink" href="#1-deux-facons-de-servir-le-graphe" title="Lien permanent">&para;</a></h2>
+<p>Jusqu'ici, vous lanciez ddigraph vous-même, en Python ou en ligne de
+commande. Souvent, quelqu'un d'autre en a besoin : un formulaire web, un
+programme écrit dans un autre langage, ou une collègue sans Python.
+ddigraph leur offre deux serveurs :</p>
+<ul>
+<li><strong>L'API HTTP</strong> reçoit un fichier DDI et répond à son sujet. Elle en
+  détecte la saveur, prévisualise le graphe, vérifie le XSD et exporte du
+  RDF ou du JSON. Avec un jeton, elle charge aussi le fichier dans Neo4j.
+  Tout ce qui sait envoyer une requête web peut s'en servir.</li>
+<li><strong>Arrow Flight</strong> sert les graphes que vous gardez dans le dépôt
+  (module 11) sous forme de tables <strong>Arrow</strong>. Arrow est un format en
+  colonnes que pandas, Polars, DuckDB, R et bien d'autres outils lisent
+  sans conversion. Flight envoie ces tables sur le réseau, et vite.</li>
+</ul>
+<p>L'API HTTP travaille sur les fichiers que vous lui envoyez. Flight
+travaille sur le dépôt qu'il lit. Ils font des tâches différentes, et
+vous pouvez lancer les deux.</p>
+<p>Installez les deux extras. <code>api</code> ajoute FastAPI, uvicorn et
+python-multipart. <code>arrow</code> ajoute pyarrow :</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"ddigraph[api,arrow]"</span>
+</code></pre></div>
+<h2 id="2-demarrer-lapi-http">2. Démarrer l'API HTTP<a class="headerlink" href="#2-demarrer-lapi-http" title="Lien permanent">&para;</a></h2>
+<p>Cette commande démarre le serveur. Il tourne jusqu'à ce que vous
+l'arrêtiez avec Ctrl-C :</p>
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>serve
+</code></pre></div>
+<p>Il écoute sur <code>127.0.0.1:8000</code> : seuls les programmes de votre machine
+peuvent l'atteindre. <code>--host</code> et <code>--port</code> changent cela. Pendant qu'il
+tourne, <code>http://127.0.0.1:8000/docs</code> liste chaque point d'accès et permet
+de l'essayer dans un navigateur. Un <strong>point d'accès</strong> (<em>endpoint</em>) est une
+adresse à laquelle le serveur répond, comme <code>/health</code>.</p>
+<p>Les scripts de ce module n'utilisent pas le port 8000. Chacun démarre son
+propre serveur sur un port libre, attend qu'il réponde, s'en sert, puis
+l'arrête à la fin. Ils tournent donc seuls, sans jamais gêner un serveur
+que vous auriez laissé en marche. Les premières lignes de chaque script
+s'en chargent :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="c1"># Démarrer le serveur sur un port libre, et l'arrêter à la fin du script</span>
+<span class="nv">PORT</span><span class="o">=</span><span class="k">$(</span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'</span><span class="k">)</span>
+ddigraph<span class="w"> </span>serve<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>server.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+<span class="nv">SERVER</span><span class="o">=</span><span class="nv">$!</span>
+<span class="nb">trap</span><span class="w"> </span><span class="s1">'kill "$SERVER"'</span><span class="w"> </span>EXIT
+<span class="nv">URL</span><span class="o">=</span><span class="s2">"http://127.0.0.1:</span><span class="nv">$PORT</span><span class="s2">"</span>
+<span class="c1"># Attendre que /health réponde, 10 secondes au plus</span>
+<span class="k">for</span><span class="w"> </span>_<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">50</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>curl<span class="w"> </span>-sf<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/health"</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">0</span>.2<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+
+curl<span class="w"> </span>-s<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/health"</span>
+<span class="nb">echo</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>{"status":"ok","version":"0.6.1","neo4j":"..."}
+</code></pre></div>
+<p><code>/health</code> répond toujours, sans jeton. <code>neo4j</code> vaut <code>"ok"</code> quand le Neo4j
+du module 7 répond en moins de 3 secondes, et <code>"unreachable"</code> sinon. Les
+autres points d'accès de cette section n'ouvrent jamais la base : ils
+marchent dans les deux cas. <code>server.log</code> garde ce qu'a affiché le serveur.</p>
+<h2 id="3-envoyer-un-fichier">3. Envoyer un fichier<a class="headerlink" href="#3-envoyer-un-fichier" title="Lien permanent">&para;</a></h2>
+<p>Tous les points d'accès sauf <code>/health</code> et <code>/jobs</code> prennent un fichier,
+envoyé dans le champ de formulaire <code>file</code>. Avec curl, <code>-F file=@CHEMIN</code>
+l'envoie. Les options vont dans la chaîne de requête, après <code>?</code>, comme
+dans <code>/validate?max_issues=1</code> :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="c1"># Démarrer le serveur sur un port libre, et l'arrêter à la fin du script</span>
+<span class="nv">PORT</span><span class="o">=</span><span class="k">$(</span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'</span><span class="k">)</span>
+ddigraph<span class="w"> </span>serve<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>server.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+<span class="nv">SERVER</span><span class="o">=</span><span class="nv">$!</span>
+<span class="nb">trap</span><span class="w"> </span><span class="s1">'kill "$SERVER"'</span><span class="w"> </span>EXIT
+<span class="nv">URL</span><span class="o">=</span><span class="s2">"http://127.0.0.1:</span><span class="nv">$PORT</span><span class="s2">"</span>
+<span class="c1"># Attendre que /health réponde, 10 secondes au plus</span>
+<span class="k">for</span><span class="w"> </span>_<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">50</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>curl<span class="w"> </span>-sf<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/health"</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">0</span>.2<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+
+curl<span class="w"> </span>-s<span class="w"> </span>-F<span class="w"> </span><span class="nv">file</span><span class="o">=</span>@tests/fixtures/lfs_codebook.xml<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/detect"</span>
+<span class="nb">echo</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-F<span class="w"> </span><span class="nv">file</span><span class="o">=</span>@tests/fixtures/lfs_cdi.xml<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/validate"</span>
+<span class="nb">echo</span>
+<span class="c1"># Un brouillon du questionnaire : ses textes de questions disent en_CA, là où XML veut en-CA</span>
+sed<span class="w"> </span><span class="s1">'s/&lt;d:Text xml:lang="en"&gt;/&lt;d:Text xml:lang="en_CA"&gt;/'</span><span class="w"> </span>tests/fixtures/lfs_lifecycle.xml<span class="w"> </span>&gt;<span class="w"> </span>draft.xml
+curl<span class="w"> </span>-s<span class="w"> </span>-F<span class="w"> </span><span class="nv">file</span><span class="o">=</span>@draft.xml<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/validate?max_issues=1"</span>
+<span class="nb">echo</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-F<span class="w"> </span><span class="nv">file</span><span class="o">=</span>@tests/fixtures/lfs_lifecycle.xml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/export?format=json&amp;dataset_id=m23-survey"</span><span class="w"> </span>-o<span class="w"> </span>survey.json
+python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import json; print(json.load(open("survey.json"))["summary"]["nodes_by_label"])'</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/load"</span>
+<span class="nb">echo</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>{"format":"codebook"}
+{"valid":true,"flavor":"cdi","version":null,"schema":"ddi-cdi.xsd","issues":[]}
+{"valid":false,"flavor":"lifecycle","version":"3_3","schema":"instance_3_3.xsd","issues":[{"line":108,"column":0,"message":"Element '{ddi:datacollection:3_3}Text', attribute '{http://www.w3.org/XML/1998/namespace}lang': 'en_CA' is not a valid value of the atomic type 'xs:language'."}]}
+{'Category': 23, 'Code': 23, 'CodeList': 6, 'Concept': 5, 'Dataset': 1, 'IfThenElse': 1, 'Instrument': 1, 'QuestionConstruct': 8, 'QuestionItem': 8, 'Sequence': 2, 'Universe': 2, 'Variable': 7}
+{"detail":"Set DDIGRAPH_API_TOKEN to enable /load, /bootstrap and /jobs"}
+</code></pre></div>
+<p>Chaque réponse est du JSON, comme le diraient <code>ddigraph detect</code>,
+<code>validate</code> et <code>export</code> :</p>
+<ul>
+<li><strong><code>/detect</code></strong> nomme la saveur.</li>
+<li><strong><code>/validate</code></strong> vérifie le fichier par rapport à son XSD officiel. Le
+  fichier DDI-CDI de l'enquête est valide. Le brouillon est une copie de
+  son questionnaire avec une erreur, faite dans chacune de ses 8
+  questions : la langue du texte de question est <code>en_CA</code>, la forme
+  qu'utilisent les paramètres régionaux d'un ordinateur, là où XML veut
+  <code>en-CA</code>. <code>max_issues=1</code> ne garde que le premier problème. Un fichier
+  invalide reçoit quand même le statut 200 : lisez <code>valid</code>, pas le
+  statut. C'est le contrôle XSD seul, pas SHACL.</li>
+<li><strong><code>/export</code></strong> renvoie le fichier exporté : du Turtle par défaut, ou
+  <code>jsonld</code>, <code>ntriples</code>, <code>rdfxml</code> ou <code>json</code>. <code>-o</code> l'enregistre. Le résumé
+  JSON compte les nœuds de l'enquête par étiquette : 8 questions, 6 listes
+  de codes avec leurs 23 codes et catégories, 7 variables, etc. Les formats
+  qui écrivent un dossier, <code>csv</code>, <code>arrow</code> et <code>neo4j-import</code>, reçoivent
+  400 : utilisez <code>ddigraph export</code> pour eux.</li>
+<li><strong><code>/load</code></strong> est désactivé, avec 403, tant qu'aucun jeton n'est défini.
+  La section 4 l'active.</li>
+</ul>
+<p><code>/preview</code> résume le graphe que donne le fichier. <code>format=mermaid</code> rend un
+diagramme Mermaid, qu'une page web sait dessiner :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="c1"># Démarrer le serveur sur un port libre, et l'arrêter à la fin du script</span>
+<span class="nv">PORT</span><span class="o">=</span><span class="k">$(</span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'</span><span class="k">)</span>
+ddigraph<span class="w"> </span>serve<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>server.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+<span class="nv">SERVER</span><span class="o">=</span><span class="nv">$!</span>
+<span class="nb">trap</span><span class="w"> </span><span class="s1">'kill "$SERVER"'</span><span class="w"> </span>EXIT
+<span class="nv">URL</span><span class="o">=</span><span class="s2">"http://127.0.0.1:</span><span class="nv">$PORT</span><span class="s2">"</span>
+<span class="c1"># Attendre que /health réponde, 10 secondes au plus</span>
+<span class="k">for</span><span class="w"> </span>_<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">50</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>curl<span class="w"> </span>-sf<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/health"</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">0</span>.2<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+
+curl<span class="w"> </span>-s<span class="w"> </span>-F<span class="w"> </span><span class="nv">file</span><span class="o">=</span>@tests/fixtures/lfs_lifecycle.xml<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/preview?format=mermaid&amp;dataset_id=m23-survey"</span>
+</code></pre></div>
+<p>La page dessine ce que le serveur a renvoyé :</p>
+<!-- output -->
+
+<pre class="mermaid"><code>graph LR
+    Category["Category&lt;br/&gt;23"]
+    Code["Code&lt;br/&gt;23"]
+    QuestionConstruct["QuestionConstruct&lt;br/&gt;8"]
+    QuestionItem["QuestionItem&lt;br/&gt;8"]
+    Variable["Variable&lt;br/&gt;7"]
+    CodeList["CodeList&lt;br/&gt;6"]
+    Concept["Concept&lt;br/&gt;5"]
+    Sequence["Sequence&lt;br/&gt;2"]
+    Universe["Universe&lt;br/&gt;2"]
+    Dataset["Dataset&lt;br/&gt;1"]
+    IfThenElse["IfThenElse&lt;br/&gt;1"]
+    Instrument["Instrument&lt;br/&gt;1"]
+    Code --&gt;|HAS_CATEGORY 23| Category
+    CodeList --&gt;|CONTAINS 23| Code
+    Variable --&gt;|REFERENCES_QUESTION 9| QuestionItem
+    QuestionConstruct --&gt;|REFERENCES_QUESTION 8| QuestionItem
+    QuestionItem --&gt;|USES_CONCEPT 8| Concept
+    Sequence --&gt;|HAS_CONSTRUCT 7| QuestionConstruct
+    Variable --&gt;|IN_UNIVERSE 7| Universe
+    Variable --&gt;|USES_CONCEPT 7| Concept
+    QuestionItem --&gt;|USES_CODELIST 6| CodeList
+    Variable --&gt;|USES_CODELIST 5| CodeList
+    Dataset --&gt;|HAS_ENTRY_POINT 1| Instrument
+    IfThenElse --&gt;|ELSE 1| Sequence
+    IfThenElse --&gt;|THEN 1| QuestionConstruct
+    Instrument --&gt;|HAS_CONSTRUCT 1| Sequence
+    Sequence --&gt;|HAS_CONSTRUCT 1| IfThenElse</code></pre>
+<p>Le diagramme est le questionnaire de l'enquête sous forme de graphe.
+L'instrument lance une séquence de constructions de questions, et un
+<code>IfThenElse</code> envoie les personnes qui ont travaillé la semaine dernière
+vers HOURS, et les autres vers les questions de recherche d'emploi.
+Chaque question utilise un concept et, pour la plupart, une liste de
+codes.</p>
+<p>Le serveur range chaque envoi dans un dossier temporaire, qu'il supprime
+à la fin de la requête. La <code>source</code> d'un nœud est donc le chemin de cette
+copie temporaire, comme <code>/tmp/ddigraph-api-.../upload.xml</code>, et non le nom
+de votre fichier. La page <a href="../../user-guide/http-api/">API HTTP</a> liste
+tous les paramètres de chaque point d'accès.</p>
+<h2 id="4-activer-lecriture-le-jeton-load-et-jobs">4. Activer l'écriture : le jeton, <code>/load</code> et <code>/jobs</code><a class="headerlink" href="#4-activer-lecriture-le-jeton-load-et-jobs" title="Lien permanent">&para;</a></h2>
+<p><code>/load</code> écrit dans Neo4j : le serveur exige donc un <strong>jeton</strong>, une chaîne
+secrète qu'un client envoie pour prouver qu'il a le droit d'écrire. Vous
+le choisissez, et le placez dans <code>DDIGRAPH_API_TOKEN</code> avant de démarrer
+le serveur. Un client l'envoie dans un en-tête <code>Authorization: Bearer</code>.</p>
+<p>Dès qu'un jeton est défini, tous les points d'accès sauf <code>/health</code>
+l'exigent, lectures comprises. Un jeton absent ou faux reçoit 401. Le
+serveur vérifie le jeton avant de lire l'envoi : un fichier refusé
+n'atteint jamais son disque.</p>
+<p>Un chargement peut durer plusieurs minutes : <code>/load</code> n'attend donc pas. Il
+répond 202 tout de suite, avec l'identifiant d'une <strong>tâche</strong> (<em>job</em>). Un
+seul travailleur exécute les tâches dans leur ordre d'arrivée.
+<code>GET /jobs/{job_id}</code> dit où en est une tâche : <code>queued</code>, <code>running</code>,
+<code>succeeded</code> ou <code>failed</code>. Vous redemandez jusqu'à ce qu'elle soit finie :
+c'est ce qu'on appelle <strong>interroger</strong> (<em>polling</em>).</p>
+<p>Le script ci-dessous utilise <code>dry_run=true</code>, qui lit et compte le fichier
+sans rien écrire : il n'a donc pas besoin de Neo4j. Sans cette option, la
+tâche charge le fichier dans le Neo4j que nomme <code>DDIGRAPH_NEO4J_URI</code>,
+comme le fait <code>ddigraph load</code> :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">DDIGRAPH_API_TOKEN</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import secrets; print(secrets.token_urlsafe(32))'</span><span class="k">)</span><span class="s2">"</span>
+<span class="c1"># Démarrer le serveur sur un port libre, et l'arrêter à la fin du script</span>
+<span class="nv">PORT</span><span class="o">=</span><span class="k">$(</span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'</span><span class="k">)</span>
+ddigraph<span class="w"> </span>serve<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>server.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+<span class="nv">SERVER</span><span class="o">=</span><span class="nv">$!</span>
+<span class="nb">trap</span><span class="w"> </span><span class="s1">'kill "$SERVER"'</span><span class="w"> </span>EXIT
+<span class="nv">URL</span><span class="o">=</span><span class="s2">"http://127.0.0.1:</span><span class="nv">$PORT</span><span class="s2">"</span>
+<span class="c1"># Attendre que /health réponde, 10 secondes au plus</span>
+<span class="k">for</span><span class="w"> </span>_<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">50</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>curl<span class="w"> </span>-sf<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/health"</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">0</span>.2<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<span class="nv">AUTH</span><span class="o">=</span><span class="s2">"Authorization: Bearer </span><span class="nv">$DDIGRAPH_API_TOKEN</span><span class="s2">"</span>
+
+curl<span class="w"> </span>-s<span class="w"> </span>-F<span class="w"> </span><span class="nv">file</span><span class="o">=</span>@tests/fixtures/lfs_lifecycle.xml<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/detect"</span>
+<span class="nb">echo</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-H<span class="w"> </span><span class="s2">"</span><span class="nv">$AUTH</span><span class="s2">"</span><span class="w"> </span>-F<span class="w"> </span><span class="nv">file</span><span class="o">=</span>@tests/fixtures/lfs_lifecycle.xml<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/detect"</span>
+<span class="nb">echo</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-H<span class="w"> </span><span class="s2">"</span><span class="nv">$AUTH</span><span class="s2">"</span><span class="w"> </span>-F<span class="w"> </span><span class="nv">file</span><span class="o">=</span>@tests/fixtures/lfs_lifecycle.xml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/load?dataset_id=m23-survey&amp;dry_run=true"</span><span class="w"> </span>-o<span class="w"> </span>job.json
+cat<span class="w"> </span>job.json
+<span class="nb">echo</span>
+<span class="nv">JOB</span><span class="o">=</span><span class="k">$(</span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import json; print(json.load(open("job.json"))["job_id"])'</span><span class="k">)</span>
+<span class="c1"># Interroger la tâche jusqu'à sa fin, 10 secondes au plus</span>
+<span class="k">for</span><span class="w"> </span>_<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">50</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>curl<span class="w"> </span>-s<span class="w"> </span>-H<span class="w"> </span><span class="s2">"</span><span class="nv">$AUTH</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/jobs/</span><span class="nv">$JOB</span><span class="s2">"</span><span class="w"> </span>-o<span class="w"> </span>status.json
+<span class="w">  </span>grep<span class="w"> </span>-qE<span class="w"> </span><span class="s1">'"status":"(succeeded|failed)"'</span><span class="w"> </span>status.json<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span>
+<span class="w">  </span>sleep<span class="w"> </span><span class="m">0</span>.2
+<span class="k">done</span>
+python<span class="w"> </span>-m<span class="w"> </span>json.tool<span class="w"> </span>status.json
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>{"detail":"Missing or wrong bearer token"}
+{"format":"lifecycle"}
+{"job_id":"...","status":"queued"}
+{
+    "job_id": "...",
+    "kind": "load",
+    "status": "succeeded",
+    "created_at": "...",
+    "started_at": "...",
+    "finished_at": "...",
+    "result": {
+        "flavor": "lifecycle",
+        "target": "...",
+        "dataset_id": "m23-survey",
+        "nodes_written": 87,
+        "relationships_written": 108,
+        "stubs": 0,
+        "references": 85,
+        "resolved": 85,
+        "unresolved": {},
+        "conflicts": [],
+        "duration_s": ...,
+        "dry_run": true,
+        "nodes_removed": 0,
+        "relationships_removed": 0,
+        "generation": null,
+        "delta_from": null
+    },
+    "error": null
+}
+</code></pre></div>
+<p>Le <code>result</code> contient ce qu'affiche <code>ddigraph load --json</code> : les 87 nœuds
+et 108 relations de l'enquête, et ses 85 références, toutes résolues. Une
+tâche échouée a <code>"result": null</code> et une <code>error</code> qui dit pourquoi. Le
+serveur garde les 100 dernières tâches finies, jusqu'à son redémarrage.</p>
+<p>Deux autres réglages changent qui doit fournir le jeton :</p>
+<ul>
+<li><strong><code>DDIGRAPH_API_PUBLIC_READS=true</code></strong> laisse <code>/detect</code>, <code>/preview</code>,
+  <code>/validate</code> et <code>/export</code> répondre sans lui. <code>/load</code> et <code>/jobs</code>
+  l'exigent toujours.</li>
+<li><strong>Un <code>DDIGRAPH_API_TOKEN</code> vide</strong> compte comme pas de jeton : l'écriture
+  reste désactivée.</li>
+</ul>
+<p>Le serveur parle HTTP en clair. Toute personne sur le trajet réseau peut
+lire un jeton qui lui est envoyé. Avant d'ouvrir le serveur à un réseau,
+placez-le derrière un mandataire (<em>proxy</em>) qui ajoute TLS, le chiffrement
+de <code>https://</code>.</p>
+<h2 id="5-les-limites-requetes-et-taille-des-envois">5. Les limites : requêtes et taille des envois<a class="headerlink" href="#5-les-limites-requetes-et-taille-des-envois" title="Lien permanent">&para;</a></h2>
+<p>Un serveur ouvert à d'autres a besoin de limites. ddigraph en a deux, que
+l'on règle comme le jeton, avant de démarrer le serveur :</p>
+<ul>
+<li><strong><code>DDIGRAPH_API_RATE_LIMIT</code></strong> est le nombre de requêtes qu'un client
+  peut envoyer par minute (60 par défaut). Un client resté silencieux peut
+  les envoyer toutes d'un coup. Ensuite, il en obtient une de plus toutes
+  les <code>60 / limite</code> secondes. Une requête au-delà reçoit 429, et un
+  en-tête <code>Retry-After</code> avec le nombre de secondes à attendre. <code>/health</code>
+  ne compte pas. <code>0</code> supprime la limite.</li>
+<li><strong><code>DDIGRAPH_API_MAX_UPLOAD_MB</code></strong> est la taille maximale d'un fichier, en
+  mégaoctets (100 par défaut). Un fichier plus gros reçoit 413.</li>
+</ul>
+<p>Le script ci-dessous fixe une limite de 3 requêtes par minute et de 1 Mo,
+puis envoie un fichier de 2 Mo et trois petits :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">DDIGRAPH_API_RATE_LIMIT</span><span class="o">=</span><span class="m">3</span><span class="w"> </span><span class="nv">DDIGRAPH_API_MAX_UPLOAD_MB</span><span class="o">=</span><span class="m">1</span>
+<span class="c1"># Démarrer le serveur sur un port libre, et l'arrêter à la fin du script</span>
+<span class="nv">PORT</span><span class="o">=</span><span class="k">$(</span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'</span><span class="k">)</span>
+ddigraph<span class="w"> </span>serve<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>server.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+<span class="nv">SERVER</span><span class="o">=</span><span class="nv">$!</span>
+<span class="nb">trap</span><span class="w"> </span><span class="s1">'kill "$SERVER"'</span><span class="w"> </span>EXIT
+<span class="nv">URL</span><span class="o">=</span><span class="s2">"http://127.0.0.1:</span><span class="nv">$PORT</span><span class="s2">"</span>
+<span class="c1"># Attendre que /health réponde, 10 secondes au plus</span>
+<span class="k">for</span><span class="w"> </span>_<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">50</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>curl<span class="w"> </span>-sf<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/health"</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">0</span>.2<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+
+python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'open("big.xml", "w").write("&lt;a&gt;" + "x" * 2_000_000 + "&lt;/a&gt;")'</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-w<span class="w"> </span><span class="s1">' %{http_code}\n'</span><span class="w"> </span>-F<span class="w"> </span><span class="nv">file</span><span class="o">=</span>@big.xml<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/detect"</span>
+<span class="k">for</span><span class="w"> </span>_<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>curl<span class="w"> </span>-s<span class="w"> </span>-w<span class="w"> </span><span class="s1">' %{http_code}\n'</span><span class="w"> </span>-F<span class="w"> </span><span class="nv">file</span><span class="o">=</span>@tests/fixtures/lfs_lifecycle.xml<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/detect"</span>
+<span class="k">done</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>{"detail":"Upload is larger than 1 MB. Raise DDIGRAPH_API_MAX_UPLOAD_MB to accept it."} 413
+{"format":"lifecycle"} 200
+{"format":"lifecycle"} 200
+{"detail":"Rate limit reached (3 requests a minute per client). Try again in ... s."} 429
+</code></pre></div>
+<p><code>-w ' %{http_code}\n'</code> fait afficher par curl le code de statut après le
+corps de la réponse. Le gros fichier compte aussi comme une requête : la
+quatrième requête est donc celle qui dépasse la limite.</p>
+<p>Les deux limites sont vérifiées sur les en-têtes de la requête, avant que
+le serveur ne lise le corps. curl indique la taille de ce qu'il envoie :
+le 413 arrive donc tout de suite, et les 2 Mo n'atteignent jamais le
+disque du serveur.</p>
+<p>Le serveur distingue les clients par leur adresse IP, et il ignore
+l'en-tête <code>X-Forwarded-For</code>, que n'importe quel client peut écrire.
+Derrière un mandataire, toutes les requêtes viennent alors de celui-ci :
+tous les clients partagent une seule limite. La page
+<a href="../../user-guide/http-api/#limite-de-debit">API HTTP</a> montre comment lancer
+uvicorn pour qu'il fasse confiance à votre mandataire.</p>
+<h2 id="6-les-fichiers-arrow">6. Les fichiers Arrow<a class="headerlink" href="#6-les-fichiers-arrow" title="Lien permanent">&para;</a></h2>
+<p>Les deux sections suivantes passent des fichiers qu'on envoie aux graphes
+qu'on reçoit, sous forme de tables Arrow. Arrow garde le type de chaque
+colonne : un nombre reste un nombre et une liste reste une liste, là où
+le CSV change tout en texte.</p>
+<p><code>ddigraph export --format arrow</code> écrit un dossier de deux fichiers Arrow.
+<code>nodes.arrow</code> a une ligne par nœud, et <code>relationships.arrow</code> une ligne par
+relation. Les colonnes sont celles de l'export CSV : <code>key</code>, <code>node_label</code>,
+<code>identity</code>, <code>source</code>, <code>flavor</code>, <code>line</code> et <code>unresolved</code>, puis une colonne
+par propriété. Une relation désigne ses extrémités par leur clé, dans
+<code>start</code> et <code>end</code>. pyarrow lit chaque fichier dans une <strong>table</strong> :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span><span class="nb">export</span><span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>--format<span class="w"> </span>arrow<span class="w"> </span>-o<span class="w"> </span>m23-arrow<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--dataset-id<span class="w"> </span>m23-codebook
+python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import pyarrow.ipc</span>
+
+<span class="s">nodes = pyarrow.ipc.open_file("m23-arrow/nodes.arrow").read_all()</span>
+<span class="s">relationships = pyarrow.ipc.open_file("m23-arrow/relationships.arrow").read_all()</span>
+<span class="s">print(nodes.num_rows, "nodes,", relationships.num_rows, "relationships")</span>
+<span class="s">print(nodes.column_names[:7])</span>
+<span class="s">print(relationships.column_names)</span>
+
+<span class="s"># Joindre à chaque extrémité l'étiquette de son nœud, puis compter les formes</span>
+<span class="s">labels = nodes.select(["key", "node_label"])</span>
+<span class="s">shapes = (</span>
+<span class="s">    relationships.join(labels.rename_columns(["start", "start_label"]), "start")</span>
+<span class="s">    .join(labels.rename_columns(["end", "end_label"]), "end")</span>
+<span class="s">    .group_by(["start_label", "type", "end_label"])</span>
+<span class="s">    .aggregate([("type", "count")])</span>
+<span class="s">    .sort_by([("type_count", "descending"), ("type", "ascending"), ("start_label", "ascending")])</span>
+<span class="s">)</span>
+<span class="s">for row in shapes.slice(0, 4).to_pylist():</span>
+<span class="s">    print(f"({row['start_label']})-[{row['type']}]-&gt;({row['end_label']}) {row['type_count']}")</span>
+<span class="s">PY</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Wrote m23-arrow
+Format: arrow
+Nodes: 80  Relationships: 48
+80 nodes, 48 relationships
+['key', 'node_label', 'identity', 'source', 'flavor', 'line', 'unresolved']
+['start', 'type', 'end', 'ordinal', 'resolution']
+(Variable)-[USES_CATEGORY]-&gt;(Category) 21
+(Variable)-[IN_FILE]-&gt;(DataFile) 7
+(Variable)-[USES_CONCEPT]-&gt;(Concept) 7
+(Variable)-[ASKED_AS]-&gt;(Question) 5
+</code></pre></div>
+<p><code>join</code> apparie les lignes de deux tables sur une colonne, ici le <code>start</code>
+ou le <code>end</code> d'une relation et la <code>key</code> d'un nœud. <code>group_by</code> et
+<code>aggregate</code> comptent les lignes de chaque forme. Les quatre formes les
+plus fréquentes décrivent le codebook de l'enquête : ses 7 variables
+utilisent 21 catégories en tout, chacune se trouve dans le fichier de
+données et a un concept, et 5 d'entre elles ont été posées sous forme de
+question. La méthode <code>to_pandas()</code> d'une table donne un DataFrame, et
+Polars comme DuckDB lisent la table telle quelle.</p>
+<h2 id="7-arrow-flight-sur-le-depot">7. Arrow Flight sur le dépôt<a class="headerlink" href="#7-arrow-flight-sur-le-depot" title="Lien permanent">&para;</a></h2>
+<p>Un fichier est une copie faite une fois. <strong>Arrow Flight</strong> sert le dépôt
+en direct : un client demande un jeu de données, et reçoit ses nœuds et
+ses relations en lots d'enregistrements Arrow. Un <strong>lot
+d'enregistrements</strong> (<em>record batch</em>) est une tranche de table : un gros
+jeu de données arrive donc morceau par morceau. Le serveur ne fait que
+lire le dépôt. Il n'y écrit jamais.</p>
+<p>Ajoutez des fichiers à un dépôt et démarrez le serveur avec ces
+commandes. Il écoute sur <code>grpc://127.0.0.1:8815</code> jusqu'à ce que vous
+l'arrêtiez :</p>
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>survey.xml
+ddigraph<span class="w"> </span>serve<span class="w"> </span>--flight
+</code></pre></div>
+<p>Le serveur offre un <strong>vol</strong> (<em>flight</em>) par jeu de données. L'<code>app_metadata</code>
+d'un vol dit quelle génération est HEAD, et combien de nœuds et de
+relations elle contient. Un vol a deux <strong>points d'accès</strong>, l'un pour les
+nœuds et l'autre pour les relations, et chacun porte un <strong>ticket</strong> : un
+court texte JSON qui dit quoi lire. <code>do_get</code> prend un ticket et diffuse
+la partie demandée.</p>
+<p>Le script ci-dessous remplit un dépôt avec deux jeux de données, lance
+<code>ddigraph serve --flight</code> sur un port libre, et le lit avec un client
+<code>pyarrow.flight</code> :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>tests/fixtures/lfs_lifecycle.xml<span class="w"> </span>--dataset-id<span class="w"> </span>m23-survey<span class="w"> </span>--store<span class="w"> </span>m23-store
+ddigraph<span class="w"> </span>store<span class="w"> </span>add<span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>--dataset-id<span class="w"> </span>m23-codebook<span class="w"> </span>--store<span class="w"> </span>m23-store
+<span class="c1"># Démarrer le serveur Flight sur un port libre, et l'arrêter à la fin du script</span>
+<span class="nv">PORT</span><span class="o">=</span><span class="k">$(</span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'</span><span class="k">)</span>
+ddigraph<span class="w"> </span>serve<span class="w"> </span>--flight<span class="w"> </span>--store<span class="w"> </span>m23-store<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>flight.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+<span class="nv">SERVER</span><span class="o">=</span><span class="nv">$!</span>
+<span class="nb">trap</span><span class="w"> </span><span class="s1">'kill "$SERVER"'</span><span class="w"> </span>EXIT
+<span class="c1"># Attendre qu'il annonce servir, 10 secondes au plus</span>
+<span class="k">for</span><span class="w"> </span>_<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">50</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>grep<span class="w"> </span>-q<span class="w"> </span>Serving<span class="w"> </span>flight.log<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">0</span>.2<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+
+python<span class="w"> </span>-<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import json</span>
+<span class="s">import sys</span>
+
+<span class="s">import pyarrow.flight as flight</span>
+
+<span class="s">client = flight.connect(f"grpc://127.0.0.1:{sys.argv[1]}")</span>
+<span class="s">for info in client.list_flights():</span>
+<span class="s">    print(json.loads(info.app_metadata))</span>
+<span class="s">    nodes = client.do_get(info.endpoints[0].ticket).read_all()</span>
+<span class="s">    relationships = client.do_get(info.endpoints[1].ticket).read_all()</span>
+<span class="s">    print("  read", nodes.num_rows, "nodes and", relationships.num_rows, "relationships")</span>
+<span class="s">PY</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>Generation 1 of dataset 'm23-survey': 87 nodes, 108 relationships
+Generation 1 of dataset 'm23-codebook': 80 nodes, 48 relationships
+{'dataset': 'm23-codebook', 'generation': 1, 'nodes': 80, 'relationships': 48}
+  read 80 nodes and 48 relationships
+{'dataset': 'm23-survey', 'generation': 1, 'nodes': 87, 'relationships': 108}
+  read 87 nodes and 108 relationships
+</code></pre></div>
+<p><code>list_flights</code> liste les jeux de données, triés par identifiant.
+<code>read_all</code> rassemble les lots d'un flux en une seule table, avec les
+colonnes de l'export Arrow.</p>
+<p>Les tickets d'un vol nomment le numéro de HEAD, et non « la dernière ».
+Les nœuds et les relations que vous lisez viennent donc d'une même
+génération, même si quelqu'un en ajoute une nouvelle entre-temps. Pour
+lire une génération plus ancienne, écrivez le ticket vous-même.
+<code>ddigraph.flight.ticket(dataset, generation, part)</code> en écrit le JSON, et
+<code>None</code> désigne HEAD.</p>
+<p>Vous pouvez aussi lancer le serveur dans Python :
+<code>ddigraph.flight.server(store, port=0)</code> en démarre un tout de suite sur un
+port libre, et <code>shutdown()</code> l'arrête. Ce script range une seconde
+génération du fichier Codebook de l'enquête. La variable <code>HOURS</code> en est
+retirée, comme lorsqu'un contrôle de qualité trouve un problème dans une
+variable avant la diffusion. Puis il lit les deux générations :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow.flight</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">flight</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.flight</span><span class="w"> </span><span class="kn">import</span> <span class="n">server</span><span class="p">,</span> <span class="n">ticket</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">Store</span>
+
+<span class="n">store</span> <span class="o">=</span> <span class="n">Store</span><span class="p">(</span><span class="s2">"m23-store"</span><span class="p">)</span>
+<span class="n">store</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+    <span class="s2">"m23-codebook"</span><span class="p">,</span>
+    <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m23-codebook"</span><span class="p">),</span>
+    <span class="n">memory_limit</span><span class="o">=</span><span class="mi">2</span><span class="o">**</span><span class="mi">26</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1"># Génération 2 : le même fichier, sans la variable HOURS</span>
+<span class="n">xml</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_codebook.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">start</span> <span class="o">=</span> <span class="n">xml</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">'&lt;var ID="V7"'</span><span class="p">)</span>
+<span class="n">end</span> <span class="o">=</span> <span class="n">xml</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"&lt;/var&gt;"</span><span class="p">,</span> <span class="n">start</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="s2">"&lt;/var&gt;"</span><span class="p">)</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"smaller.xml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">xml</span><span class="p">[:</span><span class="n">start</span><span class="p">]</span> <span class="o">+</span> <span class="n">xml</span><span class="p">[</span><span class="n">end</span><span class="p">:])</span>
+<span class="n">store</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"m23-codebook"</span><span class="p">,</span> <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"smaller.xml"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m23-codebook"</span><span class="p">),</span> <span class="n">memory_limit</span><span class="o">=</span><span class="mi">2</span><span class="o">**</span><span class="mi">26</span><span class="p">)</span>
+
+<span class="n">running</span> <span class="o">=</span> <span class="n">server</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>  <span class="c1"># port 0 : n'importe quel port libre</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">flight</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="sa">f</span><span class="s2">"grpc://127.0.0.1:</span><span class="si">{</span><span class="n">running</span><span class="o">.</span><span class="n">port</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">ticket</span><span class="p">(</span><span class="s2">"m23-codebook"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"nodes"</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">generation</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="kc">None</span><span class="p">):</span>
+    <span class="n">nodes</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">do_get</span><span class="p">(</span><span class="n">flight</span><span class="o">.</span><span class="n">Ticket</span><span class="p">(</span><span class="n">ticket</span><span class="p">(</span><span class="s2">"m23-codebook"</span><span class="p">,</span> <span class="n">generation</span><span class="p">,</span> <span class="s2">"nodes"</span><span class="p">)))</span><span class="o">.</span><span class="n">read_all</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"generation"</span><span class="p">,</span> <span class="n">generation</span><span class="p">,</span> <span class="s2">"-&gt;"</span><span class="p">,</span> <span class="n">nodes</span><span class="o">.</span><span class="n">num_rows</span><span class="p">,</span> <span class="s2">"nodes"</span><span class="p">)</span>
+<span class="n">running</span><span class="o">.</span><span class="n">shutdown</span><span class="p">()</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>b'{"dataset":"m23-codebook","generation":1,"part":"nodes"}'
+generation 1 -&gt; 80 nodes
+generation None -&gt; 73 nodes
+</code></pre></div>
+<p>HEAD, la génération 2, a 7 nœuds de moins : la variable, sa question,
+son concept et son univers, et trois nœuds de structure : sa place dans
+le fichier de données, et deux pour son intervalle de 1 à 98 heures.</p>
+<p>Un ticket qui nomme une génération absente du dépôt reçoit
+une <code>FlightServerError</code> qui dit pourquoi.</p>
+<h2 id="8-garder-flight-prive">8. Garder Flight privé<a class="headerlink" href="#8-garder-flight-prive" title="Lien permanent">&para;</a></h2>
+<p>Flight ne vérifie aucun client. Il n'a ni mot de passe, ni jeton, ni TLS.
+Quiconque atteint son port peut lire tous les jeux de données du dépôt.
+Il écoute donc sur <code>127.0.0.1</code> par défaut, et refuse toute adresse que
+d'autres machines peuvent atteindre :</p>
+<!-- runnable -->
+
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>serve<span class="w"> </span>--flight<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--store<span class="w"> </span>m23-store<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"exit code: </span><span class="nv">$?</span><span class="s2">"</span>
+</code></pre></div>
+<p>Résultat attendu :</p>
+<!-- output -->
+
+<div class="highlight"><pre><span></span><code>--host 0.0.0.0 lets other machines read the store, and Arrow Flight checks no client: put it behind TLS and authentication, then add --allow-remote
+exit code: 1
+</code></pre></div>
+<p>Pour le partager, placez-le derrière un mandataire qui parle gRPC, le
+protocole sous Flight, et qui ajoute TLS et une authentification. nginx et
+Envoy savent faire les deux. Ajoutez ensuite <code>--allow-remote</code>. La page
+<a href="../../advanced/arrow-flight/">Arrow Flight</a> donne les détails.</p>
+<hr />
+<h2 id="exercices">Exercices<a class="headerlink" href="#exercices" title="Lien permanent">&para;</a></h2>
+<div class="admonition example">
+<p class="admonition-title">Mise en situation</p>
+<p>Les concepteurs d'enquêtes de votre équipe envoient leurs fichiers DDI
+par un formulaire web, pour un contrôle avant diffusion. Une
+scientifique des données de la même équipe veut les graphes diffusés
+sous forme de tables, dans ses propres outils. Vous mettez en place
+les deux.</p>
+</div>
+<p><strong>Exercice 1 (O1).</strong> Démarrez l'API HTTP. Envoyez-lui les trois
+fichiers de l'enquête, <code>tests/fixtures/lfs_codebook.xml</code>,
+<code>tests/fixtures/lfs_lifecycle.xml</code> et <code>tests/fixtures/lfs_cdi.xml</code>, et le
+brouillon de la section 3, pour <code>/validate</code>, avec tous les problèmes. Pour
+chacun, affichez le fichier, sa saveur, sa validité, et le nombre de
+problèmes trouvés par le serveur.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>tests/fixtures/lfs_codebook.xml codebook True 0
+tests/fixtures/lfs_lifecycle.xml lifecycle True 0
+tests/fixtures/lfs_cdi.xml cdi True 0
+draft.xml lifecycle False 8
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="c1"># Démarrer le serveur sur un port libre, et l'arrêter à la fin du script</span>
+<span class="nv">PORT</span><span class="o">=</span><span class="k">$(</span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'</span><span class="k">)</span>
+ddigraph<span class="w"> </span>serve<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>server.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+<span class="nv">SERVER</span><span class="o">=</span><span class="nv">$!</span>
+<span class="nb">trap</span><span class="w"> </span><span class="s1">'kill "$SERVER"'</span><span class="w"> </span>EXIT
+<span class="nv">URL</span><span class="o">=</span><span class="s2">"http://127.0.0.1:</span><span class="nv">$PORT</span><span class="s2">"</span>
+<span class="c1"># Attendre que /health réponde, 10 secondes au plus</span>
+<span class="k">for</span><span class="w"> </span>_<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">50</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>curl<span class="w"> </span>-sf<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/health"</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">0</span>.2<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+
+<span class="c1"># Le brouillon de la section 3 : ses textes de questions disent en_CA, là où XML veut en-CA</span>
+sed<span class="w"> </span><span class="s1">'s/&lt;d:Text xml:lang="en"&gt;/&lt;d:Text xml:lang="en_CA"&gt;/'</span><span class="w"> </span>tests/fixtures/lfs_lifecycle.xml<span class="w"> </span>&gt;<span class="w"> </span>draft.xml
+<span class="k">for</span><span class="w"> </span>path<span class="w"> </span><span class="k">in</span><span class="w"> </span>tests/fixtures/lfs_codebook.xml<span class="w"> </span>tests/fixtures/lfs_lifecycle.xml<span class="w"> </span>tests/fixtures/lfs_cdi.xml<span class="w"> </span>draft.xml<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>curl<span class="w"> </span>-s<span class="w"> </span>-F<span class="w"> </span><span class="s2">"file=@</span><span class="nv">$path</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/validate?max_issues=0"</span><span class="w"> </span>-o<span class="w"> </span>result.json
+<span class="w">  </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import json, sys; r = json.load(open("result.json")); print(sys.argv[1], r["flavor"], r["valid"], len(r["issues"]))'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$path</span><span class="s2">"</span>
+<span class="k">done</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>tests/fixtures/lfs_codebook.xml codebook True 0
+tests/fixtures/lfs_lifecycle.xml lifecycle True 0
+tests/fixtures/lfs_cdi.xml cdi True 0
+draft.xml lifecycle False 8
+</code></pre></div>
+<p><code>max_issues=0</code> demande tous les problèmes. Chaque réponse a le statut
+200, valide ou non : le script lit donc <code>valid</code>. Le serveur a choisi
+le bon schéma pour chaque saveur, comme le ferait <code>ddigraph validate</code>.
+Le brouillon a 8 problèmes, un par texte de question : une conceptrice
+les corrige tous en écrivant <code>en-CA</code>, ou <code>en</code>.</p>
+</details>
+<p><strong>Exercice 2 (O2, O3).</strong> Démarrez le serveur avec un jeton et
+<code>DDIGRAPH_API_PUBLIC_READS=true</code>. Affichez le code de statut de quatre
+requêtes : <code>/detect</code> sans jeton, <code>/load</code> sans jeton, <code>/load</code> avec le jeton
+et <code>dry_run=true</code>, et <code>/jobs/unknown</code> avec le jeton.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>detect, no token: 200
+load, no token: 401
+load, token: 202
+jobs/unknown, token: 404
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">DDIGRAPH_API_TOKEN</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import secrets; print(secrets.token_urlsafe(32))'</span><span class="k">)</span><span class="s2">"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">DDIGRAPH_API_PUBLIC_READS</span><span class="o">=</span><span class="nb">true</span>
+<span class="c1"># Démarrer le serveur sur un port libre, et l'arrêter à la fin du script</span>
+<span class="nv">PORT</span><span class="o">=</span><span class="k">$(</span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'</span><span class="k">)</span>
+ddigraph<span class="w"> </span>serve<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>server.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+<span class="nv">SERVER</span><span class="o">=</span><span class="nv">$!</span>
+<span class="nb">trap</span><span class="w"> </span><span class="s1">'kill "$SERVER"'</span><span class="w"> </span>EXIT
+<span class="nv">URL</span><span class="o">=</span><span class="s2">"http://127.0.0.1:</span><span class="nv">$PORT</span><span class="s2">"</span>
+<span class="c1"># Attendre que /health réponde, 10 secondes au plus</span>
+<span class="k">for</span><span class="w"> </span>_<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">50</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>curl<span class="w"> </span>-sf<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/health"</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">0</span>.2<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<span class="nv">AUTH</span><span class="o">=</span><span class="s2">"Authorization: Bearer </span><span class="nv">$DDIGRAPH_API_TOKEN</span><span class="s2">"</span>
+<span class="nv">FILE</span><span class="o">=</span><span class="nv">file</span><span class="o">=</span>@tests/fixtures/lfs_cdi.xml
+
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"detect, no token: </span><span class="k">$(</span>curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}'</span><span class="w"> </span>-F<span class="w"> </span><span class="s2">"</span><span class="nv">$FILE</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/detect"</span><span class="k">)</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"load, no token: </span><span class="k">$(</span>curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}'</span><span class="w"> </span>-F<span class="w"> </span><span class="s2">"</span><span class="nv">$FILE</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/load?dry_run=true"</span><span class="k">)</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"load, token: </span><span class="k">$(</span>curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}'</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"</span><span class="nv">$AUTH</span><span class="s2">"</span><span class="w"> </span>-F<span class="w"> </span><span class="s2">"</span><span class="nv">$FILE</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/load?dataset_id=m23-cdi&amp;dry_run=true"</span><span class="k">)</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"jobs/unknown, token: </span><span class="k">$(</span>curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}'</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"</span><span class="nv">$AUTH</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">/jobs/unknown"</span><span class="k">)</span><span class="s2">"</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>detect, no token: 200
+load, no token: 401
+load, token: 202
+jobs/unknown, token: 404
+</code></pre></div>
+<p>Les lectures publiques n'ouvrent que les points d'accès en lecture.
+<code>/load</code> exige toujours le jeton : la requête sans jeton reçoit donc
+401, et non 403. L'écriture est activée, mais ce client n'a pas prouvé
+qu'il pouvait s'en servir. Le serveur répond 404 pour une tâche qu'il
+ne connaît pas.</p>
+</details>
+<p><strong>Exercice 3 (O4).</strong> Exportez l'enquête en DDI-CDI,
+<code>tests/fixtures/lfs_cdi.xml</code>, en fichiers Arrow. Lisez <code>nodes.arrow</code> avec
+pyarrow, puis comptez les nœuds de chaque étiquette avec du SQL DuckDB sur
+la table pyarrow. Affichez les trois étiquettes qui viennent en premier
+dans l'ordre alphabétique.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>('CDIAgent', 1)
+('CDICategory', 21)
+('CDICode', 21)
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow.ipc</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">ddigraph</span>
+
+<span class="n">ddigraph</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"tests/fixtures/lfs_cdi.xml"</span><span class="p">,</span> <span class="s2">"m23-cdi-arrow"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"arrow"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m23-cdi"</span><span class="p">)</span>
+<span class="n">nodes</span> <span class="o">=</span> <span class="n">pyarrow</span><span class="o">.</span><span class="n">ipc</span><span class="o">.</span><span class="n">open_file</span><span class="p">(</span><span class="s2">"m23-cdi-arrow/nodes.arrow"</span><span class="p">)</span><span class="o">.</span><span class="n">read_all</span><span class="p">()</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="n">duckdb</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span>
+    <span class="s2">"SELECT node_label, count(*) FROM nodes GROUP BY node_label ORDER BY node_label LIMIT 3"</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="o">.</span><span class="n">fetchall</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>('CDIAgent', 1)
+('CDICategory', 21)
+('CDICode', 21)
+</code></pre></div>
+<p>L'agent est le National Statistics Office. Les 21 codes des 5 listes
+de codes de l'enquête désignent chacun une de ses 21 catégories.
+<code>ddigraph.export</code> est la forme Python de <code>ddigraph export</code>. DuckDB
+trouve la table par la variable Python <code>nodes</code>, et lit les colonnes
+Arrow sur place, sans copie ni conversion.</p>
+</details>
+<p><strong>Exercice 4 (O4, O5).</strong> Rangez <code>tests/fixtures/lfs_codebook.xml</code>
+comme jeu de données <code>m23-codebook</code>, servez le dépôt depuis Python, et
+lisez les nœuds de HEAD par Flight. Exportez le même fichier en Arrow, et
+vérifiez que les deux tables sont égales.</p>
+<p>Résultat attendu :</p>
+<div class="highlight"><pre><span></span><code>80 rows over Flight, 80 rows in the file
+equal: True
+</code></pre></div>
+<details class="success">
+<summary>Réponse</summary>
+<!-- runnable -->
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow.flight</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">flight</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow.ipc</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">ddigraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.flight</span><span class="w"> </span><span class="kn">import</span> <span class="n">server</span><span class="p">,</span> <span class="n">ticket</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ddigraph.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">Store</span>
+
+<span class="n">path</span> <span class="o">=</span> <span class="s2">"tests/fixtures/lfs_codebook.xml"</span>
+<span class="n">store</span> <span class="o">=</span> <span class="n">Store</span><span class="p">(</span><span class="s2">"m23-store"</span><span class="p">)</span>
+<span class="n">store</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"m23-codebook"</span><span class="p">,</span> <span class="n">ir</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m23-codebook"</span><span class="p">),</span> <span class="n">memory_limit</span><span class="o">=</span><span class="mi">2</span><span class="o">**</span><span class="mi">26</span><span class="p">)</span>
+<span class="n">running</span> <span class="o">=</span> <span class="n">server</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">flight</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="sa">f</span><span class="s2">"grpc://127.0.0.1:</span><span class="si">{</span><span class="n">running</span><span class="o">.</span><span class="n">port</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">served</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">do_get</span><span class="p">(</span><span class="n">flight</span><span class="o">.</span><span class="n">Ticket</span><span class="p">(</span><span class="n">ticket</span><span class="p">(</span><span class="s2">"m23-codebook"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"nodes"</span><span class="p">)))</span><span class="o">.</span><span class="n">read_all</span><span class="p">()</span>
+<span class="n">running</span><span class="o">.</span><span class="n">shutdown</span><span class="p">()</span>
+
+<span class="n">ddigraph</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"m23-arrow"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"arrow"</span><span class="p">,</span> <span class="n">dataset_id</span><span class="o">=</span><span class="s2">"m23-codebook"</span><span class="p">)</span>
+<span class="n">exported</span> <span class="o">=</span> <span class="n">pyarrow</span><span class="o">.</span><span class="n">ipc</span><span class="o">.</span><span class="n">open_file</span><span class="p">(</span><span class="s2">"m23-arrow/nodes.arrow"</span><span class="p">)</span><span class="o">.</span><span class="n">read_all</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">served</span><span class="o">.</span><span class="n">num_rows</span><span class="p">,</span> <span class="s2">"rows over Flight,"</span><span class="p">,</span> <span class="n">exported</span><span class="o">.</span><span class="n">num_rows</span><span class="p">,</span> <span class="s2">"rows in the file"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"equal:"</span><span class="p">,</span> <span class="n">served</span><span class="o">.</span><span class="n">equals</span><span class="p">(</span><span class="n">exported</span><span class="p">))</span>
+</code></pre></div>
+<!-- output -->
+<div class="highlight"><pre><span></span><code>80 rows over Flight, 80 rows in the file
+equal: True
+</code></pre></div>
+<p>Une partie lue en entier est la table que l'export écrit pour le même
+graphe, ligne pour ligne et type pour type. Un client peut donc passer
+des fichiers à Flight, ou l'inverse, sans changer sa façon de lire les
+tables.</p>
+</details>
+<hr />
+<h2 id="quiz">Quiz<a class="headerlink" href="#quiz" title="Lien permanent">&para;</a></h2>
+<details class="question" open="open">
+<summary>Question 1 (O1) : vous envoyez un fichier DDI invalide à <code>/validate</code>. Que recevez-vous ?</summary>
+<p><strong>A.</strong> Le statut 400, avec la première erreur dans <code>detail</code>.</p>
+<p><strong>B.</strong> Le statut 422, parce que le fichier ne respecte pas le schéma.</p>
+<p><strong>C.</strong> Le statut 200, avec <code>"valid": false</code> et les problèmes.</p>
+<p><strong>D.</strong> Le statut 500, parce que le contrôle XSD a échoué.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>C.</strong> Le contrôle a fonctionné ; sa réponse est « invalide ». Le
+serveur répond donc 200, et le résultat dit <code>valid: false</code>. A est
+tentant, mais 400 signifie que la requête elle-même était fautive,
+par exemple un XML qui ne s'analyse même pas. Un script doit lire
+<code>valid</code>, pas le statut.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 2 (O2) : aucun <code>DDIGRAPH_API_TOKEN</code> n'est défini. Un client envoie <code>POST /load</code> avec un fichier valide. Que se passe-t-il ?</summary>
+<p><strong>A.</strong> Le fichier se charge, puisqu'aucun jeton n'est exigé.</p>
+<p><strong>B.</strong> Le serveur répond 403 : l'écriture reste désactivée tant qu'aucun jeton n'est défini.</p>
+<p><strong>C.</strong> Le serveur répond 401 et demande un jeton.</p>
+<p><strong>D.</strong> Le serveur met la tâche en file d'attente, et la tâche échoue.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Sans jeton, impossible de savoir qui a le droit d'écrire :
+le serveur désactive donc <code>/load</code>, <code>/bootstrap</code> et <code>/jobs</code>. 401 (C)
+est la réponse quand un jeton est défini et que le client n'en a
+envoyé aucun, ou un faux. A laisserait écrire dans votre base
+quiconque atteint le serveur.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 3 (O3) : un client envoie un fichier de 500 Mo, et <code>DDIGRAPH_API_MAX_UPLOAD_MB</code> vaut 100. Quand reçoit-il son 413 ?</summary>
+<p><strong>A.</strong> Une fois que le serveur a enregistré tout le fichier et l'a mesuré.</p>
+<p><strong>B.</strong> Tout de suite, quand curl indique la taille dans ses en-têtes, avant la lecture du corps.</p>
+<p><strong>C.</strong> Jamais : le serveur coupe le fichier à 100 Mo et lit ce morceau.</p>
+<p><strong>D.</strong> Après l'échec de la tâche qui le charge.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Le serveur lit d'abord l'en-tête <code>Content-Length</code>, et refuse
+un corps trop gros avant de le lire. Cela garde les gros fichiers
+hors de son disque. Un client qui n'indique aucune taille est coupé
+dès que le corps dépasse la limite. A laisserait un client remplir
+le disque avant d'être refusé.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 4 (O3) : votre serveur est derrière un mandataire, et tous les clients reçoivent 429 bien trop tôt. Pourquoi ?</summary>
+<p><strong>A.</strong> Le mandataire envoie chaque requête deux fois.</p>
+<p><strong>B.</strong> Le serveur compte les requêtes par adresse IP, et toutes les requêtes viennent de l'adresse du mandataire.</p>
+<p><strong>C.</strong> Les appels à <code>/health</code> comptent dans la limite.</p>
+<p><strong>D.</strong> La limite compte des octets, pas des requêtes.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> <code>ddigraph serve</code> ignore <code>X-Forwarded-For</code>, que n'importe quel
+client peut écrire. Derrière un mandataire, tous les clients
+partagent sa limite unique. Lancez uvicorn vous-même avec
+<code>--proxy-headers</code> et l'adresse du mandataire dans
+<code>--forwarded-allow-ips</code> pour les compter séparément. C est faux :
+<code>/health</code> ne compte jamais.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 5 (O4) : un client demande <code>/export?format=arrow</code>. Que se passe-t-il, et pourquoi ?</summary>
+<p><strong>A.</strong> Il reçoit la table des nœuds dans un seul fichier Arrow.</p>
+<p><strong>B.</strong> Il reçoit 400 : Arrow écrit un dossier de deux fichiers, qu'une seule réponse ne peut pas porter. Utilisez <code>ddigraph export</code>, ou Flight.</p>
+<p><strong>C.</strong> Il reçoit une archive ZIP du dossier.</p>
+<p><strong>D.</strong> Il reçoit du JSON, le format le plus proche que connaît le point d'accès.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> <code>arrow</code>, <code>csv</code> et <code>neo4j-import</code> écrivent chacun un dossier,
+et <code>/export</code> répond avec un seul fichier. Pour des tables sur le
+réseau, l'outil est Flight : il diffuse les deux parties, en Arrow.
+A perdrait les relations.</p>
+</details>
+</details>
+<details class="question" open="open">
+<summary>Question 6 (O5) : pourquoi les tickets d'un vol nomment-ils le numéro de HEAD, comme la génération 1, plutôt que <code>null</code> ?</summary>
+<p><strong>A.</strong> <code>null</code> n'est pas du JSON valide.</p>
+<p><strong>B.</strong> Pour que les nœuds et les relations lus viennent de la même génération, même si une nouvelle s'ajoute entre les deux lectures.</p>
+<p><strong>C.</strong> Parce que Flight ne sait pas lire HEAD.</p>
+<p><strong>D.</strong> Pour allonger le ticket, et le rendre plus difficile à deviner.</p>
+<details class="success">
+<summary>Réponse</summary>
+<p><strong>B.</strong> Vous lisez les deux parties avec deux appels à <code>do_get</code>. Si
+HEAD bougeait entre-temps, <code>null</code> vous donnerait les nœuds d'une
+génération et les relations d'une autre. A est faux : vous pouvez
+envoyer <code>null</code> vous-même, et il lit HEAD tel qu'il est à ce
+moment. Un ticket n'est pas non plus un secret : Flight ne vérifie
+aucun client, et c'est pour cela qu'il n'écoute que sur
+<code>127.0.0.1</code>.</p>
+</details>
+</details>
+<hr />
+<h2 id="verifiez-vos-acquis">Vérifiez vos acquis<a class="headerlink" href="#verifiez-vos-acquis" title="Lien permanent">&para;</a></h2>
+<ul class="task-list">
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais démarrer l'API HTTP avec <code>ddigraph serve</code>, et envoyer un fichier à <code>/detect</code>, <code>/preview</code>, <code>/validate</code> et <code>/export</code>. (O1)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais activer <code>/load</code> et <code>/jobs</code> avec <code>DDIGRAPH_API_TOKEN</code>, mettre un chargement en file d'attente, et suivre sa tâche jusqu'au bout. (O2)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais régler les limites de requêtes et de taille d'envoi, et expliquer les réponses 401, 403, 413 et 429. (O3)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais exporter un graphe en fichiers Arrow avec <code>ddigraph export --format arrow</code>, et les lire avec pyarrow. (O4)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Je sais servir le dépôt avec <code>ddigraph serve --flight</code>, et lire les nœuds et les relations d'un jeu de données avec un client <code>pyarrow.flight</code>. (O5)</li>
+</ul>
+<hr />
+<p>Retour à la <a href="../">vue d'ensemble du cours</a></p>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pied de page" >
+        
+          
+          <a href="../module-22-gremlin/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: 22. Gremlin">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Précédent
+              </span>
+              <div class="md-ellipsis">
+                22. Gremlin
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../module-24-match-scores/" class="md-footer__link md-footer__link--next" aria-label="Suivant: 24. Même variable, deux jeux">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Suivant
+              </span>
+              <div class="md-ellipsis">
+                24. Même variable, deux jeux
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      &copy; 2026 Philippe Bisson - Licence MIT
+    </div>
+  
+  
+    Réalisé avec
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/pbisson44/ddigraph" target="_blank" rel="noopener" title="ddigraph sur GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://pypi.org/project/ddigraph/" target="_blank" rel="noopener" title="ddigraph sur PyPI" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://buymeacoffee.com/pbisson44" target="_blank" rel="noopener" title="Offrez-moi un café" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 21h18v-2H2M20 8h-2V5h2m0-2H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      
+<div class="md-progress" data-md-component="progress" role="progressbar" aria-label="Loading"></div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+          
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","search.share","search.suggest","toc.follow"],"redirect":"../../redirect.json","search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copié dans le presse-papier","clipboard.copy":"Copier dans le presse-papier","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 de plus sur cette page","search.result.more.other":"# de plus sur cette page","search.result.none":"Aucun document trouvé","search.result.one":"1 document trouvé","search.result.other":"# documents trouvés","search.result.placeholder":"Taper pour démarrer la recherche","search.result.term.missing":"Non trouvé","select.version":"Sélectionner la version"},"version":null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+    
+  <script>
+    document$.subscribe(function () {
+      var links = Array.prototype.slice.call(
+        document.querySelectorAll("a.md-select__link[data-dg-base]")
+      )
+      var lang = document.documentElement.getAttribute("lang")
+      var here = links.filter(function (link) { return link.hreflang === lang })[0]
+      var canonical = document.querySelector('link[rel="canonical"]')
+      var page = ""
+      if (here && canonical) {
+        var path = new URL(canonical.href).pathname
+        var base = here.getAttribute("data-dg-base")
+        if (path.indexOf(base) === 0) page = path.slice(base.length)
+      }
+      links.forEach(function (link) {
+        link.href = link.getAttribute("data-dg-base") + page
+      })
+    })
+  </script>
+
+  </body>
+</html>

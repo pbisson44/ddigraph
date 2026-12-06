@@ -1,0 +1,4984 @@
+
+
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Faire passer au graphe 0.6 une base Neo4j chargée par ddigraph 0.5, et mettre à jour le code, les requêtes et les paramètres qui emploient des noms retirés en 0.6.">
+      
+      
+      
+        <link rel="canonical" href="https://pbisson44.github.io/ddigraph/fr/project/upgrading/">
+      
+      
+      
+      
+        <link rel="prev" href="../quality/">
+      
+      
+        <link rel="next" href="../changelog/">
+      
+      
+        
+          <link rel="alternate" href="/ddigraph/" hreflang="en">
+        
+          <link rel="alternate" href="/ddigraph/fr/" hreflang="fr">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/ddigraph.svg">
+      <meta name="generator" content="zensical-0.1.5">
+    
+    
+      
+        <title>Passer à la 0.6 - ddigraph</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Aller au contenu
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Ne plus montrer cela">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            
+            ddigraph 0.6 lit toutes les variantes DDI dans un seul graphe. Vous venez
+    de la 0.5 ? <a href="././">Passer à la 0.6</a>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../.." title="ddigraph" class="md-header__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ddigraph
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Passer à la 0.6
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode clair"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Passer au mode clair" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Passer au mode sombre"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Passer au mode sombre" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Suivre le thème du système"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Suivre le thème du système" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      
+<div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Sélectionner la langue">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/project/upgrading/" hreflang="en" class="md-select__link" data-dg-base="/ddigraph/">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="/ddigraph/fr/project/upgrading/" hreflang="fr" class="md-select__link" data-dg-base="/ddigraph/fr/">
+              Français
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Recherche</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Recherche">
+  <button type="button" class="md-search__button">
+    Recherche
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  Pour commencer
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../curriculum/" class="md-tabs__link">
+          
+  
+  Programme de formation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/architecture/" class="md-tabs__link">
+          
+  
+  Guide de l'utilisateur
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../backends/neo4j/" class="md-tabs__link">
+          
+  
+  Backends
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/cli/" class="md-tabs__link">
+          
+  
+  Référence
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../advanced/tuning/" class="md-tabs__link">
+          
+  
+  Avancé
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../presentation/" class="md-tabs__link">
+          
+  
+  Projet
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ddigraph" class="md-nav__button md-logo" aria-label="ddigraph" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6.5 12 12M18.5 4.5 12 12M12 12 5.5 18.5M12 12l7 6M6 6.5l12.5-2M5.5 18.5H19"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.1"/><circle cx="6" cy="6.5" r="2.3"/><circle cx="18.5" cy="4.5" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="19" cy="18.5" r="2.3"/></g></svg>
+
+    </a>
+    ddigraph
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pbisson44/ddigraph" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pbisson44/ddigraph
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Accueil
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Pour commencer
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Pour commencer
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démarrage rapide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/ten-minutes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10 minutes avec ddigraph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vos premières requêtes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../curriculum/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Programme de formation
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Programme de formation
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 1 : les bases
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 1 : les bases
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-01-metadata-as-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Ce qu'est DDI, et pourquoi un graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-02-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Préparer l'environnement
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-03-look-before-you-load/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Regarder avant de charger
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-04-nodes-edges-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Nœuds, relations et identité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-05-query-in-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Interroger en mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-06-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Prouver que c'est juste
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-07-first-database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Votre première base de graphes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 2 : avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 2 : avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-08-linked-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Données liées
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-09-code-lists-skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Listes de codes, SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-10-one-query-many-engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Une requête, plusieurs moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-11-history-and-diffs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. Historique et différences
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-12-your-own-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Votre propre pipeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-13-big-broken-untrusted/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Fichiers gros, cassés ou douteux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-14-grounding-a-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Ancrer un modèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-15-tools-over-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Des outils sur le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-16-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  16. Projets de synthèse
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 3 : parcours par moteur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 3 : parcours par moteur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-17-neo4j-in-depth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  17. Neo4j en profondeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-18-networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  18. NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-19-pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  19. pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-20-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. SQL : DuckDB et PostgreSQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-21-rdf-sparql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. RDF et SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-22-gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  22. Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-23-serve-the-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  23. Servir le graphe
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Niveau 4 : sujets
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Niveau 4 : sujets
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/module-24-match-scores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  24. Même variable, deux jeux
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/instructor-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'instructeur
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Aide-mémoire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/answer-keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Corrigés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'utilisateur
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide de l'utilisateur
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Comment ddigraph charge vos données
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Identité des nœuds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/relationships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Modèle des relations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/fragments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-L FragmentInstance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sister-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Utiliser ddigraph avec ddi-l et ddi2sdmx
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/lifecycle4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-Lifecycle 4.0 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/cdi11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  DDI-CDI 1.1 (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le dépôt
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Requêtes sur tous les moteurs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/adapter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Adaptateurs personnalisés
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/http-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API HTTP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/dcat-ap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notices DCAT-AP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Backends
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Backends
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/neo4j/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Neo4j
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  RDF / SPARQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/gremlin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gremlin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  pandas
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/postgresql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PostgreSQL / DuckDB
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Démos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Référence
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Référence
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/metamodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Métamodèle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ns/1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vocabulaire RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Glossaire
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Avancé
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Avancé
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/tuning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Optimisation des performances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/bulk-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Import en masse et gros fichiers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rust-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le moteur Rust
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Le bac à sable
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/arrow-flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Arrow Flight
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/matching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Liens candidats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Preuves (expérimental)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/graph-vs-relational/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graphe vs Relationnel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/ai-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Préparation pour l'IA
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/interoperability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interopérabilité des standards
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/skos-xkos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SKOS et XKOS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/rdf-case-study/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Étude de cas : RDF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Projet
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Projet
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../presentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Présentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  FAQ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contribuer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Assurance qualité
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Passer à la 0.6
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Passer à la 0.6
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#migrer-une-base-neo4j" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Migrer une base Neo4j
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Migrer une base Neo4j">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-lister-ce-qui-sera-supprime" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Lister ce qui sera supprimé
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-supprimer-le-schema-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Supprimer le schéma 0.5
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-creer-le-schema-06" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Créer le schéma 0.6
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-recharger-chaque-fichier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Recharger chaque fichier
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-copier-les-proprietes-que-vous-avez-ajoutees" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Copier les propriétés que vous avez ajoutées
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-supprimer-les-nuds-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Supprimer les nœuds 0.5
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-verifier-quil-nen-reste-aucun" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Vérifier qu'il n'en reste aucun
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#noms-renommes-et-retires" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Noms renommés et retirés
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Noms renommés et retirés">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#proprietes-du-graphe" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Propriétés du graphe
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etiquettes-et-relations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Étiquettes et relations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cypher" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Cypher
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ligne-de-commande" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ligne de commande
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parametres" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Paramètres
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#api-http" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        API HTTP
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#exports" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exports
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#changements-de-comportement" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Changements de comportement
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Changements de comportement">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lecture-des-fichiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Lecture des fichiers
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chargement-dans-neo4j" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Chargement dans Neo4j
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#textes-en-plusieurs-langues" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Textes en plusieurs langues
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#journaux-et-sorties-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Journaux et sorties Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Journal des modifications
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#migrer-une-base-neo4j" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Migrer une base Neo4j
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Migrer une base Neo4j">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-lister-ce-qui-sera-supprime" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Lister ce qui sera supprimé
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-supprimer-le-schema-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Supprimer le schéma 0.5
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-creer-le-schema-06" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Créer le schéma 0.6
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-recharger-chaque-fichier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Recharger chaque fichier
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-copier-les-proprietes-que-vous-avez-ajoutees" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Copier les propriétés que vous avez ajoutées
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-supprimer-les-nuds-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Supprimer les nœuds 0.5
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-verifier-quil-nen-reste-aucun" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Vérifier qu'il n'en reste aucun
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#noms-renommes-et-retires" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Noms renommés et retirés
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Noms renommés et retirés">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#proprietes-du-graphe" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Propriétés du graphe
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etiquettes-et-relations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Étiquettes et relations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cypher" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Cypher
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ligne-de-commande" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ligne de commande
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parametres" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Paramètres
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#api-http" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        API HTTP
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#exports" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Exports
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#changements-de-comportement" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Changements de comportement
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Changements de comportement">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lecture-des-fichiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Lecture des fichiers
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chargement-dans-neo4j" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Chargement dans Neo4j
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#textes-en-plusieurs-langues" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Textes en plusieurs langues
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#journaux-et-sorties-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Journaux et sorties Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Accueil
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../presentation/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Projet
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="passer-a-la-06">Passer à la 0.6<a class="headerlink" href="#passer-a-la-06" title="Lien permanent">&para;</a></h1>
+<p>ddigraph 0.6 construit un seul graphe à partir de toutes les variantes DDI.
+Chaque chargement, export, aperçu et backend lit le fichier avec
+<code>ddigraph.ir.parse()</code> et l'écrit par une lentille. Un graphe, un export ou
+un script conçu pour la 0.5 ne correspond donc pas à la 0.6. Cette page
+montre comment faire passer une base Neo4j. Elle liste ensuite chaque nom
+que la 0.6 a renommé ou retiré, avec ce qu'il faut employer à la place, et
+les comportements qui ont changé. Le
+<a href="../changelog/">journal des modifications</a> donne l'historique complet, et
+<a href="../../user-guide/identity/">Identité des nœuds</a> explique les nouveaux noms.</p>
+<hr />
+<h2 id="migrer-une-base-neo4j">Migrer une base Neo4j<a class="headerlink" href="#migrer-une-base-neo4j" title="Lien permanent">&para;</a></h2>
+<p>Une base chargée par la 0.5 garde l'ancienne forme. Sa contrainte
+<code>Concept.name IS UNIQUE</code> fait aussi échouer le chargement d'un deuxième jeu
+de données, avec une <code>ConstraintError</code>. Avant le premier chargement 0.6,
+suivez les étapes ci-dessous. Elles gardent les propriétés que vous avez
+ajoutées aux nœuds 0.5, comme des notes ou des plongements (embeddings).
+<code>tests/test_migration_live.py</code> les applique à un graphe chargé par la
+0.5.1. Il vérifie que le résultat est égal à un chargement 0.6 neuf, avec
+vos propriétés en plus.</p>
+<div class="admonition warning">
+<p class="admonition-title">Avant de commencer</p>
+<ul>
+<li><strong>Sauvegardez la base.</strong> L'étape 2 supprime ses contraintes et ses
+  index. L'étape 6 supprime les nœuds 0.5 avec leurs relations, y
+  compris celles que vous leur avez ajoutées, car l'étape 5 ne copie
+  que les propriétés.</li>
+<li><strong>Employez Neo4j 5.26 ou plus récent</strong> (l'image <code>neo4j:5</code>). Les
+  étapes 5 et 6 emploient <code>CALL (old) { ... }</code> et <code>SET new[name]</code>, que
+  les serveurs plus anciens refusent.</li>
+<li><strong>Notez l'identifiant de jeu de données de chaque fichier Codebook et
+  DDI-CDI</strong> en 0.5. L'étape 4 recharge chaque fichier avec le même. La
+  0.5 ne plaçait un fichier DDI-L dans aucun jeu de données : choisissez
+  pour lui l'identifiant que vous voulez garder.</li>
+</ul>
+</div>
+<h3 id="1-lister-ce-qui-sera-supprime">1. Lister ce qui sera supprimé<a class="headerlink" href="#1-lister-ce-qui-sera-supprime" title="Lien permanent">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>bootstrap<span class="w"> </span>--drop-legacy<span class="w"> </span>--dry-run
+</code></pre></div>
+<p>Elle ne supprime rien. Elle affiche un <code>DROP CONSTRAINT</code> ou un <code>DROP INDEX</code>
+pour chaque contrainte et chaque index dont le nom ne commence pas par
+<code>ddigraph_</code>. Elle affiche ensuite les instructions 0.6 et un décompte. Sur
+une base amorcée par la 0.5.1, le début et la fin ressemblent à ceci :</p>
+<div class="highlight"><pre><span></span><code>DROP CONSTRAINT `constraint_100dbabe` IF EXISTS;
+DROP CONSTRAINT `constraint_10b3963e` IF EXISTS;
+...
+DROP INDEX `index_fed50bee` IF EXISTS;
+CREATE CONSTRAINT ddigraph_DDINode_key IF NOT EXISTS
+FOR (n:DDINode) REQUIRE n.key IS UNIQUE;
+CREATE RANGE INDEX ddigraph_DDINode_urn IF NOT EXISTS
+FOR (n:DDINode) ON (n.urn);
+...
+Dry run: 335 statements (280 drops) would run on database 'neo4j'; none ran
+</code></pre></div>
+<p>Lisez la liste. <code>--drop-legacy</code> supprime <strong>chaque</strong> contrainte et chaque
+index dont le nom ne commence pas par <code>ddigraph_</code>, sauf les index <code>LOOKUP</code>.
+Cela comprend les index que vous avez créés vous-même, comme les index
+plein texte ou vectoriels. Notez-les, et recréez-les après l'étape 3.</p>
+<h3 id="2-supprimer-le-schema-05">2. Supprimer le schéma 0.5<a class="headerlink" href="#2-supprimer-le-schema-05" title="Lien permanent">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>bootstrap<span class="w"> </span>--drop-legacy
+</code></pre></div>
+<p>Elle affiche chaque instruction de suppression exécutée, crée le schéma
+0.6, et finit par :</p>
+<div class="highlight"><pre><span></span><code>Schema ensured for database 'neo4j'; dropped 280 legacy constraints and indexes
+</code></pre></div>
+<h3 id="3-creer-le-schema-06">3. Créer le schéma 0.6<a class="headerlink" href="#3-creer-le-schema-06" title="Lien permanent">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>bootstrap
+</code></pre></div>
+<p>Elle ne change rien ici, puisque l'étape 2 a créé le schéma. C'est la
+commande à lancer désormais sur chaque nouvelle base : une contrainte de
+clé et les index de plage, tous nommés <code>ddigraph_*</code>. Recréez maintenant
+vos propres index.</p>
+<h3 id="4-recharger-chaque-fichier">4. Recharger chaque fichier<a class="headerlink" href="#4-recharger-chaque-fichier" title="Lien permanent">&para;</a></h3>
+<p>Chargez de nouveau chaque fichier. Donnez à un fichier Codebook ou DDI-CDI
+l'identifiant de jeu de données qu'il avait en 0.5, car l'étape 5 cherche
+ses nœuds dans ce jeu de données. L'étape 5 retrouve les nœuds DDI-L par
+leur URN : tout identifiant convient donc à un fichier DDI-L.</p>
+<div class="highlight"><pre><span></span><code>ddigraph<span class="w"> </span>load<span class="w"> </span>codebook_sample.xml<span class="w"> </span>--dataset-id<span class="w"> </span>cb
+ddigraph<span class="w"> </span>load<span class="w"> </span>fragment_instance.xml<span class="w"> </span>--dataset-id<span class="w"> </span><span class="k">fi</span>
+ddigraph<span class="w"> </span>load<span class="w"> </span>cdi_sample.xml<span class="w"> </span>--dataset-id<span class="w"> </span>cdi
+</code></pre></div>
+<p>Les nœuds 0.6 portent l'étiquette <code>DDINode</code>. Ils sont écrits à côté des
+nœuds 0.5, qui ne l'ont pas. Chaque chargement affiche un récapitulatif
+comme :</p>
+<div class="highlight"><pre><span></span><code>Ingestion complete: dataset_id=cb, nodes_written=52, relationships_written=20, stubs=0, references=17, resolved=16, unresolved=1, conflicts=3
+</code></pre></div>
+<h3 id="5-copier-les-proprietes-que-vous-avez-ajoutees">5. Copier les propriétés que vous avez ajoutées<a class="headerlink" href="#5-copier-les-proprietes-que-vous-avez-ajoutees" title="Lien permanent">&para;</a></h3>
+<p>Cette étape copie chaque propriété ajoutée à un nœud 0.5 sur le nœud 0.6
+qu'il est devenu. Fixez d'abord <code>$written</code> aux noms de toutes les
+propriétés qu'écrivait la 0.5.x, pour qu'elles ne soient pas copiées. Dans
+Neo4j Browser ou <code>cypher-shell</code>, lancez cette ligne seule :</p>
+<!-- cypher: skip-explain -->
+
+<div class="highlight"><pre><span></span><code><span class="p">:</span><span class="n">param</span><span class="w"> </span><span class="n">written</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="o">[</span><span class="s">'abbreviation'</span><span class="p">,</span><span class="w"> </span><span class="s">'abstract'</span><span class="p">,</span><span class="w"> </span><span class="s">'access_condition_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'access_policy_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'activity_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'agency'</span><span class="p">,</span><span class="w"> </span><span class="s">'agent_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'authorization_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'authorization_statement'</span><span class="p">,</span><span class="w"> </span><span class="s">'authors'</span><span class="p">,</span><span class="w"> </span><span class="s">'bibliographic'</span><span class="p">,</span><span class="w"> </span><span class="s">'category_count'</span><span class="p">,</span><span class="w"> </span><span class="s">'category_group_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'category_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'category_ids'</span><span class="p">,</span><span class="w"> </span><span class="s">'category_label'</span><span class="p">,</span><span class="w"> </span><span class="s">'cdi_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'citation_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'code'</span><span class="p">,</span><span class="w"> </span><span class="s">'code_count'</span><span class="p">,</span><span class="w"> </span><span class="s">'code_list_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'code_scheme_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'comparison_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'comparison_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'completion_date'</span><span class="p">,</span><span class="w"> </span><span class="s">'component_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'concept'</span><span class="p">,</span><span class="w"> </span><span class="s">'condition'</span><span class="p">,</span><span class="w"> </span><span class="s">'construct_count'</span><span class="p">,</span><span class="w"> </span><span class="s">'construct_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'construct_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'contributor_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'control_construct_reference'</span><span class="p">,</span><span class="w"> </span><span class="s">'control_construct_references'</span><span class="p">,</span><span class="w"> </span><span class="s">'coverage_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'coverage_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'dataset_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'dataset_name'</span><span class="p">,</span><span class="w"> </span><span class="s">'dataset_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'ddi_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'description'</span><span class="p">,</span><span class="w"> </span><span class="s">'development_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'development_results_references'</span><span class="p">,</span><span class="w"> </span><span class="s">'doc_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'domain_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'element_tag'</span><span class="p">,</span><span class="w"> </span><span class="s">'element_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'end_date'</span><span class="p">,</span><span class="w"> </span><span class="s">'entity_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'evaluation_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'event_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'external_instrument_locations'</span><span class="p">,</span><span class="w"> </span><span class="s">'external_references'</span><span class="p">,</span><span class="w"> </span><span class="s">'fielded_languages'</span><span class="p">,</span><span class="w"> </span><span class="s">'file_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'fragment_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'funding_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'grant_number'</span><span class="p">,</span><span class="w"> </span><span class="s">'group_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'id'</span><span class="p">,</span><span class="w"> </span><span class="s">'identifiable_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'instrument_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'instrument_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'label'</span><span class="p">,</span><span class="w"> </span><span class="s">'language'</span><span class="p">,</span><span class="w"> </span><span class="s">'logical_record_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'material_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'measurement_text'</span><span class="p">,</span><span class="w"> </span><span class="s">'name'</span><span class="p">,</span><span class="w"> </span><span class="s">'ncube_group_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'ncube_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'ncube_ids'</span><span class="p">,</span><span class="w"> </span><span class="s">'note_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'organization_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'parent_flow_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'parent_grid_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'parent_question_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'physical_structure_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'policy_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'processing_event_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'producer'</span><span class="p">,</span><span class="w"> </span><span class="s">'quality_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'question_flow_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'question_grid_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'question_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'question_item_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'question_text'</span><span class="p">,</span><span class="w"> </span><span class="s">'rationale'</span><span class="p">,</span><span class="w"> </span><span class="s">'referenced_construct_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'representation_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'representation_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'represented_variable_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'response_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'reusable_agency'</span><span class="p">,</span><span class="w"> </span><span class="s">'reusable_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'reusable_type_of_object'</span><span class="p">,</span><span class="w"> </span><span class="s">'reusable_urn'</span><span class="p">,</span><span class="w"> </span><span class="s">'reusable_version'</span><span class="p">,</span><span class="w"> </span><span class="s">'role'</span><span class="p">,</span><span class="w"> </span><span class="s">'sample_frame_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'sampling_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'series_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'software_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'standard'</span><span class="p">,</span><span class="w"> </span><span class="s">'start_date'</span><span class="p">,</span><span class="w"> </span><span class="s">'structure_type'</span><span class="p">,</span><span class="w"> </span><span class="s">'study_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'text'</span><span class="p">,</span><span class="w"> </span><span class="s">'title'</span><span class="p">,</span><span class="w"> </span><span class="s">'universe_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'uri'</span><span class="p">,</span><span class="w"> </span><span class="s">'urn'</span><span class="p">,</span><span class="w"> </span><span class="s">'value'</span><span class="p">,</span><span class="w"> </span><span class="s">'var_group_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'variable_id'</span><span class="p">,</span><span class="w"> </span><span class="s">'variable_ids'</span><span class="p">,</span><span class="w"> </span><span class="s">'version'</span><span class="p">,</span><span class="w"> </span><span class="s">'weight_id'</span><span class="o">]</span>
+</code></pre></div>
+<p>Fixez ensuite <code>$labels</code> à toutes les étiquettes que la 0.5.x donnait à un
+nœud. Les étapes 5 à 7 ne portent que sur les nœuds sans <code>DDINode</code> qui ont
+l'une de ces étiquettes ou un <code>fragment_id</code>. Les nœuds que ddigraph n'a pas
+écrits restent donc intacts, sauf si l'un d'eux a une telle étiquette :</p>
+<!-- cypher: skip-explain -->
+
+<div class="highlight"><pre><span></span><code><span class="p">:</span><span class="n">param</span><span class="w"> </span><span class="n">labels</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="o">[</span><span class="s">'Access'</span><span class="p">,</span><span class="w"> </span><span class="s">'AccessCondition'</span><span class="p">,</span><span class="w"> </span><span class="s">'AccessPolicy'</span><span class="p">,</span><span class="w"> </span><span class="s">'ActionToMinimizeLosses'</span><span class="p">,</span><span class="w"> </span><span class="s">'AggregationVariables'</span><span class="p">,</span><span class="w"> </span><span class="s">'ApprovalReview'</span><span class="p">,</span><span class="w"> </span><span class="s">'ApprovalReviewDocument'</span><span class="p">,</span><span class="w"> </span><span class="s">'Archive'</span><span class="p">,</span><span class="w"> </span><span class="s">'Attribute'</span><span class="p">,</span><span class="w"> </span><span class="s">'AuthorizedSource'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIActivity'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIAgent'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDICategory'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDICategorySet'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIClassificationFamily'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIClassificationIndex'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIClassificationItem'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIClassificationSeries'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDICode'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDICodeList'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIConcept'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIConceptMap'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIConceptSystem'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIConceptSystemCorrespondence'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIConceptualVariable'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDICorrespondenceTable'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIDataSet'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIDataStore'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIDataStructure'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIDataStructureComponent'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIInstanceVariable'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDILogicalRecord'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIPhysicalDataSet'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIPhysicalRecordSegment'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIPopulation'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIProcessingAgent'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIRepresentedVariable'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIStatisticalClassification'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIUnitType'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIUniverse'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIValueDomain'</span><span class="p">,</span><span class="w"> </span><span class="s">'CDIVariableRelationship'</span><span class="p">,</span><span class="w"> </span><span class="s">'Category'</span><span class="p">,</span><span class="w"> </span><span class="s">'CategoryGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'CategoryMap'</span><span class="p">,</span><span class="w"> </span><span class="s">'CategoryScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'Citation'</span><span class="p">,</span><span class="w"> </span><span class="s">'ClassificationCorrespondenceTable'</span><span class="p">,</span><span class="w"> </span><span class="s">'ClassificationFamily'</span><span class="p">,</span><span class="w"> </span><span class="s">'ClassificationIndex'</span><span class="p">,</span><span class="w"> </span><span class="s">'ClassificationItem'</span><span class="p">,</span><span class="w"> </span><span class="s">'ClassificationLevel'</span><span class="p">,</span><span class="w"> </span><span class="s">'ClassificationSeries'</span><span class="p">,</span><span class="w"> </span><span class="s">'Code'</span><span class="p">,</span><span class="w"> </span><span class="s">'CodeList'</span><span class="p">,</span><span class="w"> </span><span class="s">'CodeListGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'CodeListScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'CodeScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'CognitiveExpertReviewActivity'</span><span class="p">,</span><span class="w"> </span><span class="s">'CognitiveInterviewActivity'</span><span class="p">,</span><span class="w"> </span><span class="s">'Collection'</span><span class="p">,</span><span class="w"> </span><span class="s">'CollectionEvent'</span><span class="p">,</span><span class="w"> </span><span class="s">'CollectionInstrument'</span><span class="p">,</span><span class="w"> </span><span class="s">'CollectionSituation'</span><span class="p">,</span><span class="w"> </span><span class="s">'Comparison'</span><span class="p">,</span><span class="w"> </span><span class="s">'ComputationItem'</span><span class="p">,</span><span class="w"> </span><span class="s">'Concept'</span><span class="p">,</span><span class="w"> </span><span class="s">'ConceptGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'ConceptMap'</span><span class="p">,</span><span class="w"> </span><span class="s">'ConceptScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'ConceptualComponent'</span><span class="p">,</span><span class="w"> </span><span class="s">'ConceptualVariable'</span><span class="p">,</span><span class="w"> </span><span class="s">'ConceptualVariableGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'ConceptualVariableScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'ContentReviewActivity'</span><span class="p">,</span><span class="w"> </span><span class="s">'Contributor'</span><span class="p">,</span><span class="w"> </span><span class="s">'ContributorRole'</span><span class="p">,</span><span class="w"> </span><span class="s">'ControlConstruct'</span><span class="p">,</span><span class="w"> </span><span class="s">'ControlConstructGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'ControlConstructScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'CoordinateRegion'</span><span class="p">,</span><span class="w"> </span><span class="s">'Coverage'</span><span class="p">,</span><span class="w"> </span><span class="s">'DDIGenericIdentifiable'</span><span class="p">,</span><span class="w"> </span><span class="s">'DDIInstance'</span><span class="p">,</span><span class="w"> </span><span class="s">'DDIProfile'</span><span class="p">,</span><span class="w"> </span><span class="s">'DataCaptureDevelopment'</span><span class="p">,</span><span class="w"> </span><span class="s">'DataCollection'</span><span class="p">,</span><span class="w"> </span><span class="s">'DataCollectionEvent'</span><span class="p">,</span><span class="w"> </span><span class="s">'DataCollectionMethodology'</span><span class="p">,</span><span class="w"> </span><span class="s">'DataFile'</span><span class="p">,</span><span class="w"> </span><span class="s">'DataRelationship'</span><span class="p">,</span><span class="w"> </span><span class="s">'DataSet'</span><span class="p">,</span><span class="w"> </span><span class="s">'Dataset'</span><span class="p">,</span><span class="w"> </span><span class="s">'DefaultAccess'</span><span class="p">,</span><span class="w"> </span><span class="s">'DevelopmentActivity'</span><span class="p">,</span><span class="w"> </span><span class="s">'DevelopmentActivityGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'DevelopmentActivityScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'DevelopmentImplementation'</span><span class="p">,</span><span class="w"> </span><span class="s">'DevelopmentPlan'</span><span class="p">,</span><span class="w"> </span><span class="s">'DevelopmentResults'</span><span class="p">,</span><span class="w"> </span><span class="s">'DevelopmentStep'</span><span class="p">,</span><span class="w"> </span><span class="s">'DeviationFromSampleDesign'</span><span class="p">,</span><span class="w"> </span><span class="s">'DocumentDescription'</span><span class="p">,</span><span class="w"> </span><span class="s">'Embargo'</span><span class="p">,</span><span class="w"> </span><span class="s">'ExPostEvaluation'</span><span class="p">,</span><span class="w"> </span><span class="s">'FocusGroupActivity'</span><span class="p">,</span><span class="w"> </span><span class="s">'Funding'</span><span class="p">,</span><span class="w"> </span><span class="s">'FundingDocument'</span><span class="p">,</span><span class="w"> </span><span class="s">'GeneralInstruction'</span><span class="p">,</span><span class="w"> </span><span class="s">'GenerationInstruction'</span><span class="p">,</span><span class="w"> </span><span class="s">'GeographicLevel'</span><span class="p">,</span><span class="w"> </span><span class="s">'GeographicLocation'</span><span class="p">,</span><span class="w"> </span><span class="s">'GeographicLocationGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'GeographicLocationScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'GeographicStructure'</span><span class="p">,</span><span class="w"> </span><span class="s">'GeographicStructureGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'GeographicStructureScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'GrossFileStructure'</span><span class="p">,</span><span class="w"> </span><span class="s">'GrossRecordStructure'</span><span class="p">,</span><span class="w"> </span><span class="s">'Group'</span><span class="p">,</span><span class="w"> </span><span class="s">'IfThenElse'</span><span class="p">,</span><span class="w"> </span><span class="s">'InParameter'</span><span class="p">,</span><span class="w"> </span><span class="s">'Individual'</span><span class="p">,</span><span class="w"> </span><span class="s">'InformationClassification'</span><span class="p">,</span><span class="w"> </span><span class="s">'Instruction'</span><span class="p">,</span><span class="w"> </span><span class="s">'InstructionGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'Instrument'</span><span class="p">,</span><span class="w"> </span><span class="s">'InstrumentGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'InstrumentScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'InterviewerInstructionScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'ItemMap'</span><span class="p">,</span><span class="w"> </span><span class="s">'LifecycleEvent'</span><span class="p">,</span><span class="w"> </span><span class="s">'LocalGroupContent'</span><span class="p">,</span><span class="w"> </span><span class="s">'LocalHoldingPackage'</span><span class="p">,</span><span class="w"> </span><span class="s">'LocalResourcePackageContent'</span><span class="p">,</span><span class="w"> </span><span class="s">'LocalStudyUnitContent'</span><span class="p">,</span><span class="w"> </span><span class="s">'LocationValue'</span><span class="p">,</span><span class="w"> </span><span class="s">'LogicalProduct'</span><span class="p">,</span><span class="w"> </span><span class="s">'LogicalRecord'</span><span class="p">,</span><span class="w"> </span><span class="s">'Loop'</span><span class="p">,</span><span class="w"> </span><span class="s">'ManagedDateTimeRepresentation'</span><span class="p">,</span><span class="w"> </span><span class="s">'ManagedItemMap'</span><span class="p">,</span><span class="w"> </span><span class="s">'ManagedMissingValuesRepresentation'</span><span class="p">,</span><span class="w"> </span><span class="s">'ManagedNumericRepresentation'</span><span class="p">,</span><span class="w"> </span><span class="s">'ManagedRepresentationGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'ManagedRepresentationScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'ManagedScaleRepresentation'</span><span class="p">,</span><span class="w"> </span><span class="s">'ManagedTextRepresentation'</span><span class="p">,</span><span class="w"> </span><span class="s">'MeasureDefinition'</span><span class="p">,</span><span class="w"> </span><span class="s">'MeasurementConstruct'</span><span class="p">,</span><span class="w"> </span><span class="s">'MeasurementGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'MeasurementItem'</span><span class="p">,</span><span class="w"> </span><span class="s">'MeasurementScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'Methodology'</span><span class="p">,</span><span class="w"> </span><span class="s">'MethodologyNote'</span><span class="p">,</span><span class="w"> </span><span class="s">'ModeOfCollection'</span><span class="p">,</span><span class="w"> </span><span class="s">'NCube'</span><span class="p">,</span><span class="w"> </span><span class="s">'NCubeGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'NCubeInstance'</span><span class="p">,</span><span class="w"> </span><span class="s">'NCubeScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'Organization'</span><span class="p">,</span><span class="w"> </span><span class="s">'OrganizationGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'OrganizationScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'OtherMaterial'</span><span class="p">,</span><span class="w"> </span><span class="s">'OtherMaterialGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'OtherMaterialScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'OutParameter'</span><span class="p">,</span><span class="w"> </span><span class="s">'PhysicalDataProduct'</span><span class="p">,</span><span class="w"> </span><span class="s">'PhysicalInstance'</span><span class="p">,</span><span class="w"> </span><span class="s">'PhysicalInstanceGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'PhysicalRecordSegment'</span><span class="p">,</span><span class="w"> </span><span class="s">'PhysicalStructure'</span><span class="p">,</span><span class="w"> </span><span class="s">'PhysicalStructureGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'PhysicalStructureScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'PretestActivity'</span><span class="p">,</span><span class="w"> </span><span class="s">'ProcessingEvent'</span><span class="p">,</span><span class="w"> </span><span class="s">'ProcessingEventGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'ProcessingEventScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'ProcessingInstructionGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'ProcessingInstructionScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'QualityScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'QualityStandard'</span><span class="p">,</span><span class="w"> </span><span class="s">'QualityStandardGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'QualityStatement'</span><span class="p">,</span><span class="w"> </span><span class="s">'QualityStatementGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'Question'</span><span class="p">,</span><span class="w"> </span><span class="s">'QuestionBlock'</span><span class="p">,</span><span class="w"> </span><span class="s">'QuestionConstruct'</span><span class="p">,</span><span class="w"> </span><span class="s">'QuestionFlow'</span><span class="p">,</span><span class="w"> </span><span class="s">'QuestionGrid'</span><span class="p">,</span><span class="w"> </span><span class="s">'QuestionGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'QuestionItem'</span><span class="p">,</span><span class="w"> </span><span class="s">'QuestionMap'</span><span class="p">,</span><span class="w"> </span><span class="s">'QuestionScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'RecordLayout'</span><span class="p">,</span><span class="w"> </span><span class="s">'RecordLayoutGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'RecordLayoutScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'RecordRelationship'</span><span class="p">,</span><span class="w"> </span><span class="s">'Relation'</span><span class="p">,</span><span class="w"> </span><span class="s">'RepeatUntil'</span><span class="p">,</span><span class="w"> </span><span class="s">'RepeatWhile'</span><span class="p">,</span><span class="w"> </span><span class="s">'Representation'</span><span class="p">,</span><span class="w"> </span><span class="s">'RepresentationMap'</span><span class="p">,</span><span class="w"> </span><span class="s">'RepresentedVariable'</span><span class="p">,</span><span class="w"> </span><span class="s">'RepresentedVariableGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'RepresentedVariableScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'ResourcePackage'</span><span class="p">,</span><span class="w"> </span><span class="s">'Sample'</span><span class="p">,</span><span class="w"> </span><span class="s">'SampleFrame'</span><span class="p">,</span><span class="w"> </span><span class="s">'SampleFrameAccess'</span><span class="p">,</span><span class="w"> </span><span class="s">'SampleStep'</span><span class="p">,</span><span class="w"> </span><span class="s">'SamplingInformationGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'SamplingInformationScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'SamplingPlan'</span><span class="p">,</span><span class="w"> </span><span class="s">'SamplingProcedure'</span><span class="p">,</span><span class="w"> </span><span class="s">'SamplingStage'</span><span class="p">,</span><span class="w"> </span><span class="s">'Sequence'</span><span class="p">,</span><span class="w"> </span><span class="s">'Series'</span><span class="p">,</span><span class="w"> </span><span class="s">'Software'</span><span class="p">,</span><span class="w"> </span><span class="s">'SpatialCoverage'</span><span class="p">,</span><span class="w"> </span><span class="s">'Split'</span><span class="p">,</span><span class="w"> </span><span class="s">'SplitJoin'</span><span class="p">,</span><span class="w"> </span><span class="s">'StandardWeight'</span><span class="p">,</span><span class="w"> </span><span class="s">'StatementItem'</span><span class="p">,</span><span class="w"> </span><span class="s">'StatisticalClassification'</span><span class="p">,</span><span class="w"> </span><span class="s">'Study'</span><span class="p">,</span><span class="w"> </span><span class="s">'StudyAuthorization'</span><span class="p">,</span><span class="w"> </span><span class="s">'StudyDevelopment'</span><span class="p">,</span><span class="w"> </span><span class="s">'StudyUnit'</span><span class="p">,</span><span class="w"> </span><span class="s">'SubUniverseClass'</span><span class="p">,</span><span class="w"> </span><span class="s">'TemporalCoverage'</span><span class="p">,</span><span class="w"> </span><span class="s">'TimeMethod'</span><span class="p">,</span><span class="w"> </span><span class="s">'TopicalCoverage'</span><span class="p">,</span><span class="w"> </span><span class="s">'TranslationActivity'</span><span class="p">,</span><span class="w"> </span><span class="s">'UnitType'</span><span class="p">,</span><span class="w"> </span><span class="s">'UnitTypeGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'UnitTypeScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'Universe'</span><span class="p">,</span><span class="w"> </span><span class="s">'UniverseGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'UniverseMap'</span><span class="p">,</span><span class="w"> </span><span class="s">'UniverseScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'VarGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'Variable'</span><span class="p">,</span><span class="w"> </span><span class="s">'VariableGroup'</span><span class="p">,</span><span class="w"> </span><span class="s">'VariableMap'</span><span class="p">,</span><span class="w"> </span><span class="s">'VariableScheme'</span><span class="p">,</span><span class="w"> </span><span class="s">'VariableStatistics'</span><span class="p">,</span><span class="w"> </span><span class="s">'Weight'</span><span class="p">,</span><span class="w"> </span><span class="s">'Weighting'</span><span class="p">,</span><span class="w"> </span><span class="s">'WeightingMethodology'</span><span class="o">]</span>
+</code></pre></div>
+<p>Lancez ensuite la copie :</p>
+<div class="highlight"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">old</span><span class="p">)</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="n">old</span><span class="p">:</span><span class="n">DDINode</span>
+<span class="w">  </span><span class="n">AND</span><span class="w"> </span><span class="p">(</span><span class="n">old</span><span class="p">.</span><span class="n">fragment_id</span><span class="w"> </span><span class="n">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="n">OR</span><span class="w"> </span><span class="k">any</span><span class="p">(</span><span class="n">label</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="n">labels</span><span class="p">(</span><span class="n">old</span><span class="p">)</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">label</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="err">$</span><span class="n">labels</span><span class="p">))</span>
+<span class="k">CALL</span><span class="w"> </span><span class="p">(</span><span class="n">old</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">new</span><span class="p">:</span><span class="n">DDINode</span><span class="p">:</span><span class="n">Dataset</span><span class="w"> </span><span class="p">{</span><span class="n">dataset_id</span><span class="p">:</span><span class="w"> </span><span class="n">old</span><span class="p">.</span><span class="n">id</span><span class="p">})</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">old</span><span class="p">:</span><span class="n">Dataset</span>
+<span class="w">  </span><span class="k">RETURN</span><span class="w"> </span><span class="n">new</span>
+<span class="w">  </span><span class="k">UNION</span>
+<span class="w">  </span><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">new</span><span class="p">:</span><span class="n">DDINode</span><span class="w"> </span><span class="p">{</span><span class="n">ddi_id</span><span class="p">:</span><span class="w"> </span><span class="n">old</span><span class="p">.</span><span class="n">ddi_id</span><span class="p">,</span><span class="w"> </span><span class="n">agency</span><span class="p">:</span><span class="w"> </span><span class="n">old</span><span class="p">.</span><span class="n">agency</span><span class="p">,</span><span class="w"> </span><span class="n">version</span><span class="p">:</span><span class="w"> </span><span class="n">old</span><span class="p">.</span><span class="n">version</span><span class="p">})</span>
+<span class="w">  </span><span class="k">WHERE</span><span class="w"> </span><span class="n">old</span><span class="p">.</span><span class="n">fragment_id</span><span class="w"> </span><span class="n">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<span class="w">  </span><span class="k">RETURN</span><span class="w"> </span><span class="n">new</span>
+<span class="w">  </span><span class="k">UNION</span>
+<span class="w">  </span><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">old</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">IN_DATASET</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">home</span><span class="p">:</span><span class="n">Dataset</span><span class="p">)</span>
+<span class="w">  </span><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">new</span><span class="p">:</span><span class="n">DDINode</span><span class="w"> </span><span class="p">{</span><span class="n">ddi_id</span><span class="p">:</span><span class="w"> </span><span class="n">old</span><span class="p">.</span><span class="n">id</span><span class="p">})</span><span class="o">-[</span><span class="p">:</span><span class="n">IN_DATASET</span><span class="o">]-&gt;</span><span class="p">(:</span><span class="n">DDINode</span><span class="p">:</span><span class="n">Dataset</span><span class="w"> </span><span class="p">{</span><span class="n">dataset_id</span><span class="p">:</span><span class="w"> </span><span class="n">home</span><span class="p">.</span><span class="n">id</span><span class="p">})</span>
+<span class="w">  </span><span class="k">RETURN</span><span class="w"> </span><span class="n">new</span>
+<span class="p">}</span>
+<span class="k">UNWIND</span><span class="w"> </span><span class="o">[</span><span class="n">name</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="n">keys</span><span class="p">(</span><span class="n">old</span><span class="p">)</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="err">$</span><span class="n">written</span><span class="w"> </span><span class="n">AND</span><span class="w"> </span><span class="n">new</span><span class="o">[</span><span class="n">name</span><span class="o">]</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="o">]</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">name</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">new</span><span class="o">[</span><span class="n">name</span><span class="o">]</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">old</span><span class="o">[</span><span class="n">name</span><span class="o">]</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">new</span><span class="p">.</span><span class="n">key</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="n">name</span>
+</code></pre></div>
+<p>Elle renvoie une ligne par propriété copiée. Supposons que vous ayez mis
+une <code>note</code> sur la variable <code>v1</code>, un indicateur <code>reviewed</code> sur la catégorie
+DDI-L <code>cat1</code> et un <code>owner</code> sur le jeu de données <code>cb</code>. Elle renvoie alors :</p>
+<div class="highlight"><pre><span></span><code>key                               name
+a8bc6c5b92a74160b1ddcfef254fc4ef  owner
+3606606eebc19440cc7ba5ce55c6bd61  note
+4fc41f4fb59acbab4031c11f34883242  reviewed
+</code></pre></div>
+<p>Ce que fait chaque partie :</p>
+<ul>
+<li>Le <code>MATCH</code> trouve chaque nœud écrit par la 0.5. Un tel nœud n'a pas
+  l'étiquette 0.6, et a une étiquette 0.5 ou un <code>fragment_id</code>. La 0.5
+  donnait un <code>fragment_id</code> à chaque nœud DDI-L. Elle donnait aussi pour
+  étiquette à un élément DDI-L qu'elle ne connaissait pas sa propre balise :
+  le <code>fragment_id</code> trouve donc ceux-là.</li>
+<li>La première branche associe un <code>Dataset</code> 0.5 au <code>Dataset</code> 0.6 dont le
+  <code>dataset_id</code> est son <code>id</code>.</li>
+<li>La deuxième branche associe un nœud DDI-L (la 0.5 lui donnait un
+  <code>fragment_id</code>) au nœud 0.6 de même agence, même ID et même version : les
+  parties de son URN.</li>
+<li>La troisième branche associe un nœud Codebook au nœud 0.6 dont le
+  <code>ddi_id</code> est son <code>id</code> XML, dans un jeu de données qui contenait le nœud
+  0.5. La 0.5 partageait un nœud entre jeux de données, et la 0.6 donne pour
+  portée un jeu de données aux ID. Elle peut donc trouver un nœud par jeu de
+  données, et chacun reçoit la propriété.</li>
+<li>L'<code>UNWIND</code> garde les noms que la 0.5 n'a jamais écrits et que le nœud 0.6
+  n'a pas. Rien de ce qu'ont écrit la 0.5 ou la 0.6 n'est donc copié ni
+  écrasé.</li>
+<li><code>SET new[name] = old[name]</code> copie chacune.</li>
+</ul>
+<p>L'index <code>ddi_id</code> sert aux deuxième et troisième recherches. Depuis Python,
+passez <code>written</code> et <code>labels</code> comme paramètres de requête au lieu de lancer
+les lignes <code>:param</code>.</p>
+<p>Certains nœuds 0.5 n'ont pas d'ID XML : aucun nœud 0.6 ne leur correspond.
+Ce sont les éléments Codebook que la 0.5 nommait par leur position (comme
+<code>cb:citation_1</code>), les Concepts qu'elle identifiait par leur nom, et tous
+les nœuds DDI-CDI 0.5 (comme <code>cdi:code_list_1</code>). Copiez à la main ce que
+vous leur avez ajouté.</p>
+<h3 id="6-supprimer-les-nuds-05">6. Supprimer les nœuds 0.5<a class="headerlink" href="#6-supprimer-les-nuds-05" title="Lien permanent">&para;</a></h3>
+<p>Supprimez-les par transactions de 10 000 :</p>
+<div class="highlight"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">old</span><span class="p">)</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="n">old</span><span class="p">:</span><span class="n">DDINode</span>
+<span class="w">  </span><span class="n">AND</span><span class="w"> </span><span class="p">(</span><span class="n">old</span><span class="p">.</span><span class="n">fragment_id</span><span class="w"> </span><span class="n">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="n">OR</span><span class="w"> </span><span class="k">any</span><span class="p">(</span><span class="n">label</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="n">labels</span><span class="p">(</span><span class="n">old</span><span class="p">)</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">label</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="err">$</span><span class="n">labels</span><span class="p">))</span>
+<span class="k">CALL</span><span class="w"> </span><span class="p">(</span><span class="n">old</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">DETACH</span><span class="w"> </span><span class="k">DELETE</span><span class="w"> </span><span class="n">old</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="n">TRANSACTIONS</span><span class="w"> </span><span class="n">OF</span><span class="w"> </span><span class="m">10000</span><span class="w"> </span><span class="n">ROWS</span>
+</code></pre></div>
+<p><code>CALL ... IN TRANSACTIONS</code> ne s'exécute qu'en dehors d'une transaction
+explicite. Dans Neo4j Browser, faites-la précéder de <code>:auto</code>.
+<code>cypher-shell</code> l'exécute telle quelle.</p>
+<h3 id="7-verifier-quil-nen-reste-aucun">7. Vérifier qu'il n'en reste aucun<a class="headerlink" href="#7-verifier-quil-nen-reste-aucun" title="Lien permanent">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">old</span><span class="p">)</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="n">old</span><span class="p">:</span><span class="n">DDINode</span>
+<span class="w">  </span><span class="n">AND</span><span class="w"> </span><span class="p">(</span><span class="n">old</span><span class="p">.</span><span class="n">fragment_id</span><span class="w"> </span><span class="n">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="n">OR</span><span class="w"> </span><span class="k">any</span><span class="p">(</span><span class="n">label</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="n">labels</span><span class="p">(</span><span class="n">old</span><span class="p">)</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">label</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="err">$</span><span class="n">labels</span><span class="p">))</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">count</span><span class="p">(</span><span class="n">old</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">left</span>
+</code></pre></div>
+<p>Elle doit renvoyer 0.</p>
+<hr />
+<h2 id="noms-renommes-et-retires">Noms renommés et retirés<a class="headerlink" href="#noms-renommes-et-retires" title="Lien permanent">&para;</a></h2>
+<p>Chaque tableau donne le nom 0.5 et ce qu'il faut employer en 0.6.</p>
+<h3 id="proprietes-du-graphe">Propriétés du graphe<a class="headerlink" href="#proprietes-du-graphe" title="Lien permanent">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>0.5</th>
+<th>0.6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code> (nœuds Codebook)</td>
+<td><code>ddi_id</code>, l'ID du fichier ; le nœud a pour portée son <code>dataset_id</code></td>
+</tr>
+<tr>
+<td><code>id</code> (nœuds Dataset)</td>
+<td><code>dataset_id</code></td>
+</tr>
+<tr>
+<td><code>fragment_id</code> (nœuds DDI-L)</td>
+<td><code>urn</code>, ou <code>ddi_id</code>, <code>agency</code> et <code>version</code></td>
+</tr>
+<tr>
+<td><code>cdi_id</code> (nœuds DDI-CDI)</td>
+<td><code>ddi_id</code>, et <code>urn</code> pour un objet muni d'un <code>ddiIdentifier</code></td>
+</tr>
+<tr>
+<td><code>variable_id</code>, <code>question_id</code>, <code>study_id</code> et les autres noms d'identité <code>&lt;étiquette&gt;_id</code></td>
+<td><code>ddi_id</code></td>
+</tr>
+<tr>
+<td>Les champs de liaison <code>file_id</code>, <code>universe_id</code>, <code>category_ids</code>, <code>variable_ids</code>, <code>ncube_ids</code>, <code>code_scheme_id</code>, <code>parent_grid_id</code>, <code>parent_flow_id</code>, <code>concept</code> et les références de constructions de contrôle</td>
+<td>Des relations, comme <code>IN_FILE</code>, <code>IN_UNIVERSE</code>, <code>USES_CATEGORY</code> et <code>USES_CONSTRUCT</code></td>
+</tr>
+<tr>
+<td>Aucun jeu de données sur les nœuds DDI-L</td>
+<td><code>(n)-[:IN_DATASET]-&gt;(:Dataset)</code>, une relation par jeu de données qui contient le nœud, pour toutes les variantes</td>
+</tr>
+<tr>
+<td><code>Question.text</code></td>
+<td><code>question_text</code>, comme sur toutes les questions</td>
+</tr>
+<tr>
+<td><code>dataset_name</code> (nœuds Codebook)</td>
+<td>Le <code>name</code> du Dataset du nœud : <code>(n)-[:IN_DATASET]-&gt;(d:Dataset)</code> et <code>d.name</code></td>
+</tr>
+<tr>
+<td><code>label</code> (nœuds Dataset)</td>
+<td><code>name</code></td>
+</tr>
+<tr>
+<td><code>label</code> (nœuds DDI-CDI), mis au <code>name</code> quand l'objet n'a pas de libellé d'affichage</td>
+<td><code>label</code> vient seulement d'un <code>displayLabel</code> ou d'un <code>LabelForDisplay</code> ; sinon, lisez <code>name</code></td>
+</tr>
+<tr>
+<td>Aucun</td>
+<td><code>key</code> (32 caractères hexadécimaux, unique), <code>identity</code> et <code>content_hash</code> sur chaque nœud ; <code>key_scheme</code> sur les nœuds Dataset</td>
+</tr>
+</tbody>
+</table>
+<h3 id="etiquettes-et-relations">Étiquettes et relations<a class="headerlink" href="#etiquettes-et-relations" title="Lien permanent">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>0.5</th>
+<th>0.6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L'étiquette <code>EntryPoint</code></td>
+<td><code>(:Dataset)-[:HAS_ENTRY_POINT]-&gt;(n)</code>, propre au jeu de données</td>
+</tr>
+<tr>
+<td>L'étiquette <code>ContributorRole</code></td>
+<td><code>Contributor</code></td>
+</tr>
+<tr>
+<td><code>(QuestionGrid)-[:HAS_ITEM]-&gt;(QuestionItem)</code></td>
+<td><code>(QuestionItem)-[:IN_GRID]-&gt;(QuestionGrid)</code>, avec un <code>ordinal</code></td>
+</tr>
+<tr>
+<td><code>(QuestionFlow)-[:HAS_ITEM]-&gt;(QuestionItem)</code></td>
+<td><code>(QuestionItem)-[:IN_FLOW]-&gt;(QuestionFlow)</code>, avec un <code>ordinal</code></td>
+</tr>
+<tr>
+<td><code>GOVERNED_BY</code> d'AccessPolicy vers Dataset, dans les exports et les backends</td>
+<td><code>(Dataset)-[:GOVERNED_BY]-&gt;(AccessPolicy)</code> partout, comme Neo4j l'avait déjà</td>
+</tr>
+<tr>
+<td><code>(CDICorrespondenceTable)-[:HAS]-&gt;(CDIConceptMap)</code></td>
+<td><code>(CDICorrespondenceTable)-[:HAS_CONCEPT_MAP]-&gt;(CDIConceptMap)</code>, comme pour une correspondance entre systèmes de concepts</td>
+</tr>
+<tr>
+<td>Aucun</td>
+<td><code>DDINode</code> sur chaque nœud ; <code>Unresolved</code> et <code>unresolved_reason</code> sur un nœud provisoire ; <code>ordinal</code> sur une relation ordonnée ; <code>resolution</code> sur une relation de référence</td>
+</tr>
+</tbody>
+</table>
+<h3 id="cypher">Cypher<a class="headerlink" href="#cypher" title="Lien permanent">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>0.5</th>
+<th>0.6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MATCH (v:Variable {id: 'v1'})</code></td>
+<td><code>MATCH (v:Variable {dataset_id: 'cb', ddi_id: 'v1'})</code></td>
+</tr>
+<tr>
+<td><code>MATCH (d:Dataset {id: 'cb'})</code></td>
+<td><code>MATCH (d:Dataset {dataset_id: 'cb'})</code></td>
+</tr>
+<tr>
+<td><code>MATCH (n {fragment_id: 'urn:ddi:test.org:cat1:1.0'})</code></td>
+<td><code>MATCH (n:DDINode {urn: 'urn:ddi:test.org:cat1:1.0'})</code></td>
+</tr>
+<tr>
+<td><code>MATCH (n)-[:IN_DATASET]-&gt;(:Dataset {id: 'cb'})</code></td>
+<td><code>MATCH (n)-[:IN_DATASET]-&gt;(:Dataset {dataset_id: 'cb'})</code></td>
+</tr>
+<tr>
+<td><code>MATCH (n:EntryPoint)</code></td>
+<td><code>MATCH (:Dataset)-[:HAS_ENTRY_POINT]-&gt;(n)</code></td>
+</tr>
+<tr>
+<td><code>MATCH (g:QuestionGrid)-[:HAS_ITEM]-&gt;(i)</code></td>
+<td><code>MATCH (i:QuestionItem)-[:IN_GRID]-&gt;(g:QuestionGrid)</code></td>
+</tr>
+<tr>
+<td><code>RETURN q.text</code></td>
+<td><code>RETURN q.question_text</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="python">Python<a class="headerlink" href="#python" title="Lien permanent">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>0.5</th>
+<th>0.6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DDILoader</code>, <code>DDIFragmentLoader</code></td>
+<td><code>ddigraph.load(path, dataset_id=...)</code>, qui charge toutes les variantes</td>
+</tr>
+<tr>
+<td><code>DDIFragmentLoader.load(clear_first=True)</code></td>
+<td><code>ddigraph.load(path, dataset_id=..., replace=True)</code>, qui ne supprime que ce jeu de données</td>
+</tr>
+<tr>
+<td><code>GraphChunkWriter</code>, <code>Neo4jGraphAdapter</code>, <code>AsyncFragmentGraphWriter</code></td>
+<td><code>ddigraph.lens.neo4j.Neo4jLens(driver).write(chunks, dataset_id=...)</code>, avec <code>chunks = ddigraph.ir.parse(path, dataset_id=...)</code></td>
+</tr>
+<tr>
+<td><code>GraphWriteAdapter</code></td>
+<td>Une lentille : le protocole <code>ddigraph.lens.Lens</code> (voir <a href="../../user-guide/adapter/">Adaptateurs personnalisés</a>)</td>
+</tr>
+<tr>
+<td><code>ensure_schema</code>, <code>ensure_fragment_schema</code>, <code>bootstrap_queries</code>, <code>fragment_bootstrap_queries</code>, <code>CONSTRAINT_QUERIES</code>, <code>INDEX_QUERIES</code></td>
+<td><code>ddigraph.bootstrap()</code>, <code>ddigraph.graph.bootstrap.bootstrap_schema(driver)</code> ou <code>Neo4jLens.ddl()</code></td>
+</tr>
+<tr>
+<td><code>bootstrap(include_fragments=..., include_cdi=...)</code></td>
+<td><code>bootstrap()</code>, ou <code>bootstrap(drop_legacy=True, dry_run=True)</code> ; elle renvoie les instructions</td>
+</tr>
+<tr>
+<td><code>LoadResult.totals</code></td>
+<td><code>nodes_written</code>, <code>relationships_written</code>, <code>stubs</code>, <code>references</code>, <code>resolved</code>, <code>unresolved</code> et <code>conflicts</code></td>
+</tr>
+<tr>
+<td><code>parse_ddi_batches</code>, <code>parse_cdi_batches</code>, <code>DDIFragmentParser</code>, <code>DDIBatch</code>, <code>CDIBatch</code>, <code>CDIBatchStream</code>, <code>Fragment</code>, <code>FragmentReference</code>, <code>parse_ddi_variables</code> et le reste de <code>ddigraph.ingest</code></td>
+<td><code>ddigraph.ir.parse(path, dataset_id=...)</code></td>
+</tr>
+<tr>
+<td><code>is_cdi_format(path)</code></td>
+<td><code>ddigraph.detect(path) == "cdi"</code></td>
+</tr>
+<tr>
+<td><code>DDISchema</code>, <code>ddigraph.schema.definitions</code>, <code>DDIIngestGraph</code>, <code>DDI_RELATIONSHIPS</code></td>
+<td><code>ddigraph.mm.load_spec()</code>, et les tables de <code>ddigraph.schema._generated.model</code></td>
+</tr>
+<tr>
+<td><code>DDISchema.FRAGMENT_RELATIONSHIP_TYPES</code></td>
+<td><code>ddigraph.ir.lifecycle.REFERENCE_TYPES</code></td>
+</tr>
+<tr>
+<td><code>ddigraph.graph.view.node_key(node)</code></td>
+<td><code>node.key</code>, ou <code>ddigraph.urn.text(node.identity)</code> pour un ID lisible</td>
+</tr>
+<tr>
+<td>Le dictionnaire <code>identity</code> d'un nœud de <code>GraphChunk</code>, et les nœuds <code>start</code> et <code>end</code> d'une relation</td>
+<td><code>node.identity</code> est une identité <code>ddigraph.urn</code> ; <code>rel.start</code> et <code>rel.end</code> sont des clés</td>
+</tr>
+<tr>
+<td><code>ddigraph.metrics</code> (<code>MetricsEmitter</code>, <code>NullMetrics</code>) et les arguments <code>metrics=</code></td>
+<td>Retirés ; lisez les décomptes de <code>LoadResult</code> et le journal</td>
+</tr>
+<tr>
+<td><code>ddigraph.utils.retry.retry_transient</code>, <code>ddigraph.utils.as_dicts</code> et six fonctions de <code>ddigraph.utils.parsing</code></td>
+<td>Retirés ; le pilote Neo4j relance la transaction de chaque lot. Copiez une fonction dans votre propre code si vous en avez besoin</td>
+</tr>
+<tr>
+<td><code>ddigraph.ingest.loader.DRY_RUN_MESSAGE</code></td>
+<td><code>ddigraph.api.DRY_RUN_MESSAGE</code></td>
+</tr>
+<tr>
+<td><code>ddigraph.ingest.fragment_loader.detect_ddi_format</code></td>
+<td><code>ddigraph.detect_ddi_format</code>, ou <code>ddigraph.ir.detect</code>, qui a aussi <code>normalize_dataset_id</code></td>
+</tr>
+<tr>
+<td><code>ddigraph.export(..., base=...)</code></td>
+<td>Plus de <code>base</code> : chaque sujet RDF est l'identité du nœud</td>
+</tr>
+<tr>
+<td><code>ddigraph.rdf.reader.read_graph(..., chunk_size=...)</code></td>
+<td><code>read_graph(path, dataset_id=...)</code></td>
+</tr>
+<tr>
+<td><code>ddigraph.rdf.writer.build_graph(chunks, base=...)</code></td>
+<td><code>build_graph(chunks, dataset_id=...)</code></td>
+</tr>
+<tr>
+<td><code>DEFAULT_BASE_URI</code>, <code>subject_iri</code>, <code>property_field_for</code>, <code>relationship_type_for</code>, <code>is_ambiguous_predicate</code></td>
+<td><code>ddigraph.urn.text(node.identity)</code>, qui est l'IRI du sujet</td>
+</tr>
+<tr>
+<td><code>to_networkx(..., flatten_lists=True)</code>, <code>ddigraph.backends.networkx.node_id</code></td>
+<td>L'identifiant d'un nœud est sa <code>key</code> ; pour GraphML, copiez le graphe avec des valeurs simples</td>
+</tr>
+<tr>
+<td><code>node_type</code> (NetworkX)</td>
+<td><code>node_labels</code>, une liste triée</td>
+</tr>
+<tr>
+<td><code>node_label</code>, <code>node_id</code>, <code>start_label</code>, <code>start_id</code>, <code>end_label</code>, <code>end_id</code> (pandas)</td>
+<td><code>key</code>, <code>node_labels</code> (une liste), et <code>start</code> et <code>end</code>, joints sur <code>nodes.key</code></td>
+</tr>
+<tr>
+<td><code>g.V().has(label, "node_key", key)</code> (Gremlin)</td>
+<td><code>g.V().has("key", key)</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="ligne-de-commande">Ligne de commande<a class="headerlink" href="#ligne-de-commande" title="Lien permanent">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>0.5</th>
+<th>0.6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ddigraph bootstrap --include-fragments</code>, <code>--no-include-fragments</code>, <code>--include-cdi</code></td>
+<td><code>ddigraph bootstrap</code> : un seul schéma pour toutes les variantes</td>
+</tr>
+<tr>
+<td>Aucun</td>
+<td><code>ddigraph bootstrap --drop-legacy [--dry-run]</code></td>
+</tr>
+<tr>
+<td><code>ddigraph export --base-uri</code></td>
+<td>Aucune option : chaque sujet RDF est l'identité du nœud</td>
+</tr>
+<tr>
+<td><code>--queue-maxsize</code>, <code>--writer-concurrency</code>, <code>--batch-metrics</code>, <code>--write-retry-attempts</code>, <code>--write-retry-base-delay</code>, <code>--write-retry-jitter</code>, <code>--metrics-namespace</code></td>
+<td>Retirées ; <code>--chunk-size</code> fixe toujours le nombre de nœuds par lot</td>
+</tr>
+<tr>
+<td><code>--transaction-timeout</code> sur un chargement</td>
+<td>Elle ne vaut que pour <code>ddigraph bootstrap</code> ; un chargement emploie le <code>db.transaction.timeout</code> du serveur</td>
+</tr>
+<tr>
+<td>Le récapitulatif <code>Ingestion complete: Category=45, ..., batches=5, relationships=410</code></td>
+<td><code>Ingestion complete: dataset_id=..., nodes_written=..., relationships_written=..., stubs=..., references=..., resolved=..., unresolved=..., conflicts=...</code> ; <code>--json</code> affiche tout le <code>LoadResult</code></td>
+</tr>
+<tr>
+<td><code>--replace</code> supprimait tous les nœuds DDI-L pour un fichier DDI-L, et ne faisait rien pour RDF</td>
+<td><code>--replace</code> ne supprime que le jeu de données, pour tous les formats ; un nœud qu'un autre jeu de données contient reste</td>
+</tr>
+<tr>
+<td><code>--dataset-id</code> exigé pour un chargement Codebook, et ignoré pour DDI-L</td>
+<td>Elle vaut pour toutes les variantes, et vaut par défaut le nom du fichier sans son extension</td>
+</tr>
+<tr>
+<td>Les lignes de <code>ddigraph preview --limit</code> comme <code>variable_id=v1</code></td>
+<td>La forme texte de l'identité, comme <code>urn:ddigraph:scoped:codebook_sample:v1</code></td>
+</tr>
+<tr>
+<td>Aucun</td>
+<td><code>ddigraph load --resolve exact</code>, <code>latest-declared</code> ou <code>fail</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="parametres">Paramètres<a class="headerlink" href="#parametres" title="Lien permanent">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>0.5</th>
+<th>0.6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue_maxsize</code>, <code>writer_concurrency</code>, <code>batch_metrics</code>, <code>write_retry_attempts</code>, <code>write_retry_base_delay</code>, <code>write_retry_jitter</code>, <code>metrics_namespace</code></td>
+<td>Retirés, avec leurs variables <code>DDIGRAPH_*</code>. <code>--tune</code> et <code>--config</code> les refusent comme inconnus</td>
+</tr>
+<tr>
+<td><code>strict_parsing</code> ne refusait que des variables Codebook de même ID</td>
+<td>Il refuse tout fichier où deux éléments revendiquent une même clé, avant toute écriture</td>
+</tr>
+<tr>
+<td><code>transaction_timeout</code> limitait chaque écriture</td>
+<td>Il limite chaque instruction d'un amorçage</td>
+</tr>
+</tbody>
+</table>
+<h3 id="api-http">API HTTP<a class="headerlink" href="#api-http" title="Lien permanent">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>0.5</th>
+<th>0.6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/bootstrap</code> avec <code>include_fragments</code> et <code>include_cdi</code></td>
+<td><code>drop_legacy</code> et <code>dry_run</code> ; le résultat de la tâche est <code>{drop_legacy, dry_run, statements}</code></td>
+</tr>
+<tr>
+<td>Un résultat de <code>/load</code> avec <code>totals</code></td>
+<td>Les champs de <code>LoadResult</code> ; <code>/load</code> accepte aussi <code>resolve</code></td>
+</tr>
+<tr>
+<td><code>/export</code> avec <code>base</code></td>
+<td>Retiré</td>
+</tr>
+</tbody>
+</table>
+<h3 id="exports">Exports<a class="headerlink" href="#exports" title="Lien permanent">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>0.5</th>
+<th>0.6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Les sujets RDF <code>{base}/{Label}/{id}</code></td>
+<td>L'identité du nœud : <code>urn:ddi:...</code>, ou <code>urn:ddigraph:scoped:{dataset}:{id}</code></td>
+</tr>
+<tr>
+<td><code>ddigraph:fragmentId</code>, <code>ddigraph:variableId</code> et les autres prédicats d'identité</td>
+<td><code>ddigraph:key</code>, ou <code>ddigraph:ddiId</code></td>
+</tr>
+<tr>
+<td><code>ddigraph:inDataset</code></td>
+<td>Une <code>ddigraph:Membership</code>, et <code>dcterms:isPartOf</code> vers le nœud Dataset</td>
+</tr>
+<tr>
+<td><code>skos:exactMatch</code>, une fois par référence externe</td>
+<td>Une <code>rdf:List</code> des références, dans l'ordre, sous <code>ddigraph:externalReferences</code></td>
+</tr>
+<tr>
+<td>L'export JSON des étiquettes et des champs d'identité</td>
+<td>L'IR : <code>nodes</code> avec <code>key</code>, <code>label</code>, <code>identity</code>, <code>provenance</code>, <code>unresolved</code> et <code>properties</code> ; <code>relationships</code> avec <code>start</code>, <code>type</code>, <code>end</code>, <code>ordinal</code> et <code>resolution</code></td>
+</tr>
+<tr>
+<td>Les colonnes CSV <code>node_id</code>, <code>start_label</code>, <code>start_id</code>, <code>end_label</code>, <code>end_id</code></td>
+<td><code>nodes.csv</code> commence par <code>key</code>, <code>node_label</code> et <code>identity</code> ; joignez <code>relationships.start</code> et <code>relationships.end</code> à <code>nodes.key</code></td>
+</tr>
+</tbody>
+</table>
+<p>Un fichier RDF exporté par la 0.5 ne se charge pas en 0.6, et il échoue aux
+formes SHACL 0.6. Exportez de nouveau le fichier DDI avec la 0.6.</p>
+<hr />
+<h2 id="changements-de-comportement">Changements de comportement<a class="headerlink" href="#changements-de-comportement" title="Lien permanent">&para;</a></h2>
+<p>Ils changent ce que fait ddigraph avec les mêmes données. Chacun corrige
+quelque chose, mais vérifiez-les avant de passer à la 0.6. Le
+<a href="../changelog/">journal des modifications</a> donne le détail de chacun.</p>
+<h3 id="lecture-des-fichiers">Lecture des fichiers<a class="headerlink" href="#lecture-des-fichiers" title="Lien permanent">&para;</a></h3>
+<ul>
+<li><strong>Le moteur Rust lit par défaut.</strong> Le réglage du moteur vaut désormais
+  <code>auto</code> : le moteur Rust quand il est installé et que le fichier tient
+  dans la limite de mémoire, lxml sinon. Le graphe est le même. Pour lire
+  chaque fichier avec lxml, comme la 0.5, réglez <code>DDIGRAPH_ENGINE=lxml</code>.</li>
+<li><strong>La détection du format est plus stricte.</strong> Une racine <code>DDIInstance</code>
+  est maintenant du DDI-L, et seule une <code>FragmentInstance</code> se charge. Un
+  fichier vide ou une racine inconnue lève <code>ValueError</code>, et
+  <code>ddigraph.detect()</code> lève une exception au lieu de renvoyer <code>"unknown"</code>.</li>
+<li><strong>Un élément DDI-L inconnu arrête le chargement.</strong> Un fragment ou une
+  <code>*Reference</code> pour lesquels la spécification de correspondance n'a pas de
+  nom lèvent <code>ValueError</code>, avec le fichier et la ligne. La 0.5 gardait le
+  fragment sous le nom de sa balise et laissait tomber la référence.</li>
+<li><strong>Les limites de taille de libxml2 restent actives.</strong> Un nœud texte de
+  plus de 10 Mo, un arbre de plus de 256 niveaux, un nom de plus de
+  50 000 caractères, ou 100 erreurs de syntaxe ou plus lèvent
+  <code>XMLLimitError</code>. Ne réglez <code>DDIGRAPH_XML_HUGE_TREE=true</code> que pour un
+  fichier de confiance.</li>
+<li><strong>Une entité qui contient du balisage est refusée.</strong> Un fichier qui
+  déclare une entité dont le texte contient du balisage XML est refusé.
+  Remplacez chacune de ces entités par son texte.</li>
+<li><strong>lxml 6.2.0 ou plus est requis.</strong> Cette version corrige plusieurs
+  failles de sécurité, dont GHSA-59qx-3jjv-x996 et CVE-2026-41066.</li>
+<li><strong><code>ddigraph.ir.parse()</code> lit d'abord tout le fichier.</strong> Il émet ensuite
+  le nœud Dataset, les nœuds, les substituts et enfin les références, dans
+  un nouvel ordre. Le graphe est le même. Si votre code comptait sur
+  l'ordre, triez le flux vous-même.</li>
+<li><strong>Les références Codebook non résolues suivent l'ordre du document,</strong>
+  comme le faisaient déjà DDI-L et DDI-CDI.</li>
+<li><strong>Une référence DDI-L sans <code>TypeOfObject</code> est gardée.</strong> Avant, elle
+  tombait sans rien dire. C'est maintenant une relation, comme
+  toute autre référence.</li>
+<li><strong>Une condition DDI-L 3.3 est lue.</strong> Un <code>IfThenElse</code>, un <code>Loop</code>, un
+  <code>RepeatWhile</code> ou un <code>RepeatUntil</code> a maintenant la <code>condition</code> que
+  contient son <code>r:CommandContent</code>, comme <code>WORK = 1</code>.</li>
+</ul>
+<h3 id="chargement-dans-neo4j">Chargement dans Neo4j<a class="headerlink" href="#chargement-dans-neo4j" title="Lien permanent">&para;</a></h3>
+<ul>
+<li><strong>Un rechargement sans <code>--replace</code> ne fait qu'ajouter et mettre à
+  jour.</strong> Il garde les nœuds et les relations que le fichier ne contient
+  plus. Rechargez un fichier modifié avec <code>--replace</code>.</li>
+<li><strong>Aucun texte libre n'a d'index.</strong> <code>ddigraph bootstrap</code> n'indexe plus
+  les libellés, descriptions, textes de question, titres ni conditions,
+  car une longue valeur ferait échouer l'écriture. Ajoutez votre propre
+  index si vous en avez besoin.</li>
+<li><strong><code>--transaction-timeout</code> ne s'applique qu'à <code>ddigraph bootstrap</code>.</strong> Les
+  transactions d'un chargement suivent le <code>db.transaction.timeout</code> du
+  serveur. <code>--session-timeout</code> est déprécié et ignoré avec un
+  avertissement.</li>
+<li><strong>Les réglages TLS de l'environnement s'appliquent désormais,</strong> depuis
+  <code>.env</code> aussi. Avec une URI <code>neo4j+s://</code> ou <code>neo4j+ssc://</code>, les options
+  TLS sont écartées avec un avertissement.</li>
+<li><strong>La provenance d'un envoi HTTP est la copie temporaire du serveur,</strong>
+  pas le nom du fichier envoyé.</li>
+</ul>
+<h3 id="textes-en-plusieurs-langues">Textes en plusieurs langues<a class="headerlink" href="#textes-en-plusieurs-langues" title="Lien permanent">&para;</a></h3>
+<ul>
+<li><strong>Un texte DDI-L garde chacune de ses langues.</strong> C'est le cas d'un nom,
+  d'un libellé, d'une description, du libellé d'une catégorie, du texte
+  d'une question ou d'une mesure, et d'un titre. La 0.5 ne gardait que le
+  premier texte. Désormais, <code>p</code> contient le texte principal : celui qui
+  n'a pas de langue, sinon celui dont l'étiquette vient en premier, donc
+  <code>en</code> avant <code>fr</code>. <code>p_translations</code> et <code>p_translation_langs</code> contiennent
+  les autres. Un nœud DDI-L a aussi une <code>description</code>, tirée de sa propre
+  <code>&lt;r:Description&gt;</code>.</li>
+<li><strong>Un nom est un texte.</strong> Dans chaque saveur, <code>name</code> est désormais un
+  texte, comme <code>label</code>. Un nom DDI-L a sa langue dans <code>name_lang</code>. En
+  Python, l'IR et une ligne de requête donnent un <code>Text</code>, pas une chaîne :
+  lisez <code>name.value</code>.</li>
+<li><strong>L'export RDF écrit un littéral par langue.</strong> Un nom DDI-L, comme
+  <code>ddigraph:name "Yes / No"@en, "Oui / Non"@fr</code>, a maintenant sa langue.
+  Un filtre SPARQL qui le comparait à une chaîne simple ne trouve plus
+  rien. Comparez plutôt sa chaîne :</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="k">FILTER</span><span class="p">(</span><span class="nf">str</span><span class="p">(</span><span class="nv">?n</span><span class="p">)</span> <span class="o">=</span> <span class="s">"Yes / No"</span><span class="p">)</span>
+</code></pre></div>
+<p>Une requête qui attendait un seul libellé par nœud peut maintenant
+  donner une ligne par langue. Choisissez la langue voulue :</p>
+<div class="highlight"><pre><span></span><code><span class="k">FILTER</span><span class="p">(</span><span class="nf">lang</span><span class="p">(</span><span class="nv">?l</span><span class="p">)</span> <span class="o">=</span> <span class="s">"en"</span><span class="p">)</span>
+</code></pre></div>
+<p>Les formes SHACL permettent un littéral par langue, et au plus un sans
+  langue. Exportez de nouveau le fichier DDI avec la 0.6.
+- <strong>Un nœud DDI-L a ses identifiants d'utilisateur.</strong> Les listes
+  <code>user_ids</code> et <code>user_id_types</code> contiennent ses propres éléments
+  <code>&lt;r:UserID&gt;</code>. L'export RDF relie chacun avec <code>ddigraph:userId</code> (voir
+  <a href="../../ns/1.0/#les-identifiants-dutilisateur">Les identifiants d'utilisateur</a>).
+  Il n'y a rien à changer, mais le <code>content_hash</code> d'un nœud qui a des
+  identifiants change.</p>
+<h3 id="journaux-et-sorties-python">Journaux et sorties Python<a class="headerlink" href="#journaux-et-sorties-python" title="Lien permanent">&para;</a></h3>
+<ul>
+<li><strong>Un chargement journalise d'autres enregistrements.</strong> <code>Loaded FILE
+  into dataset X: N nodes (S stubs), R relationships</code> remplace <code>DDI
+  ingestion finished with totals</code>. L'enregistrement <code>Ingestion complete</code>
+  de la CLI porte <code>dataset_id</code>, <code>nodes_written</code> et
+  <code>relationships_written</code>.</li>
+<li><strong>Les lignes de journal montrent leurs champs,</strong> en paires <code>clé=valeur</code>
+  triées après le message. L'avertissement <code>Recovered DDI XML parse error</code>
+  vient du journal <code>ddigraph.utils.parsing</code>, avec son message dans
+  <code>parse_error</code>.</li>
+<li><strong><code>RELATIONSHIP_COLUMNS</code> a déménagé</strong> dans <code>ddigraph.lens.pandas</code>, et
+  <code>to_dataframes</code> ajoute un tableau <code>memberships</code> : une ligne par nœud et
+  par jeu de données qui le contient.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pied de page" >
+        
+          
+          <a href="../quality/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: Assurance qualité">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Précédent
+              </span>
+              <div class="md-ellipsis">
+                Assurance qualité
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../changelog/" class="md-footer__link md-footer__link--next" aria-label="Suivant: Journal des modifications">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Suivant
+              </span>
+              <div class="md-ellipsis">
+                Journal des modifications
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      &copy; 2026 Philippe Bisson - Licence MIT
+    </div>
+  
+  
+    Réalisé avec
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/pbisson44/ddigraph" target="_blank" rel="noopener" title="ddigraph sur GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://pypi.org/project/ddigraph/" target="_blank" rel="noopener" title="ddigraph sur PyPI" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://buymeacoffee.com/pbisson44" target="_blank" rel="noopener" title="Offrez-moi un café" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 21h18v-2H2M20 8h-2V5h2m0-2H4v10a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      
+<div class="md-progress" data-md-component="progress" role="progressbar" aria-label="Loading"></div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+          
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","search.share","search.suggest","toc.follow"],"redirect":"../../redirect.json","search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copié dans le presse-papier","clipboard.copy":"Copier dans le presse-papier","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 de plus sur cette page","search.result.more.other":"# de plus sur cette page","search.result.none":"Aucun document trouvé","search.result.one":"1 document trouvé","search.result.other":"# documents trouvés","search.result.placeholder":"Taper pour démarrer la recherche","search.result.term.missing":"Non trouvé","select.version":"Sélectionner la version"},"version":null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+    
+  <script>
+    document$.subscribe(function () {
+      var links = Array.prototype.slice.call(
+        document.querySelectorAll("a.md-select__link[data-dg-base]")
+      )
+      var lang = document.documentElement.getAttribute("lang")
+      var here = links.filter(function (link) { return link.hreflang === lang })[0]
+      var canonical = document.querySelector('link[rel="canonical"]')
+      var page = ""
+      if (here && canonical) {
+        var path = new URL(canonical.href).pathname
+        var base = here.getAttribute("data-dg-base")
+        if (path.indexOf(base) === 0) page = path.slice(base.length)
+      }
+      links.forEach(function (link) {
+        link.href = link.getAttribute("data-dg-base") + page
+      })
+    })
+  </script>
+
+  </body>
+</html>
